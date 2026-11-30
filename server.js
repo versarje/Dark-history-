@@ -17,7 +17,6 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const TIKTOK_USERNAME = process.env.TIKTOK_USERNAME || '';
 
-// Hem 'Public' hem 'public' klasörünü destekle
 const publicDir = fs.existsSync(path.join(__dirname, 'Public'))
   ? path.join(__dirname, 'Public')
   : path.join(__dirname, 'public');
@@ -89,13 +88,22 @@ function startTikTokListener(username) {
       io.emit('status', currentStatus);
     });
 
-  tiktokConnection.on('member', (data) => {
-    io.emit('fish_join', {
-      userId: data?.userId || data?.uniqueId || String(Date.now()),
-      nickname: data?.nickname || data?.uniqueId || 'İzleyici'
-    });
+  // Yorum ile takım seçimi ("kırmızı" / "mavi")
+  tiktokConnection.on('chat', (data) => {
+    const comment = String(data?.comment || '').toLowerCase().trim();
+    const userId = String(data?.userId || data?.uniqueId || '');
+    const nickname = data?.nickname || data?.uniqueId || 'İzleyici';
+
+    if (!userId) return;
+
+    if (comment.includes('kırmızı') || comment.includes('kirmizi') || comment === 'red') {
+      io.emit('team_join', { userId, nickname, team: 'red' });
+    } else if (comment.includes('mavi') || comment === 'blue') {
+      io.emit('team_join', { userId, nickname, team: 'blue' });
+    }
   });
 
+  // Hediye ile halat çekme
   tiktokConnection.on('gift', (data) => {
     if (data?.giftType === 1 && !data?.repeatEnd) {
       return;
@@ -103,8 +111,8 @@ function startTikTokListener(username) {
     const count = data?.repeatCount || 1;
     const diamondCount = (data?.diamondCount || 1) * count;
 
-    io.emit('fish_gift', {
-      userId: data?.userId || data?.uniqueId || String(Date.now()),
+    io.emit('tug_gift', {
+      userId: String(data?.userId || data?.uniqueId || Date.now()),
       nickname: data?.nickname || data?.uniqueId || 'İzleyici',
       giftName: data?.giftName || 'Hediye',
       count,
@@ -140,23 +148,26 @@ io.on('connection', (socket) => {
     startTikTokListener(clean);
   });
 
-  socket.on('sim_join', (nickname) => {
+  socket.on('sim_team', ({ nickname, team }) => {
     const name =
-      (nickname || '').trim() || `Izleyici_${Math.floor(Math.random() * 900 + 100)}`;
-    io.emit('fish_join', {
+      (nickname || '').trim() || `Oyuncu_${Math.floor(Math.random() * 900 + 100)}`;
+    io.emit('team_join', {
       userId: `sim_${name.toLowerCase()}`,
-      nickname: name
+      nickname: name,
+      team: team === 'blue' ? 'blue' : 'red'
     });
   });
 
-  socket.on('sim_gift', ({ nickname, diamondCount, giftName }) => {
-    const name = (nickname || '').trim() || 'TestKullanici';
-    io.emit('fish_gift', {
+  socket.on('sim_pull', ({ nickname, team, power }) => {
+    const name =
+      (nickname || '').trim() || (team === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
+    io.emit('tug_gift', {
       userId: `sim_${name.toLowerCase()}`,
       nickname: name,
-      giftName: giftName || 'Gül',
+      team: team === 'blue' ? 'blue' : 'red',
+      giftName: 'Güç Hediyesi',
       count: 1,
-      diamondCount: Number(diamondCount) || 1
+      diamondCount: Number(power) || 12
     });
   });
 });
