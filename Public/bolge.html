@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bölge Savaşı — 2 Takım</title>
+  <link rel="stylesheet" href="bolge.css" />
+</head>
+<body>
+  <div class="top-bar">
+    <div class="badge" id="bStatusBadge">Bölge Savaşı Hazır</div>
+    <div class="top-actions">
+      <a class="btn-mini" href="index.html">🪢 Halat</a>
+      <button type="button" class="btn-mini" id="bCleanBtn">🎬 Temiz</button>
+      <button type="button" class="btn-mini" id="bSoundBtn">🔊 Ses</button>
+      <button
+        type="button"
+        class="btn-panel"
+        onclick="var d=document.getElementById('bDrawer'); if(d){ d.classList.toggle('open'); }"
+      >Kontrol</button>
+    </div>
+  </div>
+
+  <div class="live-events-box">
+    <div class="live-events-title">⚡ Son Olaylar</div>
+    <div class="live-events-list" id="bLiveEventsList">
+      <div class="live-event-item">Olay bekleniyor...</div>
+    </div>
+  </div>
+
+  <div class="drawer" id="bDrawer">
+    <label>TikTok Kullanıcı Adı (@ olmadan):</label>
+    <div class="row">
+      <input type="text" id="bUsernameInput" placeholder="ornek_hesap" />
+      <button type="button" id="bConnectBtn">Bağla</button>
+    </div>
+
+    <label>Saldırgan Takım & Hedef Seçimi:</label>
+    <div class="row">
+      <select id="bAttackerSelect">
+        <option value="left" selected>Saldıran: Sol Takım</option>
+        <option value="right">Saldıran: Sağ Takım</option>
+      </select>
+      <select id="bTargetSelect">
+        <option value="right" selected>Hedef: Sağ Takım</option>
+        <option value="left">Hedef: Sol Takım</option>
+      </select>
+    </div>
+
+    <label>Saldırı Gücü Seçimi:</label>
+    <div class="row">
+      <select id="bAttackSelect">
+        <option value="5">Küçük Darbe (%5)</option>
+        <option value="12" selected>Top Atışı (%12)</option>
+        <option value="22">Lazer Vuruşu (%22)</option>
+        <option value="35">Yıkım Bombası (%35)</option>
+      </select>
+      <button type="button" id="bFireTargetBtn" style="background:#dc2626;">🎯 Hedefe Vur</button>
+    </div>
+
+    <label>Hızlı Yorum / Katılım Testi:</label>
+    <input type="text" id="bSimNameInput" placeholder="İsim (Örn: Mert)" />
+    <div class="row">
+      <button type="button" id="bJoinLeftBtn" style="background:#991b1b;">+ Sol Alan (%1.5)</button>
+      <button type="button" id="bJoinRightBtn" style="background:#1e3a8a;">+ Sağ Alan (%1.5)</button>
+    </div>
+
+    <div class="row">
+      <button type="button" id="bResetRoundBtn" style="background:#7c3aed;">🔄 Yeni Tur</button>
+    </div>
+  </div>
+
+  <canvas id="arena"></canvas>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="bolge.js"></script>
+</body>
+</html>
