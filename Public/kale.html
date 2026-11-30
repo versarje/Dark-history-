@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Kale / Kule Savaşı</title>
+  <link rel="stylesheet" href="kale.css" />
+</head>
+<body>
+  <div class="top-bar">
+    <div class="badge" id="kStatusBadge">Kale Savaşı Hazır</div>
+    <div class="top-actions">
+      <a class="btn-mini" href="index.html">🪢 Halat</a>
+      <a class="btn-mini" href="bolge.html">🟦 Piksel</a>
+      <button type="button" class="btn-mini" id="kCleanBtn">🎬 Temiz</button>
+      <button type="button" class="btn-mini" id="kSoundBtn">🔊 Ses</button>
+      <button
+        type="button"
+        class="btn-panel"
+        onclick="var d=document.getElementById('kDrawer'); if(d){ d.classList.toggle('open'); }"
+      >Kontrol</button>
+    </div>
+  </div>
+
+  <div class="live-events-box">
+    <div class="live-events-title">⚡ Son Olaylar</div>
+    <div class="live-events-list" id="kLiveEventsList">
+      <div class="live-event-item">Olay bekleniyor...</div>
+    </div>
+  </div>
+
+  <div class="drawer" id="kDrawer">
+    <label>TikTok Kullanıcı Adı (@ olmadan):</label>
+    <div class="row">
+      <input type="text" id="kUsernameInput" placeholder="ornek_hesap" />
+      <button type="button" id="kConnectBtn">Bağla</button>
+    </div>
+
+    <label>Saldıran & Hedef Kule:</label>
+    <div class="row">
+      <select id="kAttackerSelect">
+        <option value="left" selected>Saldıran: Sol Kule</option>
+        <option value="right">Saldıran: Sağ Kule</option>
+      </select>
+      <select id="kTargetSelect">
+        <option value="right" selected>Hedef: Sağ Kule</option>
+        <option value="left">Hedef: Sol Kule</option>
+      </select>
+    </div>
+
+    <label>Saldırı Türü ve Hasar:</label>
+    <div class="row">
+      <select id="kAttackSelect">
+        <option value="8">🪨 Taş Atışı (-8 HP)</option>
+        <option value="18" selected>🔥 Alev Topu (-18 HP)</option>
+        <option value="32">⚡ Yıldırım (-32 HP)</option>
+      </select>
+      <button type="button" id="kFireBtn" style="background:#dc2626;">🎯 Hedefe Vur</button>
+    </div>
+
+    <label>Hızlı Yorum / Savunma Testi:</label>
+    <input type="text" id="kSimNameInput" placeholder="İsim (Örn: Efe)" />
+    <div class="row">
+      <button type="button" id="kDefLeftBtn" style="background:#991b1b;">🛡️ Sol Savun</button>
+      <button type="button" id="kDefRightBtn" style="background:#1e3a8a;">🛡️ Sağ Savun</button>
+    </div>
+
+    <div class="row">
+      <button type="button" id="kResetBtn" style="background:#7c3aed;">🔄 Yeni Tur</button>
+    </div>
+  </div>
+
+  <canvas id="castleCanvas"></canvas>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="kale.js"></script>
+</body>
+</html>
