@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TikTok Canlı Akvaryum</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #041c2c;
+      font-family: system-ui, -apple-system, sans-serif;
+      color: #fff;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .top-bar {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .badge {
+      background: rgba(3, 18, 29, 0.72);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      pointer-events: auto;
+    }
+    .btn-panel {
+      background: rgba(14, 116, 144, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      pointer-events: auto;
+    }
+    .drawer {
+      position: fixed;
+      top: 52px;
+      right: 12px;
+      width: 280px;
+      background: rgba(6, 28, 44, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 12px;
+      z-index: 20;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .drawer.open { display: flex; }
+    .drawer input {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #fff;
+      font-size: 12px;
+    }
+    .drawer button {
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: #0284c7;
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .drawer .row { display: flex; gap: 6px; }
+    .drawer .row button { flex: 1; }
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(2, 132, 199, 0.9);
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      z-index: 15;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="badge" id="statusBadge">Bağlanıyor...</div>
+    <button class="btn-panel" id="toggleDrawer">Test / Bağlan</button>
+  </div>
+
+  <div class="drawer" id="drawer">
+    <label>TikTok Kullanıcı Adı (@ olmadan):</label>
+    <div class="row">
+      <input type="text" id="usernameInput" placeholder="ornek_hesap" />
+      <button id="connectBtn">Bağla</button>
+    </div>
+    <hr style="border-color: rgba(255,255,255,0.12); margin: 4px 0;" />
+    <label>Simülasyon (Yayın açmadan test et):</label>
+    <input type="text" id="simNameInput" placeholder="İsim (boş bırakılırsa rastgele)" />
+    <div class="row">
+      <button id="simJoinBtn">+ Balık Ekle</button>
+      <button id="simGiftBtn" style="background:#d97706;">🎁 Hediye (+10)</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <canvas id="aquarium"></canvas>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const canvas = document.getElementById('aquarium');
+    const ctx = canvas.getContext('2d');
+    const statusBadge = document.getElementById('statusBadge');
+    const drawer = document.getElementById('drawer');
+    const toast = document.getElementById('toast');
+
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    window.addEventListener('resize', () => {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    });
+
+    document.getElementById('toggleDrawer').addEventListener('click', () => {
+      drawer.classList.toggle('open');
+    });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+
+    const palette = ['#fb7185', '#fbbf24', '#34d399', '#38bdf8', '#c084fc', '#f97316', '#f472b6'];
+    const fishes = new Map();
+    const bubbles = Array.from({ length: 28 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 2 + Math.random() * 5,
+      speed: 0.5 + Math.random() * 1.2
+    }));
+
+    function createFish(userId, nickname) {
+      const color = palette[Math.abs(hashString(String(userId))) % palette.length];
+      return {
+        userId,
+        nickname,
+        color,
+        x: 60 + Math.random() * Math.max(100, width - 120),
+        y: 90 + Math.random() * Math.max(120, height - 180),
+        vx: (Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 1.1),
+        vy: (Math.random() - 0.5) * 0.7,
+        baseRadius: 16,
+        score: 0,
+        scale: 1,
+        targetScale: 1,
+        tailPhase: Math.random() * Math.PI * 2
+      };
+    }
+
+    function hashString(str) {
+      let h = 0;
+      for (let i = 0; i < str.length; i++) {
+        h = (h << 5) - h + str.charCodeAt(i);
+        h |= 0;
+      }
+      return h;
+    }
+
+    function addOrGrowFish(userId, nickname, diamondGain = 0) {
+      const key = String(userId || nickname);
+      let fish = fishes.get(key);
+      if (!fish) {
+        fish = createFish(key, nickname);
+        fishes.set(key, fish);
+      } else if (nickname) {
+        fish.nickname = nickname;
+      }
+
+      if (diamondGain > 0) {
+        fish.score += diamondGain;
+        // Her 10 jeton/elmas benzeri puanda balık belirgin şekilde büyür (maksimum 3.2x)
+        fish.targetScale = Math.min(3.2, 1 + Math.log10(1 + fish.score) * 1.15);
+      }
+      return fish;
+    }
+
+    socket.on('status', (st) => {
+      statusBadge.textContent = st.message || 'Hazır';
+      if (st.username && !document.getElementById('usernameInput').value) {
+        document.getElementById('usernameInput').value = st.username;
+      }
+    });
+
+    socket.on('fish_join', ({ userId, nickname }) => {
+      addOrGrowFish(userId, nickname, 0);
+      showToast(`🐟 ${nickname} akvaryuma katıldı!`);
+    });
+
+    socket.on('fish_gift', ({ userId, nickname, giftName, count, diamondCount }) => {
+      const gain = Math.max(1, Number(diamondCount) || 1);
+      addOrGrowFish(userId, nickname, gain);
+      showToast(`🎁 ${nickname} → ${giftName} (x${count}) — Büyüyor!`);
+    });
+
+    document.getElementById('connectBtn').addEventListener('click', () => {
+      const val = document.getElementById('usernameInput').value.trim();
+      socket.emit('set_username', val);
+    });
+
+    document.getElementById('simJoinBtn').addEventListener('click', () => {
+      const val = document.getElementById('simNameInput').value.trim();
+      socket.emit('sim_join', val);
+    });
+
+    document.getElementById('simGiftBtn').addEventListener('click', () => {
+      const val = document.getElementById('simNameInput').value.trim();
+      socket.emit('sim_gift', { nickname: val, diamondCount: 15, giftName: 'Altın Balık' });
+    });
+
+    function drawBackground() {
+      const grad = ctx.createLinearGradient(0, 0, 0, height);
+      grad.addColorStop(0, '#073b5c');
+      grad.addColorStop(0.65, '#042236');
+      grad.addColorStop(1, '#02121d');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, width, height);
+
+      // Kum zemin
+      ctx.fillStyle = '#132a38';
+      ctx.fillRect(0, height - 42, width, 42);
+
+      // Kabarcıklar
+      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+      ctx.lineWidth = 1.4;
+      for (const b of bubbles) {
+        b.y -= b.speed;
+        b.x += Math.sin(b.y * 0.03) * 0.4;
+        if (b.y < -10) {
+          b.y = height + 10;
+          b.x = Math.random() * width;
+        }
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    }
+
+    function drawFish(fish) {
+      fish.scale += (fish.targetScale - fish.scale) * 0.08;
+      fish.tailPhase += 0.18;
+
+      fish.x += fish.vx;
+      fish.y += fish.vy;
+
+      const r = fish.baseRadius * fish.scale;
+      const marginX = Math.max(40, r * 1.6);
+      const marginTop = Math.max(65, r * 1.4);
+      const marginBottom = Math.max(65, r * 1.4);
+
+      if (fish.x < marginX) {
+        fish.x = marginX;
+        fish.vx = Math.abs(fish.vx);
+      } else if (fish.x > width - marginX) {
+        fish.x = width - marginX;
+        fish.vx = -Math.abs(fish.vx);
+      }
+
+      if (fish.y < marginTop) {
+        fish.y = marginTop;
+        fish.vy = Math.abs(fish.vy);
+      } else if (fish.y > height - marginBottom) {
+        fish.y = height - marginBottom;
+        fish.vy = -Math.abs(fish.vy);
+      }
+
+      ctx.save();
+      ctx.translate(fish.x, fish.y);
+
+      const facingLeft = fish.vx < 0;
+      ctx.save();
+      if (facingLeft) ctx.scale(-1, 1);
+
+      // Kuyruk
+      const tailSwing = Math.sin(fish.tailPhase) * 6;
+      ctx.fillStyle = fish.color;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.9, 0);
+      ctx.lineTo(-r * 1.55, -r * 0.55 + tailSwing);
+      ctx.lineTo(-r * 1.55, r * 0.55 + tailSwing);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gövde
+      ctx.beginPath();
+      ctx.ellipse(0, 0, r * 1.15, r * 0.75, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Göz
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(r * 0.55, -r * 0.18, Math.max(3, r * 0.2), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(r * 0.6, -r * 0.18, Math.max(1.5, r * 0.1), 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+
+      // İsim ve puan etiketi
+      const label = fish.score > 0 ? `${fish.nickname} (${fish.score})` : fish.nickname;
+      ctx.font = 'bold 12px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const textWidth = ctx.measureText(label).width;
+
+      ctx.fillStyle = 'rgba(2, 12, 20, 0.65)';
+      ctx.fillRect(-textWidth / 2 - 6, -r - 24, textWidth + 12, 18);
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText(label, 0, -r - 11);
+
+      ctx.restore();
+    }
+
+    function loop() {
+      drawBackground();
+      for (const fish of fishes.values()) {
+        drawFish(fish);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    loop();
+  </script>
+</body>
+</html>
