@@ -8,10 +8,13 @@
   var height = window.innerHeight || 640;
 
   var MAX_HP = 100;
+  var MAX_SHIELD = 60;
   var leftHp = MAX_HP;
   var rightHp = MAX_HP;
   var leftShield = 20;
   var rightShield = 20;
+
+  var userTeams = {}; // userKey -> 'left' | 'right'
 
   var roundSec = 180;
   var roundEndAt = Date.now() + roundSec * 1000;
@@ -25,6 +28,7 @@
   var projectiles = [];
   var effects = [];
   var hitFlash = { left: 0, right: 0 };
+  var healFlash = { left: 0, right: 0 };
 
   function resize() {
     if (!canvas || !ctx) return;
@@ -39,7 +43,7 @@
   window.addEventListener('resize', resize);
 
   var audioCtx = null;
-  function playTone(freq, dur, type) {
+  function playTone(freqStart, freqEnd, dur, type) {
     if (!soundOn) return;
     var AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
@@ -49,8 +53,8 @@
       var osc = audioCtx.createOscillator();
       var g = audioCtx.createGain();
       osc.type = type || 'triangle';
-      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + dur);
+      osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(55, freqEnd || 60), audioCtx.currentTime + dur);
       g.gain.setValueAtTime(0.1, audioCtx.currentTime);
       g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
       osc.connect(g);
@@ -75,6 +79,52 @@
       x: side === 'left' ? Math.max(66, width * 0.18) : Math.min(width - 66, width * 0.82),
       y: groundY - 58
     };
+  }
+
+  function resolveUserTeam(userId, nickname, preferredSide) {
+    if (preferredSide === 'left' || preferredSide === 'right') {
+      var key = String(userId || nickname || '').toLowerCase();
+      if (key) userTeams[key] = preferredSide;
+      return preferredSide;
+    }
+    var uKey = String(userId || nickname || '').toLowerCase();
+    if (uKey && userTeams[uKey]) return userTeams[uKey];
+    var selAtk = document.getElementById('kAttackerSelect');
+    return selAtk && selAtk.value === 'right' ? 'right' : 'left';
+  }
+
+  function repairCastle(targetSide, healAmount, shieldAmount, actorName) {
+    if (roundOver) return;
+    var side = targetSide === 'right' ? 'right' : 'left';
+    var who = actorName || (side === 'left' ? 'SolTamirci' : 'SağTamirci');
+    var hpGain = Math.max(2, Math.min(40, Number(healAmount) || 12));
+    var shGain = Math.max(0, Math.min(30, Number(shieldAmount) || 6));
+    var groundY = Math.min(height * 0.64, height - 165);
+    var pos = getTowerPos(side, groundY);
+
+    if (side === 'left') {
+      leftHp = Math.min(MAX_HP, leftHp + hpGain);
+      leftShield = Math.min(MAX_SHIELD, leftShield + shGain);
+      healFlash.left = 1;
+    } else {
+      rightHp = Math.min(MAX_HP, rightHp + hpGain);
+      rightShield = Math.min(MAX_SHIELD, rightShield + shGain);
+      healFlash.right = 1;
+    }
+
+    playTone(420, 740, 0.14, 'sine');
+    effects.push({
+      x: pos.x,
+      y: pos.y - 44,
+      text: '+' + hpGain + ' HP' + (shGain > 0 ? ' / +' + shGain + '🛡️' : ''),
+      color: '#34d399',
+      life: 40
+    });
+
+    var label = side === 'left' ? 'Sol Kule' : 'Sağ Kule';
+    var msg = '🔧 ' + who + ' → ' + label + ' tamir etti (+' + hpGain + ' HP)';
+    pushEvent(msg, side);
+    if (statusBadge) statusBadge.textContent = msg;
   }
 
   function checkEnd() {
@@ -110,7 +160,6 @@
     checkEnd();
   }
 
-  // Belirli hedef kuleye saldırı
   function attackCastle(attacker, target, dmg, actorName, kind) {
     if (roundOver) return;
     var atk = attacker === 'right' ? 'right' : 'left';
@@ -141,7 +190,7 @@
     });
   }
 
-  function handleComment(nickname, text) {
+  function handleComment(nickname, text, userId) {
     if (roundOver) return;
     var clean = String(text || '').trim().toLowerCase();
     var side = null;
@@ -150,16 +199,57 @@
     if (!side) return;
 
     var name = (nickname || '').trim() || 'Savunmacı';
+    resolveUserTeam(userId, name, side);
+
     if (side === 'left') {
-      leftShield = Math.min(60, leftShield + 3);
+      leftShield = Math.min(MAX_SHIELD, leftShield + 3);
     } else {
-      rightShield = Math.min(60, rightShield + 3);
+      rightShield = Math.min(MAX_SHIELD, rightShield + 3);
     }
-    playTone(520, 0.08, 'sine');
+    playTone(520, 680, 0.08, 'sine');
     pushEvent('🛡️ ' + name + ' (' + (side === 'left' ? 'Sol' : 'Sağ') + ') +3 Kalkan', side);
 
     var enemy = side === 'left' ? 'right' : 'left';
     attackCastle(side, enemy, 4, name, 'stone');
+  }
+
+  function handleGiftEvent(d) {
+    if (roundOver || !d) return;
+    var name = (d.nickname || '').trim() || 'Destekçi';
+    var giftLower = String(d.giftName || '').toLowerCase();
+    var count = Math.max(1, Number(d.count) || 1);
+    var pwr = Number(d.pullPower) || 10;
+
+    var prefSide = d.team === 'blue' ? 'right' : (d.team === 'red' ? 'left' : null);
+    var atkSide = resolveUserTeam(d.userId, name, prefSide);
+
+    // Küçük/tamir hediyeleri kendi kulesini tamir eder; saldırı hediyeleri rakip kuleyi vurur
+    var isRepairGift =
+      d.action === 'repair' ||
+      giftLower.indexOf('gül') !== -1 ||
+      giftLower.indexOf('gul') !== -1 ||
+      giftLower.indexOf('kalp') !== -1 ||
+      giftLower.indexOf('çay') !== -1 ||
+      giftLower.indexOf('cay') !== -1;
+
+    if (isRepairGift) {
+      var healHp = Math.min(35, Math.round((4 + pwr * 0.4) * count));
+      var healSh = Math.min(20, 3 * count);
+      repairCastle(atkSide, healHp, healSh, name + ' (' + (d.giftName || 'Tamir') + ')');
+      return;
+    }
+
+    var defSide = d.targetTeam === 'red' ? 'left' : (d.targetTeam === 'blue' ? 'right' : (atkSide === 'left' ? 'right' : 'left'));
+    var selDef = document.getElementById('kTargetSelect');
+    if (!d.targetTeam && selDef && (selDef.value === 'left' || selDef.value === 'right')) {
+      defSide = selDef.value;
+    }
+    if (defSide === atkSide) {
+      defSide = atkSide === 'left' ? 'right' : 'left';
+    }
+
+    var dmg = Math.max(8, Math.min(38, Math.round(pwr * 0.65 * count)));
+    attackCastle(atkSide, defSide, dmg, name + ' (' + (d.giftName || 'Saldırı') + ')');
   }
 
   function resetRound() {
@@ -170,6 +260,7 @@
     projectiles = [];
     effects = [];
     hitFlash = { left: 0, right: 0 };
+    healFlash = { left: 0, right: 0 };
     roundOver = false;
     winnerText = '';
     autoResetAt = 0;
@@ -203,15 +294,15 @@
   var defL = document.getElementById('kDefLeftBtn');
   if (defL) {
     defL.onclick = function () {
-      var nm = document.getElementById('kSimNameInput').value.trim() || 'SolKalkan';
-      handleComment(nm, 'sol');
+      var nm = document.getElementById('kSimNameInput').value.trim() || 'SolTamir';
+      repairCastle('left', 14, 6, nm);
     };
   }
   var defR = document.getElementById('kDefRightBtn');
   if (defR) {
     defR.onclick = function () {
-      var nm = document.getElementById('kSimNameInput').value.trim() || 'SagKalkan';
-      handleComment(nm, 'sağ');
+      var nm = document.getElementById('kSimNameInput').value.trim() || 'SagTamir';
+      repairCastle('right', 14, 6, nm);
     };
   }
   var rstBtn = document.getElementById('kResetBtn');
@@ -219,16 +310,10 @@
 
   if (typeof window.io === 'function') {
     var socket = window.io();
-    socket.on('chat', function (d) { handleComment(d.nickname, d.comment || d.text); });
-    socket.on('comment', function (d) { handleComment(d.nickname, d.comment || d.text); });
-    socket.on('team_join', function (d) { handleComment(d.nickname, d.team || d.comment || d.text); });
-    socket.on('tug_gift', function (d) {
-      if (!d) return;
-      var atk = d.team === 'blue' ? 'right' : 'left';
-      var def = d.targetTeam === 'red' ? 'left' : (d.targetTeam === 'blue' ? 'right' : (atk === 'left' ? 'right' : 'left'));
-      var pwr = Math.max(8, Math.min(36, (Number(d.pullPower) || 12) * 0.6 * (Number(d.count) || 1)));
-      attackCastle(atk, def, pwr, d.nickname);
-    });
+    socket.on('chat', function (d) { handleComment(d.nickname, d.comment || d.text, d.userId); });
+    socket.on('comment', function (d) { handleComment(d.nickname, d.comment || d.text, d.userId); });
+    socket.on('team_join', function (d) { handleComment(d.nickname, d.team || d.comment || d.text, d.userId); });
+    socket.on('tug_gift', function (d) { handleGiftEvent(d); });
 
     var connBtn = document.getElementById('kConnectBtn');
     if (connBtn) {
@@ -240,10 +325,9 @@
     }
   }
 
-  function drawTower(side, hp, shield, pos, flashVal) {
+  function drawTower(side, hp, shield, pos, flashVal, healVal) {
     var isLeft = side === 'left';
     var mainColor = isLeft ? '#ef4444' : '#3b82f6';
-    var darkColor = isLeft ? '#7f1d1d' : '#1e3a8a';
     var w = 64;
     var h = 112;
     var tx = pos.x - w * 0.5;
@@ -254,18 +338,15 @@
       ctx.translate((Math.random() - 0.5) * 6, 0);
     }
 
-    // Kule gövdesi
-    ctx.fillStyle = flashVal > 0.3 ? '#ffffff' : '#334155';
+    ctx.fillStyle = flashVal > 0.3 ? '#ffffff' : (healVal > 0.25 ? '#10b981' : '#334155');
     ctx.fillRect(tx, ty, w, h);
 
-    // Takım şeridi ve mazgallar
     ctx.fillStyle = mainColor;
     ctx.fillRect(tx, ty + 14, w, 12);
     for (var m = 0; m < 4; m++) {
       ctx.fillRect(tx + m * 18, ty - 10, 10, 10);
     }
 
-    // Hasar çatlakları
     if (hp < 65) {
       ctx.strokeStyle = '#0f172a';
       ctx.lineWidth = 2.5;
@@ -280,7 +361,6 @@
       ctx.fillRect(tx - 6, ty - 12, w + 12, h + 16);
     }
 
-    // Kalkan halkası
     if (shield > 0) {
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.5;
@@ -289,7 +369,6 @@
       ctx.stroke();
     }
 
-    // Can ve Kalkan Çubuğu
     var barW = 78;
     var barX = pos.x - barW * 0.5;
     var barY = ty - 34;
@@ -306,7 +385,6 @@
     ctx.fillStyle = '#f8fafc';
     ctx.fillText((isLeft ? 'SOL ' : 'SAĞ ') + hp + ' HP | 🛡️' + shield, pos.x, barY - 4);
 
-    ctx.fillStyle = darkColor;
     ctx.restore();
   }
 
@@ -331,6 +409,8 @@
     shake = Math.max(0, shake - 0.8);
     hitFlash.left = Math.max(0, hitFlash.left - 0.08);
     hitFlash.right = Math.max(0, hitFlash.right - 0.08);
+    healFlash.left = Math.max(0, healFlash.left - 0.08);
+    healFlash.right = Math.max(0, healFlash.right - 0.08);
 
     ctx.save();
     if (shake > 0.2) {
@@ -346,7 +426,6 @@
     ctx.fillStyle = '#475569';
     ctx.fillRect(-20, groundY, width + 40, 3);
 
-    // Üst Süre Kartı
     var mm = Math.floor(rem / 60);
     var ss = rem % 60;
     var clockStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
@@ -362,10 +441,9 @@
 
     var leftPos = getTowerPos('left', groundY);
     var rightPos = getTowerPos('right', groundY);
-    drawTower('left', leftHp, leftShield, leftPos, hitFlash.left);
-    drawTower('right', rightHp, rightShield, rightPos, hitFlash.right);
+    drawTower('left', leftHp, leftShield, leftPos, hitFlash.left, healFlash.left);
+    drawTower('right', rightHp, rightShield, rightPos, hitFlash.right, healFlash.right);
 
-    // Uçan Saldırılar
     for (var p = projectiles.length - 1; p >= 0; p--) {
       var pr = projectiles[p];
       pr.frame += 1;
@@ -382,7 +460,7 @@
         projectiles.splice(p, 1);
         applyDamageToTarget(pr.target, pr.dmg);
         shake = Math.min(15, 4 + pr.dmg * 0.35);
-        playTone(pr.dmg >= 25 ? 130 : 240, 0.16, 'sawtooth');
+        playTone(pr.dmg >= 25 ? 140 : 250, 60, 0.16, 'sawtooth');
         effects.push({
           x: pr.tx,
           y: pr.ty,
@@ -397,7 +475,6 @@
       }
     }
 
-    // Hasar Yazıları
     for (var e = effects.length - 1; e >= 0; e--) {
       var ef = effects[e];
       ef.y -= 1.1;
