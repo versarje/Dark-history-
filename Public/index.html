@@ -131,6 +131,17 @@
       <button type="button" id="connectBtn">Bağla</button>
     </div>
 
+    <label>Raund Süresi:</label>
+    <div class="row">
+      <select id="roundDurationSelect">
+        <option value="60">60 Saniye (1 dk)</option>
+        <option value="120">120 Saniye (2 dk)</option>
+        <option value="180" selected>180 Saniye (3 dk)</option>
+        <option value="300">300 Saniye (5 dk)</option>
+      </select>
+      <button type="button" id="applyDurationBtn" style="background:#0284c7;">Ayarla</button>
+    </div>
+
     <label>Hediye Katsayısı:</label>
     <div class="row">
       <input type="number" id="multiplierInput" step="0.5" min="0.1" max="20" value="1" />
@@ -173,13 +184,15 @@
 
   <script>
     (function () {
-      var STORAGE_KEY = 'tiktok_halat_ayarlar_v1';
+      var STORAGE_KEY = 'tiktok_halat_ayarlar_v2';
+      var POST_ROUND_COUNTDOWN_SEC = 20;
+
       var statusBadge = document.getElementById('statusBadge');
       var canvas = document.getElementById('game');
       var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
       if (statusBadge) {
-        statusBadge.textContent = ctx ? 'Aktif (v10)' : 'Canvas Yok';
+        statusBadge.textContent = ctx ? 'Aktif (v11)' : 'Canvas Yok';
       }
 
       var DEFAULT_GIFTS = {
@@ -210,7 +223,7 @@
         'tac': 'Taç'
       };
 
-      var ROUND_DURATION_SEC = 180;
+      var roundDurationSec = 180;
       var MAX_VISIBLE_PER_TEAM = 4;
       var TEAM_JOIN_PULL_PCT = 1;
       var giftMultiplier = 1;
@@ -236,6 +249,11 @@
             var mInp = document.getElementById('multiplierInput');
             if (mInp) mInp.value = giftMultiplier;
           }
+          if (parsed && isFinite(Number(parsed.roundDurationSec)) && Number(parsed.roundDurationSec) >= 30) {
+            roundDurationSec = Math.min(600, Math.max(30, Number(parsed.roundDurationSec)));
+            var dSel = document.getElementById('roundDurationSelect');
+            if (dSel) dSel.value = String(roundDurationSec);
+          }
           if (parsed && typeof parsed.soundEnabled === 'boolean') {
             soundEnabled = parsed.soundEnabled;
           }
@@ -247,6 +265,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify({
             gifts: GIFT_TABLE,
             multiplier: giftMultiplier,
+            roundDurationSec: roundDurationSec,
             soundEnabled: soundEnabled
           }));
         } catch (e) {}
@@ -254,7 +273,6 @@
 
       loadSavedSettings();
 
-      // Web Audio API ses motoru
       var audioCtx = null;
       function playTone(freq, duration, type, gainVal) {
         if (!soundEnabled) return;
@@ -344,19 +362,22 @@
       var visualPos = 0;
       var redWins = 0;
       var blueWins = 0;
+      var redStreakWins = 0;
+      var blueStreakWins = 0;
       var roundLocked = false;
-      var roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
+      var roundEndAt = Date.now() + roundDurationSec * 1000;
+      var postRoundEndsAt = 0;
       var roundSummary = null;
       var redEffort = 0;
       var blueEffort = 0;
+      var screenShake = 0;
       var lastGiftAlert = null;
       var recentEvents = {};
+      var activityFeed = [];
 
-      // Kombo takibi (son 8 saniyedeki hamleler)
       var redStreak = { count: 0, lastAt: 0 };
       var blueStreak = { count: 0, lastAt: 0 };
 
-      // Parçacık & konfeti havuzu
       var particles = [];
       function spawnBurst(x, y, color, count, isConfetti) {
         for (var i = 0; i < count; i++) {
@@ -370,11 +391,22 @@
             size: isConfetti ? (5 + Math.random() * 5) : (2.5 + Math.random() * 3.5),
             color: color,
             alpha: 1,
-            life: isConfetti ? (75 + Math.random() * 45) : (26 + Math.random() * 18),
+            life: isConfetti ? (95 + Math.random() * 45) : (26 + Math.random() * 18),
             isConfetti: !!isConfetti,
             rot: Math.random() * Math.PI * 2,
             vRot: (Math.random() - 0.5) * 0.25
           });
+        }
+      }
+
+      function pushFeedItem(text, team) {
+        activityFeed.unshift({
+          text: text,
+          team: team,
+          at: Date.now()
+        });
+        if (activityFeed.length > 3) {
+          activityFeed.length = 3;
         }
       }
 
@@ -472,15 +504,24 @@
         return arr.length && arr[0].points > 0 ? arr[0] : null;
       }
 
-      var resetTimerId = null;
-
       function finishRound(forcedWinner) {
         if (roundLocked) return;
         roundLocked = true;
         var winnerTeam = forcedWinner || (ropePos < 0 ? 'red' : ropePos > 0 ? 'blue' : 'draw');
-        if (winnerTeam === 'red') redWins++;
-        else if (winnerTeam === 'blue') blueWins++;
+        if (winnerTeam === 'red') {
+          redWins++;
+          redStreakWins++;
+          blueStreakWins = 0;
+        } else if (winnerTeam === 'blue') {
+          blueWins++;
+          blueStreakWins++;
+          redStreakWins = 0;
+        } else {
+          redStreakWins = 0;
+          blueStreakWins = 0;
+        }
 
+        screenShake = 14;
         playWinSound();
         var confColors = winnerTeam === 'red'
           ? ['#ef4444', '#fca5a5', '#fbbf24', '#ffffff']
@@ -488,14 +529,16 @@
           ? ['#3b82f6', '#93c5fd', '#fbbf24', '#ffffff']
           : ['#fbbf24', '#38bdf8', '#f87171', '#60a5fa'];
         for (var c = 0; c < confColors.length; c++) {
-          spawnBurst(width * 0.5, height * 0.35, confColors[c], 22, true);
+          spawnBurst(width * 0.5, height * 0.35, confColors[c], 24, true);
         }
 
         var redPts = getTeamTotalPoints('red');
         var bluePts = getTeamTotalPoints('blue');
         var top3 = getTopThreePlayers();
 
+        postRoundEndsAt = Date.now() + POST_ROUND_COUNTDOWN_SEC * 1000;
         roundSummary = {
+          winnerTeam: winnerTeam,
           title:
             winnerTeam === 'red'
               ? '🏆 KIRMIZI TAKIM KAZANDI!'
@@ -511,23 +554,19 @@
           pointsLine: 'Toplam Çekiş — 🔴 ' + redPts + ' | 🔵 ' + bluePts,
           participantsLine: 'Toplam Katılımcı: ' + participants.length + ' kişi',
           top3: top3,
-          until: Date.now() + 5000
+          endsAt: postRoundEndsAt
         };
-        if (resetTimerId) clearTimeout(resetTimerId);
-        resetTimerId = setTimeout(resetRound, 5000);
       }
 
       function resetRound() {
-        if (resetTimerId) {
-          clearTimeout(resetTimerId);
-          resetTimerId = null;
-        }
-        ropePos = 0; visualPos = 0; redEffort = 0; blueEffort = 0;
+        ropePos = 0; visualPos = 0; redEffort = 0; blueEffort = 0; screenShake = 0;
         roundLocked = false; roundSummary = null; lastGiftAlert = null;
+        postRoundEndsAt = 0;
         recentEvents = {};
+        activityFeed = [];
         redStreak = { count: 0, lastAt: 0 };
         blueStreak = { count: 0, lastAt: 0 };
-        roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
+        roundEndAt = Date.now() + roundDurationSec * 1000;
         for (var i = 0; i < participants.length; i++) participants[i].points = 0;
         if (statusBadge) statusBadge.textContent = 'Yeni raund başladı!';
       }
@@ -535,6 +574,7 @@
       function handleTeamJoin(userId, nickname, team) {
         if (roundLocked) return;
         if (team !== 'red' && team !== 'blue') return;
+        var isFirstBlood = participants.length === 0;
         var name = (nickname || '').trim() || ('Oyuncu_' + (participants.length + 1));
         var key = String(userId || name.toLowerCase());
         if (isDuplicateEvent('join:' + key + ':' + team)) return;
@@ -553,6 +593,7 @@
 
         p.points = Number((p.points + delta).toFixed(1));
         playJoinSound(team === 'red');
+        pushFeedItem((isFirstBlood ? '⚡ ' : '') + name + ' +' + delta + '%', team);
 
         var playableHalfWidth = Math.max(55, width * 0.24);
         var knotX = width * 0.5 + (ropePos / 100) * playableHalfWidth;
@@ -569,6 +610,7 @@
 
         if (statusBadge) {
           statusBadge.textContent =
+            (isFirstBlood ? '⚡ İLK KAN! ' : '') +
             name + ' (' + (team === 'red' ? 'Kırmızı' : 'Mavi') + ') → %' + delta + ' çekti';
         }
         checkRoundEnd();
@@ -670,12 +712,15 @@
         var earnedPoints = pullAmount;
 
         p.points = Number((p.points + earnedPoints).toFixed(1));
+        // Tüm hediyelerde çekiş gücüne göre ekran sarsıntısı
+        screenShake = Math.max(screenShake, Math.min(18, 5 + pullAmount * 0.14));
         playGiftSound(activeTeam === 'red');
+        pushFeedItem(name + ' (' + giftName + ') +' + pullAmount + '%', activeTeam);
 
         var playableHalfWidth = Math.max(55, width * 0.24);
         var knotX = width * 0.5 + (ropePos / 100) * playableHalfWidth;
         var groundY = Math.min(height * 0.54, height - 185);
-        spawnBurst(knotX, groundY - 42, activeTeam === 'red' ? '#f87171' : '#60a5fa', 18, false);
+        spawnBurst(knotX, groundY - 42, activeTeam === 'red' ? '#f87171' : '#60a5fa', 20, false);
 
         if (activeTeam === 'red') {
           redEffort = Math.min(1, redEffort + Math.min(1, 0.45 + pullAmount / 60));
@@ -710,7 +755,7 @@
         if (typeof window.io === 'function') {
           socket = window.io();
           socket.on('status', function (st) {
-            if (statusBadge) statusBadge.textContent = st.message || 'Aktif (v10)';
+            if (statusBadge) statusBadge.textContent = st.message || 'Aktif (v11)';
             var uInput = document.getElementById('usernameInput');
             if (uInput && st.username && !uInput.value) uInput.value = st.username;
           });
@@ -734,6 +779,20 @@
           var val = uInput ? uInput.value.trim() : '';
           if (socket) socket.emit('set_username', val);
           if (statusBadge) statusBadge.textContent = val ? '@' + val + ' bağlanıyor...' : 'Test modu aktif';
+        };
+      }
+
+      var applyDurationBtn = document.getElementById('applyDurationBtn');
+      if (applyDurationBtn) {
+        applyDurationBtn.onclick = function () {
+          var dSel = document.getElementById('roundDurationSelect');
+          var sec = dSel ? parseInt(dSel.value, 10) : 180;
+          if (!isNaN(sec) && sec >= 30) {
+            roundDurationSec = sec;
+            saveSettings();
+            resetRound();
+            if (statusBadge) statusBadge.textContent = 'Raund süresi ' + sec + 's yapıldı';
+          }
         };
       }
 
@@ -765,8 +824,11 @@
             GIFT_TABLE[dKeys[i]] = DEFAULT_GIFTS[dKeys[i]];
           }
           giftMultiplier = 1;
+          roundDurationSec = 180;
           var mInp = document.getElementById('multiplierInput');
           if (mInp) mInp.value = 1;
+          var dSel = document.getElementById('roundDurationSelect');
+          if (dSel) dSel.value = '180';
           renderGiftDropdown('Gül');
           saveSettings();
           if (statusBadge) statusBadge.textContent = 'Varsayılan ayarlara dönüldü';
@@ -830,7 +892,7 @@
           pt.vy += pt.isConfetti ? 0.12 : 0.08;
           pt.rot += pt.vRot;
           pt.life -= 1;
-          pt.alpha = Math.max(0, pt.life / (pt.isConfetti ? 95 : 35));
+          pt.alpha = Math.max(0, pt.life / (pt.isConfetti ? 110 : 35));
 
           if (pt.life <= 0) {
             particles.splice(i, 1);
@@ -983,6 +1045,18 @@
         ctx.fill();
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(knotX - 3, knotY - 9, 6, 18);
+
+        // Düğüm üzerinde anlık % etiketi
+        var rndKnot = Math.round(visualPos);
+        var knotLabel = rndKnot === 0 ? '0%' : (rndKnot < 0 ? rndKnot + '%' : '+' + rndKnot + '%');
+        ctx.font = '800 9.5px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        var kw = ctx.measureText(knotLabel).width;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+        drawBox(knotX - kw / 2 - 4, knotY + 13, kw + 8, 13, 4);
+        ctx.fill();
+        ctx.fillStyle = rndKnot < 0 ? '#fca5a5' : rndKnot > 0 ? '#93c5fd' : '#fde68a';
+        ctx.fillText(knotLabel, knotX, knotY + 23);
         ctx.restore();
       }
 
@@ -1058,18 +1132,36 @@
           var remainingSec = getRemainingSec();
           if (!roundLocked && remainingSec <= 0) finishRound(null);
 
+          // Raund bittiğinde 20 saniye geri say ve süre bitene kadar sonucu ekranda tut
+          var countdownLeft = 0;
+          if (roundLocked && roundSummary) {
+            countdownLeft = Math.ceil((roundSummary.endsAt - now) / 1000);
+            if (countdownLeft <= 0) {
+              resetRound();
+              return;
+            }
+          }
+
           if (now - redStreak.lastAt > 8000) redStreak.count = 0;
           if (now - blueStreak.lastAt > 8000) blueStreak.count = 0;
 
           visualPos += (ropePos - visualPos) * 0.14;
           redEffort = Math.max(0, redEffort - 0.025);
           blueEffort = Math.max(0, blueEffort - 0.025);
+          screenShake = Math.max(0, screenShake - 0.85);
 
-          ctx.fillStyle = '#1b0f14'; ctx.fillRect(0, 0, width * 0.5, height);
-          ctx.fillStyle = '#0d182d'; ctx.fillRect(width * 0.5, 0, width * 0.5, height);
+          ctx.save();
+          if (screenShake > 0.2) {
+            var sx = (Math.random() - 0.5) * screenShake;
+            var sy = (Math.random() - 0.5) * screenShake;
+            ctx.translate(sx, sy);
+          }
+
+          ctx.fillStyle = '#1b0f14'; ctx.fillRect(-20, -20, width * 0.5 + 20, height + 40);
+          ctx.fillStyle = '#0d182d'; ctx.fillRect(width * 0.5, -20, width * 0.5 + 20, height + 40);
 
           var groundY = Math.min(height * 0.54, height - 185);
-          ctx.fillStyle = '#1e293b'; ctx.fillRect(0, groundY, width, height - groundY);
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(-20, groundY, width + 40, height - groundY + 40);
 
           ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
           ctx.beginPath(); ctx.moveTo(width * 0.5, height * 0.26); ctx.lineTo(width * 0.5, groundY + 22); ctx.stroke();
@@ -1096,16 +1188,18 @@
           ctx.font = '700 10.5px system-ui, sans-serif'; ctx.fillStyle = '#fbbf24';
           ctx.fillText(modeTag, width * 0.5, panelY + 38);
 
-          ctx.textAlign = 'left'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#f87171';
+          ctx.textAlign = 'left'; ctx.font = '800 12px system-ui, sans-serif'; ctx.fillStyle = '#f87171';
+          var redStreakTag = redStreakWins >= 2 ? ' ⚡' + redStreakWins + 'S' : '';
           var redComboStr = redStreak.count >= 4 ? ' 🔥x' + redStreak.count : '';
-          ctx.fillText('🔴 Kırmızı: ' + redCount + ' (' + redWins + 'T)' + redComboStr, panelX + 12, panelY + 60);
+          ctx.fillText('🔴 Kırmızı: ' + redCount + ' (' + redWins + 'T' + redStreakTag + ')' + redComboStr, panelX + 12, panelY + 60);
 
           ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = '#fca5a5';
           ctx.fillText(topRed ? 'En çok: ' + topRed.nickname + ' (' + topRed.points + ')' : 'Kırmızı bekliyor', panelX + 12, panelY + 76);
 
-          ctx.textAlign = 'right'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#60a5fa';
+          ctx.textAlign = 'right'; ctx.font = '800 12px system-ui, sans-serif'; ctx.fillStyle = '#60a5fa';
+          var blueStreakTag = blueStreakWins >= 2 ? 'S' + blueStreakWins + '⚡ ' : '';
           var blueComboStr = blueStreak.count >= 4 ? 'x' + blueStreak.count + '🔥 ' : '';
-          ctx.fillText(blueComboStr + '(' + blueWins + 'T) ' + blueCount + ' :Mavi 🔵', panelX + panelW - 12, panelY + 60);
+          ctx.fillText(blueComboStr + '(' + blueStreakTag + blueWins + 'T) ' + blueCount + ' :Mavi 🔵', panelX + panelW - 12, panelY + 60);
 
           ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = '#93c5fd';
           ctx.fillText(topBlue ? 'En çok: ' + topBlue.nickname + ' (' + topBlue.points + ')' : 'Mavi bekliyor', panelX + panelW - 12, panelY + 76);
@@ -1127,6 +1221,17 @@
 
             ctx.textAlign = 'center'; ctx.font = '700 11px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
             ctx.fillText((isRed ? '🔴 KIRMIZI' : '🔵 MAVİ') + ' • ' + lastGiftAlert.nickname + ' (' + lastGiftAlert.giftName + ' x' + lastGiftAlert.count + ') → %' + lastGiftAlert.pullAmount + ' çekti', width * 0.5, boxY + 20);
+          } else if (activityFeed.length > 0 && !roundLocked) {
+            var feedItems = [];
+            for (var f = 0; f < activityFeed.length; f++) {
+              if (now - activityFeed[f].at < 4500) feedItems.push(activityFeed[f].text);
+            }
+            if (feedItems.length > 0) {
+              ctx.textAlign = 'center';
+              ctx.font = '600 10px system-ui, sans-serif';
+              ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
+              ctx.fillText(feedItems.join(' • '), width * 0.5, nextAlertY + 2);
+            }
           }
 
           var playableHalfWidth = Math.max(55, width * 0.24);
@@ -1178,7 +1283,7 @@
 
           updateAndDrawParticles();
 
-          var ctaY = groundY + 26;
+          var ctaY = groundY + 28;
           ctx.textAlign = 'center'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#f8fafc';
           ctx.fillText('Halat çekmek için kırmızı ya da mavi yazın', width * 0.5, ctaY);
 
@@ -1196,15 +1301,15 @@
 
           drawGiftLegendBar(ctaY + 41);
 
-          if (roundSummary && now < roundSummary.until) {
+          if (roundLocked && roundSummary && countdownLeft > 0) {
             var cardW = Math.min(width - 28, 340);
-            var cardH = 176;
+            var cardH = 196;
             var cardX = (width - cardW) * 0.5;
             var cardY = (height - cardH) * 0.5;
 
-            ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.96)';
             ctx.strokeStyle = roundSummary.color;
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2.2;
             drawBox(cardX, cardY, cardW, cardH, 16);
             ctx.fill();
             ctx.stroke();
@@ -1216,15 +1321,15 @@
 
             ctx.font = '700 12px system-ui, sans-serif';
             ctx.fillStyle = '#f8fafc';
-            ctx.fillText(roundSummary.pointsLine, width * 0.5, cardY + 52);
+            ctx.fillText(roundSummary.pointsLine, width * 0.5, cardY + 50);
 
             ctx.font = '600 11.5px system-ui, sans-serif';
             ctx.fillStyle = '#cbd5e1';
-            ctx.fillText(roundSummary.participantsLine, width * 0.5, cardY + 70);
+            ctx.fillText(roundSummary.participantsLine, width * 0.5, cardY + 68);
 
             ctx.font = '700 11.5px system-ui, sans-serif';
             ctx.fillStyle = '#fbbf24';
-            ctx.fillText('En Çok Çeken İlk 3', width * 0.5, cardY + 94);
+            ctx.fillText('En Çok Çeken İlk 3', width * 0.5, cardY + 90);
 
             ctx.font = '600 11.5px system-ui, sans-serif';
             ctx.fillStyle = '#e2e8f0';
@@ -1233,10 +1338,17 @@
               var rowText = item
                 ? (t + 1) + '. ' + item.nickname + ' (' + (item.team === 'red' ? 'Kırmızı' : 'Mavi') + ') — ' + (item.points || 0)
                 : (t + 1) + '. —';
-              ctx.fillText(rowText, width * 0.5, cardY + 114 + t * 18);
+              ctx.fillText(rowText, width * 0.5, cardY + 110 + t * 18);
             }
+
+            ctx.font = '800 12.5px system-ui, sans-serif';
+            ctx.fillStyle = '#fbbf24';
+            ctx.fillText('⏳ Yeni raund ' + countdownLeft + ' sn içinde başlıyor...', width * 0.5, cardY + 178);
           }
+
+          ctx.restore();
         } catch (err) {
+          ctx.restore();
           if (statusBadge) statusBadge.textContent = 'Çizim Hatası: ' + err.message;
         }
 
