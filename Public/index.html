@@ -146,6 +146,10 @@
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
+    window.addEventListener('error', (e) => {
+      statusBadge.textContent = 'Hata: ' + (e.message || 'Bilinmeyen hata');
+    });
+
     const socket = io();
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
@@ -155,12 +159,23 @@
 
     const ROUND_DURATION_SEC = 180;
     const MAX_VISIBLE_PER_TEAM = 4;
-    const COUNT_WEIGHT = 6; // Takım kişi farkının halat konumuna etkisi
+    const COUNT_WEIGHT = 6;
     let giftMultiplier = 1.5;
 
     let width = window.innerWidth;
     let height = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function drawRoundRect(x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.arcTo(x + w, y, x + w, y + h, radius);
+      ctx.arcTo(x + w, y + h, x, y + h, radius);
+      ctx.arcTo(x, y + h, x, y, radius);
+      ctx.arcTo(x, y, x + w, y, radius);
+      ctx.closePath();
+    }
 
     function resizeCanvas() {
       width = window.innerWidth;
@@ -186,9 +201,6 @@
       toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
     }
 
-    // giftRopeOffset: sadece hediyelerden gelen kayma
-    // Kişi farkı (blueCount - redCount) * COUNT_WEIGHT eklendiğinde:
-    // Örneğin Kırmızı 5, Mavi 4 iken fark +1 (+6); Mavi'ye 1 kişi gelip 5 vs 5 olunca fark 0 olur ve dengeye döner!
     let giftRopeOffset = 0;
     let ropePos = 0;
     let visualPos = 0;
@@ -202,8 +214,6 @@
     let redEffort = 0;
     let blueEffort = 0;
 
-    // Sadece "kırmızı" veya "mavi" yazan (veya hediye atan) oyuncular:
-    // userId -> { userId, nickname, team, points, lastSeen }
     const participants = new Map();
     let nextAutoTeam = 'red';
 
@@ -371,6 +381,12 @@
       return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
+    socket.on('connect', () => {
+      if (statusBadge.textContent === 'Bağlanıyor...') {
+        statusBadge.textContent = 'Hazır (Test modu aktif)';
+      }
+    });
+
     socket.on('status', (st) => {
       statusBadge.textContent = st.message || 'Hazır';
       if (st.username && !document.getElementById('usernameInput').value) {
@@ -475,8 +491,7 @@
 
       const knotY = ropeY + sag * 0.35;
       ctx.fillStyle = '#dc2626';
-      ctx.beginPath();
-      ctx.roundRect(knotX - 11, knotY - 9, 22, 18, 4);
+      drawRoundRect(knotX - 11, knotY - 9, 22, 18, 4);
       ctx.fill();
 
       ctx.fillStyle = '#fbbf24';
@@ -544,8 +559,7 @@
       ctx.rotate(lean);
 
       ctx.fillStyle = primaryColor;
-      ctx.beginPath();
-      ctx.roundRect(-9.5, -26, 19, 26, 6.5);
+      drawRoundRect(-9.5, -26, 19, 26, 6.5);
       ctx.fill();
 
       ctx.fillStyle = lightColor;
@@ -614,8 +628,7 @@
       const textW = ctx.measureText(shortName).width;
 
       ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
-      ctx.beginPath();
-      ctx.roundRect(actualHipX - textW / 2 - 5, labelY - 13, textW + 10, 15, 5);
+      drawRoundRect(actualHipX - textW / 2 - 5, labelY - 13, textW + 10, 15, 5);
       ctx.fill();
 
       ctx.fillStyle = '#f8fafc';
@@ -625,22 +638,17 @@
     }
 
     function drawScene() {
-      const now = Date.now();
-      const timeSec = now / 1000;
-      const remainingSec = (roundEndAt - now) / 1000;
-      if (!roundLocked && remainingSec <= 0) {
-        finishRound(null);
-      }
+      try {
+        const now = Date.now();
+        const timeSec = now / 1000;
+        const remainingSec = (roundEndAt - now) / 1000;
+        if (!roundLocked && remainingSec <= 0) {
+          finishRound(null);
+        }
 
-      visualPos += (ropePos - visualPos) * 0.14;
-      redEffort = Math.max(0, redEffort - 0.025);
-      blueEffort = Math.max(0, blueEffort - 0.025);
+        visualPos += (ropePos - visualPos) * 0.14;
+        redEffort = Math.max(0, redEffort - 0.025);
+        blueEffort = Math.max(0, blueEffort - 0.025);
 
-      ctx.fillStyle = '#1b0f14';
-      ctx.fillRect(0, 0, width * 0.5, height);
-
-      ctx.fillStyle = '#0d182d';
-      ctx.fillRect(width * 0.5, 0, width * 0.5, height);
-
-      const groundY = height * 0.72;
-      ctx.fillStyle = '#1e293b'
+        ctx.fillStyle = '#1b0f14';
+       
