@@ -147,7 +147,7 @@
       var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
       if (statusBadge) {
-        statusBadge.textContent = ctx ? 'Ekran Hazır' : 'Canvas Hatası';
+        statusBadge.textContent = ctx ? 'Aktif (v3)' : 'Canvas Yok';
       }
 
       var GIFT_TABLE = {
@@ -375,7 +375,7 @@
         if (typeof window.io === 'function') {
           socket = window.io();
           socket.on('status', function (st) {
-            if (statusBadge) statusBadge.textContent = st.message || 'Hazır';
+            if (statusBadge) statusBadge.textContent = st.message || 'Aktif (v3)';
             var uInput = document.getElementById('usernameInput');
             if (uInput && st.username && !uInput.value) uInput.value = st.username;
           });
@@ -521,4 +521,4 @@
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(dir * 5.8, headY - 1, 1.7, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = darkColor; ctx.beginPath(); ctx.arc(dir * 1.5, headY - 1, 9.2, Math.PI, 0); ctx.fill();
 
-        if (
+        if 
