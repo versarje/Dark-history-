@@ -1,8 +1,14 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const { WebcastPushConnection } = require('tiktok-live-connector');
 const path = require('path');
+const fs = require('fs');
+const TikTokConnector = require('tiktok-live-connector');
+
+const TikTokClient =
+  TikTokConnector.WebcastPushConnection ||
+  TikTokConnector.TikTokLiveConnection ||
+  TikTokConnector;
 
 const app = express();
 const server = http.createServer(app);
@@ -11,13 +17,34 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const TIKTOK_USERNAME = process.env.TIKTOK_USERNAME || '';
 
-app.use(express.static(path.join(__dirname, 'public')));
+// Hem 'Public' hem 'public' klasörünü destekle
+const publicDir = fs.existsSync(path.join(__dirname, 'Public'))
+  ? path.join(__dirname, 'Public')
+  : path.join(__dirname, 'public');
+
+app.use(express.static(publicDir));
+
+app.get('*', (req, res) => {
+  const indexCandidates = [
+    path.join(publicDir, 'index.html'),
+    path.join(__dirname, 'Public', 'index.html'),
+    path.join(__dirname, 'public', 'index.html'),
+    path.join(__dirname, 'index.html')
+  ];
+  const found = indexCandidates.find((p) => fs.existsSync(p));
+  if (found) {
+    return res.sendFile(found);
+  }
+  res.status(404).send(`index.html bulunamadi. Kontrol edilen klasor: ${publicDir}`);
+});
 
 let tiktokConnection = null;
 let currentStatus = {
   connected: false,
   username: TIKTOK_USERNAME,
-  message: TIKTOK_USERNAME ? 'TikTok bağlantısı bekleniyor...' : 'Kullanıcı adı ayarlanmadı (Test modu aktif)'
+  message: TIKTOK_USERNAME
+    ? 'TikTok bağlantısı bekleniyor...'
+    : 'Kullanıcı adı ayarlanmadı (Test modu aktif)'
 };
 
 function startTikTokListener(username) {
@@ -29,9 +56,19 @@ function startTikTokListener(username) {
     } catch (e) {}
   }
 
-  tiktokConnection = new WebcastPushConnection(username, {
-    enableExtendedGiftInfo: true
-  });
+  try {
+    tiktokConnection = new TikTokClient(username, {
+      enableExtendedGiftInfo: true
+    });
+  } catch (err) {
+    currentStatus = {
+      connected: false,
+      username,
+      message: `İstemci başlatılamadı: ${err.message}`
+    };
+    io.emit('status', currentStatus);
+    return;
+  }
 
   tiktokConnection
     .connect()
@@ -39,7 +76,7 @@ function startTikTokListener(username) {
       currentStatus = {
         connected: true,
         username,
-        message: `Bağlandı: @${username} (Oda ID: ${state.roomId})`
+        message: `Bağlandı: @${username} (Oda: ${state?.roomId || 'Aktif'})`
       };
       io.emit('status', currentStatus);
     })
@@ -47,30 +84,29 @@ function startTikTokListener(username) {
       currentStatus = {
         connected: false,
         username,
-        message: `Bağlantı kurulamadı: ${err.message || err}`
+        message: `Bağlantı kurulamadı: ${err?.message || err}`
       };
       io.emit('status', currentStatus);
     });
 
   tiktokConnection.on('member', (data) => {
     io.emit('fish_join', {
-      userId: data.userId || data.uniqueId,
-      nickname: data.nickname || data.uniqueId
+      userId: data?.userId || data?.uniqueId || String(Date.now()),
+      nickname: data?.nickname || data?.uniqueId || 'İzleyici'
     });
   });
 
   tiktokConnection.on('gift', (data) => {
-    // Seri hediyelerde (streak) yalnızca tamamlandığında veya her adımda işlemek için:
-    if (data.giftType === 1 && !data.repeatEnd) {
+    if (data?.giftType === 1 && !data?.repeatEnd) {
       return;
     }
-    const count = data.repeatCount || 1;
-    const diamondCount = (data.diamondCount || 1) * count;
+    const count = data?.repeatCount || 1;
+    const diamondCount = (data?.diamondCount || 1) * count;
 
     io.emit('fish_gift', {
-      userId: data.userId || data.uniqueId,
-      nickname: data.nickname || data.uniqueId,
-      giftName: data.giftName || 'Hediye',
+      userId: data?.userId || data?.uniqueId || String(Date.now()),
+      nickname: data?.nickname || data?.uniqueId || 'İzleyici',
+      giftName: data?.giftName || 'Hediye',
       count,
       diamondCount
     });
@@ -90,7 +126,6 @@ function startTikTokListener(username) {
 io.on('connection', (socket) => {
   socket.emit('status', currentStatus);
 
-  // Canlı yayından kullanıcı adı değiştirmek için
   socket.on('set_username', (rawUsername) => {
     const clean = String(rawUsername || '').replace(/^@/, '').trim();
     currentStatus.username = clean;
@@ -105,9 +140,9 @@ io.on('connection', (socket) => {
     startTikTokListener(clean);
   });
 
-  // Yayın açmadan test etmek için simülasyon olayları
   socket.on('sim_join', (nickname) => {
-    const name = (nickname || '').trim() || `Izleyici_${Math.floor(Math.random() * 900 + 100)}`;
+    const name =
+      (nickname || '').trim() || `Izleyici_${Math.floor(Math.random() * 900 + 100)}`;
     io.emit('fish_join', {
       userId: `sim_${name.toLowerCase()}`,
       nickname: name
@@ -127,7 +162,7 @@ io.on('connection', (socket) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Sunucu ${PORT} portunda çalışıyor`);
+  console.log(`Sunucu ${PORT} portunda çalışıyor | Klasör: ${publicDir}`);
   if (TIKTOK_USERNAME) {
     startTikTokListener(TIKTOK_USERNAME);
   }
