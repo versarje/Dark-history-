@@ -521,4 +521,141 @@
         ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(dir * 5.8, headY - 1, 1.7, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = darkColor; ctx.beginPath(); ctx.arc(dir * 1.5, headY - 1, 9.2, Math.PI, 0); ctx.fill();
 
-        if 
+        if (isLeader) {
+          ctx.fillStyle = '#fbbf24'; ctx.beginPath();
+          ctx.moveTo(-6.5, headY - 9); ctx.lineTo(-3.8, headY - 15); ctx.lineTo(0, headY - 10.5); ctx.lineTo(3.8, headY - 15); ctx.lineTo(6.5, headY - 9);
+          ctx.closePath(); ctx.fill();
+        }
+        ctx.strokeStyle = skinColor; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(dir * 3, -22); ctx.lineTo(dir * 20, ropeY - actualHipY); ctx.stroke();
+        ctx.restore();
+
+        var labelY = actualHipY - 56 - (isLeader ? 7 : 0);
+        ctx.font = '700 10.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+        var shortName = nameTag.length > 13 ? nameTag.slice(0, 12) + '…' : nameTag;
+        var textW = ctx.measureText(shortName).width;
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.8)'; drawBox(hipX - textW / 2 - 5, labelY - 13, textW + 10, 15, 5); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.fillText(shortName, hipX, labelY);
+        ctx.restore();
+      }
+
+      function drawScene() {
+        if (!ctx) return;
+        try {
+          var now = Date.now();
+          var timeSec = now / 1000;
+          var remainingSec = (roundEndAt - now) / 1000;
+          if (!roundLocked && remainingSec <= 0) finishRound(null);
+
+          visualPos += (ropePos - visualPos) * 0.14;
+          redEffort = Math.max(0, redEffort - 0.025);
+          blueEffort = Math.max(0, blueEffort - 0.025);
+
+          ctx.fillStyle = '#1b0f14'; ctx.fillRect(0, 0, width * 0.5, height);
+          ctx.fillStyle = '#0d182d'; ctx.fillRect(width * 0.5, 0, width * 0.5, height);
+
+          var groundY = height * 0.62;
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(0, groundY, width, height - groundY);
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(width * 0.5, height * 0.26); ctx.lineTo(width * 0.5, groundY + 22); ctx.stroke();
+          ctx.setLineDash([]);
+
+          var panelW = Math.min(width - 28, 330);
+          var panelH = 88;
+          var panelX = (width - panelW) * 0.5;
+          var panelY = Math.max(76, height * 0.15);
+
+          var redCount = getTeamCount('red');
+          var blueCount = getTeamCount('blue');
+          var topRed = getTopPlayer('red');
+          var topBlue = getTopPlayer('blue');
+
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 1.5;
+          drawBox(panelX, panelY, panelW, panelH, 14); ctx.fill(); ctx.stroke();
+
+          ctx.textAlign = 'center'; ctx.font = '900 17px system-ui, sans-serif';
+          ctx.fillStyle = remainingSec <= 15 ? '#f87171' : '#f8fafc';
+          ctx.fillText('⏱ ' + formatClock(remainingSec), width * 0.5, panelY + 22);
+
+          ctx.font = '700 11px system-ui, sans-serif'; ctx.fillStyle = '#fbbf24';
+          ctx.fillText('Katsayı: ' + giftMultiplier + 'x', width * 0.5, panelY + 38);
+
+          ctx.textAlign = 'left'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#f87171';
+          ctx.fillText('🔴 Kırmızı: ' + redCount + ' kişi (' + redWins + 'T)', panelX + 12, panelY + 60);
+
+          ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = '#fca5a5';
+          ctx.fillText(topRed ? 'En çok: ' + topRed.nickname + ' (' + topRed.points + ')' : 'Kırmızı takım bekliyor', panelX + 12, panelY + 76);
+
+          ctx.textAlign = 'right'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#60a5fa';
+          ctx.fillText('(' + blueWins + 'T) ' + blueCount + ' kişi :Mavi 🔵', panelX + panelW - 12, panelY + 60);
+
+          ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = '#93c5fd';
+          ctx.fillText(topBlue ? 'En çok: ' + topBlue.nickname + ' (' + topBlue.points + ')' : 'Mavi takım bekliyor', panelX + panelW - 12, panelY + 76);
+
+          if (lastGiftAlert && now < lastGiftAlert.until) {
+            var isRed = lastGiftAlert.team === 'red';
+            var boxW = Math.min(width - 36, 320);
+            var boxH = 34;
+            var boxX = (width - boxW) * 0.5;
+            var boxY = panelY + panelH + 8;
+
+            ctx.fillStyle = isRed ? 'rgba(153, 27, 27, 0.9)' : 'rgba(30, 58, 138, 0.9)';
+            ctx.strokeStyle = isRed ? '#f87171' : '#60a5fa'; ctx.lineWidth = 1.5;
+            drawBox(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+
+            ctx.textAlign = 'center'; ctx.font = '700 11.5px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
+            ctx.fillText((isRed ? '🔴 KIRMIZI' : '🔵 MAVİ') + ' • ' + lastGiftAlert.nickname + ' (' + lastGiftAlert.giftName + ' x' + lastGiftAlert.count + ') → %' + lastGiftAlert.pullAmount + ' çekti', width * 0.5, boxY + 21);
+          }
+
+          var playableHalfWidth = Math.max(65, width * 0.28);
+          var centerX = width * 0.5;
+          var knotX = centerX + (visualPos / 100) * playableHalfWidth;
+          var ropeY = groundY - 44;
+
+          var redRoster = getTeamRoster('red');
+          var blueRoster = getTeamRoster('blue');
+          var redStartX = Math.max(24, knotX - 24 - (Math.max(1, redRoster.length) - 1) * 34);
+          var blueEndX = Math.min(width - 24, knotX + 24 + (Math.max(1, blueRoster.length) - 1) * 34);
+          var tension = Math.min(1, Math.abs(visualPos) / 100 + Math.max(redEffort, blueEffort) * 0.5);
+
+          drawBraidedRope(redStartX - 24, blueEndX + 24, ropeY, knotX, tension);
+
+          for (var i = 0; i < redRoster.length; i++) {
+            var pR = redRoster[i];
+            drawPullerCharacter({ hipX: Math.max(28, knotX - (24 + i * 32)), groundY: groundY, ropeY: ropeY, side: 'red', effort: redEffort, timeSec: timeSec + i * 0.25, isLeader: i === 0 && pR.points > 0, nameTag: pR.points > 0 ? pR.nickname + ' (' + pR.points + ')' : pR.nickname, yOffset: i % 2 === 1 ? 14 : 0 });
+          }
+
+          for (var j = 0; j < blueRoster.length; j++) {
+            var pB = blueRoster[j];
+            drawPullerCharacter({ hipX: Math.min(width - 28, knotX + (24 + j * 32)), groundY: groundY, ropeY: ropeY, side: 'blue', effort: blueEffort, timeSec: timeSec + j * 0.25, isLeader: j === 0 && pB.points > 0, nameTag: pB.points > 0 ? pB.nickname + ' (' + pB.points + ')' : pB.nickname, yOffset: j % 2 === 1 ? 14 : 0 });
+          }
+
+          var ctaY = groundY + 42;
+          ctx.textAlign = 'center'; ctx.font = '800 13.5px system-ui, sans-serif'; ctx.fillStyle = '#f8fafc';
+          ctx.fillText('Halat çekmek için kırmızı ya da mavi yazın', width * 0.5, ctaY);
+
+          ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#cbd5e1';
+          var rnd = Math.round(visualPos);
+          var pctText = rnd === 0 ? 'DENGE (0%)' : rnd < 0 ? '🔴 KIRMIZI ÖNDE (%' + Math.abs(rnd) + ')' : '🔵 MAVİ ÖNDE (%' + rnd + ')';
+          ctx.fillText(pctText, width * 0.5, ctaY + 20);
+
+          if (winnerBanner && now < winnerBanner.until) {
+            ctx.fillStyle = 'rgba(2, 6, 23, 0.86)'; ctx.fillRect(0, height * 0.34, width, height * 0.32);
+            ctx.fillStyle = winnerBanner.color; ctx.font = '900 22px system-ui, sans-serif';
+            ctx.fillText(winnerBanner.title, width * 0.5, height * 0.46);
+            ctx.fillStyle = '#f8fafc'; ctx.font = '700 14px system-ui, sans-serif';
+            ctx.fillText(winnerBanner.mvpName, width * 0.5, height * 0.53);
+          }
+        } catch (err) {
+          if (statusBadge) statusBadge.textContent = 'Çizim Hatası: ' + err.message;
+        }
+
+        requestAnimationFrame(drawScene);
+      }
+
+      requestAnimationFrame(drawScene);
+    })();
+  </script>
+</body>
+</html>
