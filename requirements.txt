@@ -1,5 +1,0 @@
-moviepy>=2.0.0
-requests
-edge-tts
-asyncio
-pillow
