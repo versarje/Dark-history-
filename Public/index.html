@@ -54,7 +54,7 @@
       position: fixed;
       top: 58px;
       right: 12px;
-      width: 280px;
+      width: 285px;
       background: #0f172a;
       border: 2px solid #38bdf8;
       border-radius: 14px;
@@ -95,7 +95,13 @@
   </div>
 
   <div class="drawer" id="drawer">
-    <label>Hediye Katsayısı:</label>
+    <label>TikTok Kullanıcı Adı (@ olmadan):</label>
+    <div class="row">
+      <input type="text" id="usernameInput" placeholder="ornek_hesap" />
+      <button type="button" onclick="window.__connectTikTok()">Bağla</button>
+    </div>
+
+    <label>Hediye Katsayısı (Örn: 1.5, 2, 3):</label>
     <div class="row">
       <input type="number" id="multiplierInput" step="0.5" min="0.1" max="20" value="1.5" />
       <button type="button" onclick="window.__setMult()" style="background:#059669;">Uygula</button>
@@ -117,6 +123,7 @@
 
   <canvas id="game"></canvas>
 
+  <script src="/socket.io/socket.io.js" onerror="window.__noSocket=true"></script>
   <script>
     (function () {
       const statusBadge = document.getElementById('statusBadge');
@@ -131,6 +138,8 @@
       const ROUND_DURATION_SEC = 180;
       const MAX_VISIBLE_PER_TEAM = 4;
       const COUNT_WEIGHT = 6;
+      const PULL_PER_POINT = 1.4; // Her 1 puanın halat eksenindeki (-100..+100) çekiş birimi
+      const MAX_SINGLE_PULL = 35; // Tek hediyede maksimum halat kayması
       let giftMultiplier = 1.5;
 
       let width = window.innerWidth || 360;
@@ -173,7 +182,11 @@
       let redEffort = 0;
       let blueEffort = 0;
 
+      // Son gelen hediye bilgisi: { nickname, team, giftName, count, points, pullAmount, until }
+      let lastGiftAlert = null;
+
       const participants = new Map();
+      let nextAutoTeam = 'red';
 
       function getTeamCount(team) {
         let c = 0;
@@ -246,10 +259,109 @@
         blueEffort = 0;
         roundLocked = false;
         winnerBanner = null;
+        lastGiftAlert = null;
         roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
         for (const p of participants.values()) p.points = 0;
         recalculateRopePos();
       }
+
+      function handleTeamJoin(userId, nickname, team) {
+        if (team !== 'red' && team !== 'blue') return;
+        const name = (nickname || '').trim() || `Oyuncu_${participants.size + 1}`;
+        const key = String(userId || name.toLowerCase());
+        let p = participants.get(key);
+        if (!p) {
+          p = { userId: key, nickname: name, team, points: 0, lastSeen: Date.now() };
+          participants.set(key, p);
+        } else {
+          p.nickname = name;
+          p.team = team;
+          p.lastSeen = Date.now();
+        }
+        recalculateRopePos();
+        statusBadge.textContent = `${name} -> ${team === 'red' ? 'Kırmızı' : 'Mavi'}`;
+      }
+
+      function handleGiftPull(payload) {
+        if (roundLocked) return;
+        const {
+          userId,
+          nickname,
+          team: incomingTeam,
+          giftName = 'Hediye',
+          count = 1,
+          diamondCount = 1
+        } = payload || {};
+
+        const name = (nickname || '').trim() || (incomingTeam === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
+        const key = String(userId || name.toLowerCase());
+        let p = participants.get(key);
+
+        // Hediye atan kişinin takımını belirle
+        let activeTeam = incomingTeam === 'red' || incomingTeam === 'blue' ? incomingTeam : null;
+        if (!activeTeam) {
+          if (p && (p.team === 'red' || p.team === 'blue')) {
+            activeTeam = p.team;
+          } else {
+            activeTeam = nextAutoTeam;
+            nextAutoTeam = nextAutoTeam === 'red' ? 'blue' : 'red';
+          }
+        }
+
+        if (!p) {
+          p = { userId: key, nickname: name, team: activeTeam, points: 0, lastSeen: Date.now() };
+          participants.set(key, p);
+        } else {
+          p.nickname = name;
+          p.team = activeTeam;
+          p.lastSeen = Date.now();
+        }
+
+        const baseDiamonds = Math.max(1, Number(diamondCount) || 1);
+        const earnedPoints = Number((baseDiamonds * giftMultiplier).toFixed(1));
+        const pullAmount = Number(Math.min(MAX_SINGLE_PULL, earnedPoints * PULL_PER_POINT).toFixed(1));
+
+        p.points = Number((p.points + earnedPoints).toFixed(1));
+
+        if (activeTeam === 'red') {
+          redEffort = Math.min(1, redEffort + 0.9);
+          giftRopeOffset = Math.max(-100, giftRopeOffset - pullAmount);
+        } else {
+          blueEffort = Math.min(1, blueEffort + 0.9);
+          giftRopeOffset = Math.min(100, giftRopeOffset + pullAmount);
+        }
+
+        lastGiftAlert = {
+          nickname: p.nickname,
+          team: activeTeam,
+          giftName,
+          count: Math.max(1, Number(count) || 1),
+          earnedPoints,
+          pullAmount,
+          until: Date.now() + 3200
+        };
+
+        statusBadge.textContent = `${activeTeam === 'red' ? '🔴 Kırmızı' : '🔵 Mavi'}: ${p.nickname} (${giftName}) -> %${pullAmount} çekti`;
+        recalculateRopePos();
+      }
+
+      let socket = null;
+      if (typeof io !== 'undefined' && !window.__noSocket) {
+        socket = io();
+        socket.on('status', (st) => {
+          statusBadge.textContent = st.message || 'Hazır';
+          const uInput = document.getElementById('usernameInput');
+          if (st.username && !uInput.value) uInput.value = st.username;
+        });
+        socket.on('team_join', (d) => handleTeamJoin(d.userId, d.nickname, d.team));
+        socket.on('tug_gift', (d) => handleGiftPull(d));
+      }
+
+      window.__connectTikTok = function () {
+        const val = document.getElementById('usernameInput').value.trim();
+        if (socket) socket.emit('set_username', val);
+        statusBadge.textContent = val ? `@${val} bağlanıyor...` : 'Test modu aktif';
+      };
 
       window.__setMult = function () {
         const v = parseFloat(document.getElementById('multiplierInput').value);
@@ -262,41 +374,20 @@
       window.__addTeam = function (team) {
         const raw = document.getElementById('simNameInput').value.trim();
         const name = raw || `Oyuncu_${participants.size + 1}`;
-        const key = name.toLowerCase();
-        participants.set(key, {
-          userId: key,
-          nickname: name,
-          team,
-          points: participants.has(key) ? participants.get(key).points : 0,
-          lastSeen: Date.now()
-        });
-        recalculateRopePos();
-        statusBadge.textContent = `${name} -> ${team === 'red' ? 'Kırmızı' : 'Mavi'}`;
+        const userId = `sim_${name.toLowerCase()}`;
+        if (socket) socket.emit('sim_team', { nickname: name, team });
+        else handleTeamJoin(userId, name, team);
       };
 
       window.__pull = function (team) {
-        if (roundLocked) return;
         const raw = document.getElementById('simNameInput').value.trim();
         const name = raw || (team === 'red' ? 'KirmiziCekici' : 'MaviCekici');
-        const key = name.toLowerCase();
-        let p = participants.get(key);
-        if (!p) {
-          p = { userId: key, nickname: name, team, points: 0, lastSeen: Date.now() };
-          participants.set(key, p);
+        const userId = `sim_${name.toLowerCase()}`;
+        if (socket) {
+          socket.emit('sim_pull', { nickname: name, team, power: 10, giftName: 'Gül' });
         } else {
-          p.team = team;
-          p.lastSeen = Date.now();
+          handleGiftPull({ userId, nickname: name, team, giftName: 'Gül', count: 1, diamondCount: 10 });
         }
-        const gained = Number((10 * giftMultiplier).toFixed(1));
-        p.points = Number((p.points + gained).toFixed(1));
-        if (team === 'red') redEffort = Math.min(1, redEffort + 0.85);
-        else blueEffort = Math.min(1, blueEffort + 0.85);
-
-        const delta = Math.min(35, gained * 1.4);
-        giftRopeOffset += team === 'red' ? -delta : delta;
-        giftRopeOffset = Math.max(-100, Math.min(100, giftRopeOffset));
-        recalculateRopePos();
-        statusBadge.textContent = `${name} +${gained} çekti`;
       };
 
       function formatClock(sec) {
@@ -435,7 +526,6 @@
         ctx.fillStyle = '#0d182d';
         ctx.fillRect(width * 0.5, 0, width * 0.5, height);
 
-        // Karakter ve halat zeminini ekran ortasına konumlandır
         const groundY = height * 0.62;
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(0, groundY, width, height - groundY);
@@ -488,89 +578,4 @@
         ctx.textAlign = 'right';
         ctx.font = '800 12.5px system-ui, sans-serif';
         ctx.fillStyle = '#60a5fa';
-        ctx.fillText(`(${blueWins}T) ${blueCount} kişi :Mavi 🔵`, panelX + panelW - 12, panelY + 60);
-
-        ctx.font = '600 10px system-ui, sans-serif';
-        ctx.fillStyle = '#93c5fd';
-        ctx.fillText(topBlue ? `En çok: ${topBlue.nickname} (${topBlue.points})` : 'Mavi takım bekliyor', panelX + panelW - 12, panelY + 76);
-
-        // Halat & karakterler ekran ortasında
-        const playableHalfWidth = Math.max(65, width * 0.28);
-        const centerX = width * 0.5;
-        const knotX = centerX + (visualPos / 100) * playableHalfWidth;
-        const ropeY = groundY - 44;
-
-        const redRoster = getTeamRoster('red');
-        const blueRoster = getTeamRoster('blue');
-        const redStartX = Math.max(24, knotX - 24 - (Math.max(1, redRoster.length) - 1) * 34);
-        const blueEndX = Math.min(width - 24, knotX + 24 + (Math.max(1, blueRoster.length) - 1) * 34);
-        const tension = Math.min(1, Math.abs(visualPos) / 100 + Math.max(redEffort, blueEffort) * 0.5);
-
-        drawBraidedRope(redStartX - 24, blueEndX + 24, ropeY, knotX, tension);
-
-        for (let i = 0; i < redRoster.length; i++) {
-          const p = redRoster[i];
-          drawPullerCharacter({
-            hipX: Math.max(28, knotX - (24 + i * 32)),
-            groundY,
-            ropeY,
-            side: 'red',
-            effort: redEffort,
-            timeSec: timeSec + i * 0.25,
-            isLeader: i === 0 && p.points > 0,
-            nameTag: p.points > 0 ? `${p.nickname} (${p.points})` : p.nickname,
-            yOffset: i % 2 === 1 ? 14 : 0
-          });
-        }
-
-        for (let i = 0; i < blueRoster.length; i++) {
-          const p = blueRoster[i];
-          drawPullerCharacter({
-            hipX: Math.min(width - 28, knotX + (24 + i * 32)),
-            groundY,
-            ropeY,
-            side: 'blue',
-            effort: blueEffort,
-            timeSec: timeSec + i * 0.25,
-            isLeader: i === 0 && p.points > 0,
-            nameTag: p.points > 0 ? `${p.nickname} (${p.points})` : p.nickname,
-            yOffset: i % 2 === 1 ? 14 : 0
-          });
-        }
-
-        // Alttaki yönlendirme yazısı ve denge durumu ortada
-        const ctaY = groundY + 42;
-        ctx.textAlign = 'center';
-        ctx.font = '800 13.5px system-ui, sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText('Halat çekmek için kırmızı ya da mavi yazın', width * 0.5, ctaY);
-
-        ctx.font = '700 12px system-ui, sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        const pctText =
-          Math.abs(Math.round(visualPos)) === 0
-            ? 'DENGE (0%)'
-            : visualPos < 0
-            ? `🔴 KIRMIZI ÖNDE (%${Math.abs(Math.round(visualPos))})`
-            : `🔵 MAVİ ÖNDE (%${Math.round(visualPos)})`;
-        ctx.fillText(pctText, width * 0.5, ctaY + 20);
-
-        if (winnerBanner && now < winnerBanner.until) {
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
-          ctx.fillRect(0, height * 0.34, width, height * 0.32);
-          ctx.fillStyle = winnerBanner.color;
-          ctx.font = '900 22px system-ui, sans-serif';
-          ctx.fillText(winnerBanner.title, width * 0.5, height * 0.46);
-          ctx.fillStyle = '#f8fafc';
-          ctx.font = '700 14px system-ui, sans-serif';
-          ctx.fillText(winnerBanner.mvpName, width * 0.5, height * 0.53);
-        }
-
-        requestAnimationFrame(drawScene);
-      }
-
-      requestAnimationFrame(drawScene);
-    })();
-  </script>
-</body>
-</html>
+    
