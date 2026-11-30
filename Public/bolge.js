@@ -7,20 +7,52 @@
   var width = window.innerWidth || 360;
   var height = window.innerHeight || 640;
 
-  // leftShare: 0..100 (50 = eşit bölge; 100 = sol takım tüm haritayı aldı)
-  var leftShare = 50;
-  var visualLeftShare = 50;
+  var COLS = 36;
+  var ROWS = 52;
+  var TOTAL_PIXELS = COLS * ROWS;
+  var grid = new Array(TOTAL_PIXELS);
+
+  var leftPixels = TOTAL_PIXELS / 2;
+  var rightPixels = TOTAL_PIXELS / 2;
+
   var roundSec = 180;
   var roundEndAt = Date.now() + roundSec * 1000;
+  var autoResetAt = 0;
   var roundOver = false;
   var winnerText = '';
   var soundOn = true;
   var shake = 0;
 
-  var scores = { left: 0, right: 0 };
+  var playerScores = {};
   var eventItems = [];
+  var projectiles = [];
   var beams = [];
   var sparks = [];
+  var popups = [];
+
+  var LEFT_PALETTE = ['#ef4444', '#dc2626', '#f87171'];
+  var RIGHT_PALETTE = ['#3b82f6', '#2563eb', '#60a5fa'];
+
+  function initGrid() {
+    leftPixels = 0;
+    rightPixels = 0;
+    var mid = COLS / 2;
+    for (var r = 0; r < ROWS; r++) {
+      var jitter = ((r % 3) - 1);
+      for (var c = 0; c < COLS; c++) {
+        var idx = r * COLS + c;
+        var team = c < (mid + jitter) ? 0 : 1;
+        grid[idx] = {
+          team: team,
+          shade: (r + c) % 3,
+          flash: 0
+        };
+        if (team === 0) leftPixels++;
+        else rightPixels++;
+      }
+    }
+  }
+  initGrid();
 
   function resize() {
     if (!canvas || !ctx) return;
@@ -30,9 +62,30 @@
     canvas.width = Math.max(1, Math.floor(width * dpr));
     canvas.height = Math.max(1, Math.floor(height * dpr));
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = false;
   }
   resize();
   window.addEventListener('resize', resize);
+
+  function getBoardRect() {
+    var topMargin = 148;
+    var bottomMargin = 142;
+    var availW = Math.max(180, width - 24);
+    var availH = Math.max(220, height - topMargin - bottomMargin);
+    var cellSize = Math.max(4, Math.floor(Math.min(availW / COLS, availH / ROWS)));
+    var boardW = cellSize * COLS;
+    var boardH = cellSize * ROWS;
+    var boardX = Math.floor((width - boardW) * 0.5);
+    var boardY = Math.floor(topMargin + (availH - boardH) * 0.5);
+    return { x: boardX, y: boardY, w: boardW, h: boardH, cell: cellSize };
+  }
+
+  function cellToScreen(c, r, board) {
+    return {
+      x: board.x + (c + 0.5) * board.cell,
+      y: board.y + (r + 0.5) * board.cell
+    };
+  }
 
   var audioCtx = null;
   function playHit(power) {
@@ -44,15 +97,15 @@
     try {
       var osc = audioCtx.createOscillator();
       var g = audioCtx.createGain();
-      osc.type = power >= 20 ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(power >= 20 ? 190 : 340, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(65, audioCtx.currentTime + 0.16);
-      g.gain.setValueAtTime(0.11, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.17);
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(power >= 20 ? 180 : 360, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(75, audioCtx.currentTime + 0.14);
+      g.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.15);
       osc.connect(g);
       g.connect(audioCtx.destination);
       osc.start();
-      osc.stop(audioCtx.currentTime + 0.18);
+      osc.stop(audioCtx.currentTime + 0.16);
     } catch (e) {}
   }
 
@@ -66,68 +119,284 @@
     }).join('');
   }
 
-  function addBeamAndSparks(fromX, fromY, toX, toY, color) {
-    beams.push({ x1: fromX, y1: fromY, x2: toX, y2: toY, color: color, life: 22 });
-    for (var i = 0; i < 18; i++) {
+  function addScore(name, pts) {
+    if (!name) return;
+    playerScores[name] = (playerScores[name] || 0) + pts;
+  }
+
+  function getTopPlayer() {
+    var bestName = '';
+    var bestVal = 0;
+    var keys = Object.keys(playerScores);
+    for (var i = 0; i < keys.length; i++) {
+      if (playerScores[keys[i]] > bestVal) {
+        bestVal = playerScores[keys[i]];
+        bestName = keys[i];
+      }
+    }
+    return bestName ? bestName + ' (' + bestVal + ' px)' : '—';
+  }
+
+  function spawnPixelSparks(x, y, color, count) {
+    for (var i = 0; i < count; i++) {
       var a = Math.random() * Math.PI * 2;
-      var sp = 1.5 + Math.random() * 4.5;
+      var sp = 1.2 + Math.random() * 4.2;
       sparks.push({
-        x: toX,
-        y: toY,
+        x: x,
+        y: y,
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
+        size: 3 + Math.floor(Math.random() * 4),
         color: color,
-        life: 28
+        life: 24 + Math.floor(Math.random() * 12)
       });
     }
   }
 
+  function spawnPopup(x, y, text, color) {
+    popups.push({
+      x: x,
+      y: y,
+      text: text,
+      color: color || '#fde047',
+      life: 40
+    });
+  }
+
+  function recountPixels() {
+    var l = 0;
+    for (var i = 0; i < TOTAL_PIXELS; i++) {
+      if (grid[i].team === 0) l++;
+    }
+    leftPixels = l;
+    rightPixels = TOTAL_PIXELS - l;
+  }
+
   function checkEnd() {
     if (roundOver) return;
-    leftShare = Math.max(0, Math.min(100, leftShare));
-    if (leftShare >= 100) {
+    recountPixels();
+    if (leftPixels >= TOTAL_PIXELS) {
       roundOver = true;
-      winnerText = '🏆 SOL TAKIM BÖLGEYİ ALDI!';
+      autoResetAt = Date.now() + 15000;
+      winnerText = '🏆 SOL TAKIM TÜM PİKSELLERİ ALDI!';
       pushEvent(winnerText, 'left');
-    } else if (leftShare <= 0) {
+    } else if (rightPixels >= TOTAL_PIXELS) {
       roundOver = true;
-      winnerText = '🏆 SAĞ TAKIM BÖLGEYİ ALDI!';
+      autoResetAt = Date.now() + 15000;
+      winnerText = '🏆 SAĞ TAKIM TÜM PİKSELLERİ ALDI!';
       pushEvent(winnerText, 'right');
     }
   }
 
-  // Belirli hedef takıma saldırı: attacker ("left" | "right"), target ("left" | "right"), power (%)
+  function findFrontlineCell(attackerTeamId) {
+    var enemyId = attackerTeamId === 0 ? 1 : 0;
+    var candidates = [];
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        var idx = r * COLS + c;
+        if (grid[idx].team !== enemyId) continue;
+        var hasFriendlyNeighbor =
+          (c > 0 && grid[idx - 1].team === attackerTeamId) ||
+          (c < COLS - 1 && grid[idx + 1].team === attackerTeamId) ||
+          (r > 0 && grid[idx - COLS].team === attackerTeamId) ||
+          (r < ROWS - 1 && grid[idx + COLS].team === attackerTeamId);
+        if (hasFriendlyNeighbor) {
+          candidates.push({ c: c, r: r });
+        }
+      }
+    }
+    if (candidates.length > 0) {
+      return candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    return findTargetCell(enemyId);
+  }
+
+  function findTargetCell(targetTeamId) {
+    var candidates = [];
+    for (var r = 0; r < ROWS; r++) {
+      for (var c = 0; c < COLS; c++) {
+        if (grid[r * COLS + c].team === targetTeamId) {
+          candidates.push({ c: c, r: r });
+        }
+      }
+    }
+    if (!candidates.length) {
+      return { c: Math.floor(COLS / 2), r: Math.floor(ROWS / 2) };
+    }
+    return candidates[Math.floor(Math.random() * candidates.length)];
+  }
+
+  function paintCircle(centerC, centerR, radius, attackerTeamId) {
+    var converted = 0;
+    var r2 = radius * radius;
+    var minR = Math.max(0, Math.floor(centerR - radius));
+    var maxR = Math.min(ROWS - 1, Math.ceil(centerR + radius));
+    var minC = Math.max(0, Math.floor(centerC - radius));
+    var maxC = Math.min(COLS - 1, Math.ceil(centerC + radius));
+
+    for (var r = minR; r <= maxR; r++) {
+      for (var c = minC; c <= maxC; c++) {
+        var dc = c - centerC;
+        var dr = r - centerR;
+        if (dc * dc + dr * dr <= r2) {
+          var cell = grid[r * COLS + c];
+          if (cell.team !== attackerTeamId) {
+            cell.team = attackerTeamId;
+            cell.flash = 1;
+            converted++;
+          }
+        }
+      }
+    }
+    return converted;
+  }
+
+  function paintLaserLine(c0, r0, c1, r1, thickness, attackerTeamId) {
+    var converted = 0;
+    var steps = Math.max(Math.abs(c1 - c0), Math.abs(r1 - r0), 1);
+    for (var s = 0; s <= steps; s++) {
+      var t = s / steps;
+      var cc = Math.round(c0 + (c1 - c0) * t);
+      var rr = Math.round(r0 + (r1 - r0) * t);
+      converted += paintCircle(cc, rr, thickness, attackerTeamId);
+    }
+    return converted;
+  }
+
+  function launchProjectile(opts) {
+    var board = getBoardRect();
+    var startC = opts.attackerId === 0 ? 1 : COLS - 2;
+    var startR = Math.floor(ROWS * (0.2 + Math.random() * 0.6));
+    var fromPt = cellToScreen(startC, startR, board);
+    var toPt = cellToScreen(opts.targetC, opts.targetR, board);
+
+    projectiles.push({
+      x: fromPt.x,
+      y: fromPt.y,
+      sx: fromPt.x,
+      sy: fromPt.y,
+      tx: toPt.x,
+      ty: toPt.y,
+      targetC: opts.targetC,
+      targetR: opts.targetR,
+      attackerId: opts.attackerId,
+      mode: opts.mode,
+      radius: opts.radius,
+      actorName: opts.actorName,
+      isGift: !!opts.isGift,
+      frame: 0,
+      maxFrames: opts.isGift ? 14 : 10
+    });
+  }
+
+  function resolveProjectileImpact(p) {
+    var board = getBoardRect();
+    var impactPt = cellToScreen(p.targetC, p.targetR, board);
+    var atkSide = p.attackerId === 0 ? 'left' : 'right';
+    var atkColor = p.attackerId === 0 ? '#ef4444' : '#3b82f6';
+    var gained = 0;
+
+    if (p.mode === 'laser') {
+      var startC = p.attackerId === 0 ? 0 : COLS - 1;
+      gained = paintLaserLine(startC, p.targetR, p.targetC, p.targetR, p.radius, p.attackerId);
+      var beamFrom = cellToScreen(startC, p.targetR, board);
+      beams.push({
+        x1: beamFrom.x,
+        y1: beamFrom.y,
+        x2: impactPt.x,
+        y2: impactPt.y,
+        color: atkColor,
+        life: 20
+      });
+    } else {
+      gained = paintCircle(p.targetC, p.targetR, p.radius, p.attackerId);
+    }
+
+    if (gained > 0) {
+      addScore(p.actorName, gained);
+    }
+
+    var pwr = p.radius * 5;
+    playHit(pwr);
+    spawnPixelSparks(impactPt.x, impactPt.y, atkColor, p.isGift ? 18 : 7);
+
+    if (p.isGift) {
+      shake = Math.min(15, 4 + p.radius * 1.4);
+      var defLabel = p.attackerId === 0 ? 'Sağ' : 'Sol';
+      var msg = '🎯 ' + p.actorName + ' → ' + defLabel + ' (' + gained + ' px)';
+      spawnPopup(impactPt.x, impactPt.y - 10, '+' + gained + ' PX!', '#fde047');
+      pushEvent(msg, atkSide);
+      if (statusBadge) statusBadge.textContent = msg;
+    } else if (gained > 0) {
+      spawnPopup(impactPt.x, impactPt.y - 8, '+' + gained + ' px', p.attackerId === 0 ? '#fca5a5' : '#93c5fd');
+    }
+
+    checkEnd();
+  }
+
+  // Belirli hedef takıma saldırı: attacker ("left" | "right"), target ("left" | "right"), power
   function attackTargetTeam(attacker, target, power, actorName) {
     if (roundOver) return;
     var atk = attacker === 'right' ? 'right' : 'left';
     var def = target === 'left' ? 'left' : 'right';
     if (atk === def) def = atk === 'left' ? 'right' : 'left';
 
-    var pct = Math.max(1, Math.min(50, Number(power) || 10));
+    var attackerId = atk === 'left' ? 0 : 1;
+    var targetId = def === 'left' ? 0 : 1;
     var who = actorName || (atk === 'left' ? 'SolSaldırgan' : 'SağSaldırgan');
-    var midY = height * 0.46;
-    var startX = atk === 'left' ? width * 0.2 : width * 0.8;
-    var targetX = def === 'left' ? width * 0.22 : width * 0.78;
-    var atkColor = atk === 'left' ? '#ef4444' : '#3b82f6';
+    var pwr = Number(power) || 12;
 
-    if (atk === 'left' && def === 'right') {
-      leftShare = Math.min(100, leftShare + pct);
-      scores.left += pct;
-    } else if (atk === 'right' && def === 'left') {
-      leftShare = Math.max(0, leftShare - pct);
-      scores.right += pct;
+    if (pwr <= 6) {
+      // Küçük Darbe: hedef bölgede 3 noktaya piksel atışı
+      for (var k = 0; k < 3; k++) {
+        var t1 = findTargetCell(targetId);
+        launchProjectile({
+          attackerId: attackerId,
+          targetC: t1.c,
+          targetR: t1.r,
+          mode: 'bomb',
+          radius: 1.8,
+          actorName: who,
+          isGift: k === 0
+        });
+      }
+    } else if (pwr <= 15) {
+      // Top Atışı: hedef bölgede orta boy piksel krateri
+      var t2 = findTargetCell(targetId);
+      launchProjectile({
+        attackerId: attackerId,
+        targetC: t2.c,
+        targetR: t2.r,
+        mode: 'bomb',
+        radius: 3.6,
+        actorName: who,
+        isGift: true
+      });
+    } else if (pwr <= 25) {
+      // Lazer Vuruşu: hedef takımın derinliğine yatay piksel lazer koridoru
+      var t3 = findTargetCell(targetId);
+      launchProjectile({
+        attackerId: attackerId,
+        targetC: t3.c,
+        targetR: t3.r,
+        mode: 'laser',
+        radius: 1.9,
+        actorName: who,
+        isGift: true
+      });
+    } else {
+      // Yıkım Bombası: hedef bölgenin ortasına devasa piksel patlaması
+      var t4 = findTargetCell(targetId);
+      launchProjectile({
+        attackerId: attackerId,
+        targetC: t4.c,
+        targetR: t4.r,
+        mode: 'bomb',
+        radius: 6.8,
+        actorName: who,
+        isGift: true
+      });
     }
-
-    shake = Math.min(16, 4 + pct * 0.35);
-    playHit(pct);
-    addBeamAndSparks(startX, midY, targetX, midY, atkColor);
-
-    var atkLabel = atk === 'left' ? 'Sol' : 'Sağ';
-    var defLabel = def === 'left' ? 'Sol' : 'Sağ';
-    var msg = '🎯 ' + who + ' (' + atkLabel + ' → ' + defLabel + ') -%' + pct;
-    pushEvent(msg, atk);
-    if (statusBadge) statusBadge.textContent = msg;
-    checkEnd();
   }
 
   function handleComment(nickname, text) {
@@ -139,29 +408,35 @@
     if (!side) return;
 
     var name = (nickname || '').trim() || 'İzleyici';
-    var step = 1.5;
-    if (side === 'left') {
-      leftShare = Math.min(100, leftShare + step);
-      scores.left = Number((scores.left + step).toFixed(1));
-    } else {
-      leftShare = Math.max(0, leftShare - step);
-      scores.right = Number((scores.right + step).toFixed(1));
-    }
-    playHit(3);
-    pushEvent(name + ' (' + (side === 'left' ? 'Sol' : 'Sağ') + ') +%1.5', side);
-    checkEnd();
+    var attackerId = side === 'left' ? 0 : 1;
+    var frontCell = findFrontlineCell(attackerId);
+
+    launchProjectile({
+      attackerId: attackerId,
+      targetC: frontCell.c,
+      targetR: frontCell.r,
+      mode: 'bomb',
+      radius: 1.6,
+      actorName: name,
+      isGift: false
+    });
+    pushEvent(name + ' (' + (side === 'left' ? 'Sol' : 'Sağ') + ') piksel attı', side);
   }
 
   function resetRound() {
-    leftShare = 50;
-    visualLeftShare = 50;
-    scores = { left: 0, right: 0 };
+    initGrid();
+    projectiles = [];
+    beams = [];
+    sparks = [];
+    popups = [];
+    playerScores = {};
     roundOver = false;
     winnerText = '';
+    autoResetAt = 0;
     roundEndAt = Date.now() + roundSec * 1000;
     eventItems = [];
-    if (liveEventsList) liveEventsList.innerHTML = '<div class="live-event-item">Yeni tur başladı...</div>';
-    if (statusBadge) statusBadge.textContent = 'Yeni tur başladı';
+    if (liveEventsList) liveEventsList.innerHTML = '<div class="live-event-item">Yeni piksel savaşı başladı...</div>';
+    if (statusBadge) statusBadge.textContent = 'Yeni piksel turu başladı';
   }
 
   // UI Butonları
@@ -191,21 +466,21 @@
   var jLeft = document.getElementById('bJoinLeftBtn');
   if (jLeft) {
     jLeft.onclick = function () {
-      var nm = document.getElementById('bSimNameInput').value.trim() || 'SolFan';
+      var nm = document.getElementById('bSimNameInput').value.trim() || 'SolPiksel';
       handleComment(nm, 'sol');
     };
   }
   var jRight = document.getElementById('bJoinRightBtn');
   if (jRight) {
     jRight.onclick = function () {
-      var nm = document.getElementById('bSimNameInput').value.trim() || 'SagFan';
+      var nm = document.getElementById('bSimNameInput').value.trim() || 'SagPiksel';
       handleComment(nm, 'sağ');
     };
   }
   var rstBtn = document.getElementById('bResetRoundBtn');
   if (rstBtn) rstBtn.onclick = resetRound;
 
-  // Socket.IO entegrasyonu (mevcut sunucu olaylarına uyumlu)
+  // Socket.IO entegrasyonu
   if (typeof window.io === 'function') {
     var socket = window.io();
     socket.on('chat', function (d) {
@@ -237,14 +512,22 @@
   function draw() {
     if (!ctx) return;
     var now = Date.now();
+
+    if (roundOver && autoResetAt > 0 && now >= autoResetAt) {
+      resetRound();
+      now = Date.now();
+    }
+
     var rem = Math.max(0, Math.ceil((roundEndAt - now) / 1000));
     if (!roundOver && rem <= 0) {
       roundOver = true;
-      winnerText = leftShare > 50 ? '🏆 SOL TAKIM KAZANDI!' : (leftShare < 50 ? '🏆 SAĞ TAKIM KAZANDI!' : '🤝 BERABERE!');
+      autoResetAt = now + 15000;
+      winnerText = leftPixels > rightPixels
+        ? '🏆 SOL TAKIM KAZANDI!'
+        : (rightPixels > leftPixels ? '🏆 SAĞ TAKIM KAZANDI!' : '🤝 PİKSEL EŞİTLİĞİ!');
       pushEvent(winnerText, '');
     }
 
-    visualLeftShare += (leftShare - visualLeftShare) * 0.14;
     shake = Math.max(0, shake - 0.8);
 
     ctx.save();
@@ -252,62 +535,115 @@
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
 
-    var splitX = (visualLeftShare / 100) * width;
+    // Arka plan
+    ctx.fillStyle = '#070b14';
+    ctx.fillRect(-20, -20, width + 40, height + 40);
 
-    // Sol bölge ve Sağ bölge
-    ctx.fillStyle = '#2a1017';
-    ctx.fillRect(-20, -20, splitX + 20, height + 40);
-    ctx.fillStyle = '#0f1f3d';
-    ctx.fillRect(splitX, -20, width - splitX + 20, height + 40);
+    var board = getBoardRect();
+    var cSize = board.cell;
+    var innerSize = Math.max(2, cSize - 1);
 
-    // Bölge renk şeritleri
-    ctx.fillStyle = 'rgba(239, 68, 68, 0.24)';
-    ctx.fillRect(0, 0, splitX, height);
-    ctx.fillStyle = 'rgba(59, 130, 246, 0.24)';
-    ctx.fillRect(splitX, 0, width - splitX, height);
+    // Piksel Arena Çerçevesi
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(board.x - 4, board.y - 4, board.w + 8, board.h + 8);
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(board.x - 4, board.y - 4, board.w + 8, board.h + 8);
 
-    // Sınır çizgisi
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(splitX, 0);
-    ctx.lineTo(splitX, height);
-    ctx.stroke();
+    // 2D Piksel Izgarası Çizimi
+    for (var r = 0; r < ROWS; r++) {
+      var py = board.y + r * cSize;
+      for (var c = 0; c < COLS; c++) {
+        var idx = r * COLS + c;
+        var cell = grid[idx];
+        var px = board.x + c * cSize;
 
-    // Üst skor ve süre kartı
-    var cardW = Math.min(width - 24, 340);
+        if (cell.flash > 0.05) {
+          ctx.fillStyle = '#ffffff';
+          cell.flash *= 0.82;
+        } else {
+          ctx.fillStyle = cell.team === 0 ? LEFT_PALETTE[cell.shade] : RIGHT_PALETTE[cell.shade];
+        }
+        ctx.fillRect(px, py, innerSize, innerSize);
+      }
+    }
+
+    // Üst Piksel Hakimiyet & Süre Paneli
+    var cardW = Math.min(width - 24, 344);
     var cardX = (width - cardW) * 0.5;
-    var cardY = 64;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.fillRect(cardX, cardY, cardW, 74);
+    var cardY = 58;
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+    ctx.fillRect(cardX, cardY, cardW, 80);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(cardX, cardY, cardW, 80);
 
     var mm = Math.floor(rem / 60);
     var ss = rem % 60;
     var clockStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
 
     ctx.textAlign = 'center';
-    ctx.font = '900 16px system-ui, sans-serif';
+    ctx.font = '900 15px system-ui, sans-serif';
     ctx.fillStyle = '#fbbf24';
-    ctx.fillText('⏱ ' + clockStr, width * 0.5, cardY + 22);
+    ctx.fillText('⏱ ' + clockStr + '  •  PİKSEL SAVAŞI', width * 0.5, cardY + 20);
 
-    ctx.font = '800 13px system-ui, sans-serif';
-    ctx.fillStyle = '#fca5a5';
+    var leftPct = ((leftPixels / TOTAL_PIXELS) * 100).toFixed(1);
+    var rightPct = ((rightPixels / TOTAL_PIXELS) * 100).toFixed(1);
+
+    ctx.font = '800 11.5px system-ui, sans-serif';
     ctx.textAlign = 'left';
-    ctx.fillText('SOL %' + Math.round(visualLeftShare) + ' (' + scores.left + ')', cardX + 12, cardY + 50);
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText('SOL: ' + leftPixels + ' px (%' + leftPct + ')', cardX + 10, cardY + 42);
 
-    ctx.fillStyle = '#93c5fd';
     ctx.textAlign = 'right';
-    ctx.fillText('(' + scores.right + ') %' + (100 - Math.round(visualLeftShare)) + ' SAĞ', cardX + cardW - 12, cardY + 50);
+    ctx.fillStyle = '#93c5fd';
+    ctx.fillText('(%' + rightPct + ') ' + rightPixels + ' px :SAĞ', cardX + cardW - 10, cardY + 42);
 
-    // Saldırı ışınları ve kıvılcımlar
+    // Piksel Oran Çubuğu
+    var barX = cardX + 10;
+    var barY = cardY + 50;
+    var barW = cardW - 20;
+    var barH = 10;
+    var leftBarW = (leftPixels / TOTAL_PIXELS) * barW;
+    ctx.fillStyle = '#2563eb';
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(barX, barY, leftBarW, barH);
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText('Piksel atmak için "sol" veya "sağ" yazın', width * 0.5, cardY + 73);
+
+    // Uçan Piksel Mermileri
+    for (var p = projectiles.length - 1; p >= 0; p--) {
+      var pr = projectiles[p];
+      pr.frame += 1;
+      var t = Math.min(1, pr.frame / pr.maxFrames);
+      pr.x = pr.sx + (pr.tx - pr.sx) * t;
+      pr.y = pr.sy + (pr.ty - pr.sy) * t - Math.sin(t * Math.PI) * (pr.isGift ? 28 : 12);
+
+      var pSize = pr.isGift ? 10 : 6;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pr.x - pSize * 0.5 - 1, pr.y - pSize * 0.5 - 1, pSize + 2, pSize + 2);
+      ctx.fillStyle = pr.attackerId === 0 ? '#ef4444' : '#3b82f6';
+      ctx.fillRect(pr.x - pSize * 0.5, pr.y - pSize * 0.5, pSize, pSize);
+
+      if (pr.frame >= pr.maxFrames) {
+        projectiles.splice(p, 1);
+        resolveProjectileImpact(pr);
+      }
+    }
+
+    // Lazer Işınları
     for (var b = beams.length - 1; b >= 0; b--) {
       var bm = beams[b];
       bm.life -= 1;
       if (bm.life <= 0) { beams.splice(b, 1); continue; }
       ctx.save();
-      ctx.globalAlpha = bm.life / 22;
+      ctx.globalAlpha = bm.life / 20;
       ctx.strokeStyle = bm.color;
-      ctx.lineWidth = 6;
+      ctx.lineWidth = cSize * 2.2;
       ctx.beginPath();
       ctx.moveTo(bm.x1, bm.y1);
       ctx.lineTo(bm.x2, bm.y2);
@@ -315,6 +651,7 @@
       ctx.restore();
     }
 
+    // Kare Piksel Kıvılcımları
     for (var s = sparks.length - 1; s >= 0; s--) {
       var sp = sparks[s];
       sp.x += sp.vx;
@@ -322,21 +659,54 @@
       sp.life -= 1;
       if (sp.life <= 0) { sparks.splice(s, 1); continue; }
       ctx.fillStyle = sp.color;
-      ctx.beginPath();
-      ctx.arc(sp.x, sp.y, 4, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.fillRect(sp.x - sp.size * 0.5, sp.y - sp.size * 0.5, sp.size, sp.size);
     }
 
-    if (roundOver && winnerText) {
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.94)';
-      ctx.fillRect(width * 0.5 - 155, height * 0.5 - 45, 310, 90);
+    // Uçuşan Piksel Skor Yazıları
+    for (var u = popups.length - 1; u >= 0; u--) {
+      var pop = popups[u];
+      pop.y -= 0.9;
+      pop.life -= 1;
+      if (pop.life <= 0) { popups.splice(u, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, pop.life / 20);
+      ctx.font = '900 11px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.font = '900 17px system-ui, sans-serif';
+      ctx.fillStyle = '#020617';
+      ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+      ctx.restore();
+    }
+
+    // Tur Sonu Kartı
+    if (roundOver && winnerText) {
+      var boxW = Math.min(width - 28, 320);
+      var boxX = (width - boxW) * 0.5;
+      var boxY = height * 0.5 - 64;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.95)';
+      ctx.fillRect(boxX, boxY, boxW, 128);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(boxX, boxY, boxW, 128);
+
+      ctx.textAlign = 'center';
+      ctx.font = '900 16px system-ui, sans-serif';
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(winnerText, width * 0.5, height * 0.5 - 6);
+      ctx.fillText(winnerText, width * 0.5, boxY + 30);
+
       ctx.font = '700 12px system-ui, sans-serif';
-      ctx.fillStyle = '#e2e8f0';
-      ctx.fillText('Yeni tur için Kontrol > Yeni Tur', width * 0.5, height * 0.5 + 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillText('Skor: Sol ' + leftPixels + ' px  —  Sağ ' + rightPixels + ' px', width * 0.5, boxY + 54);
+
+      ctx.font = '700 11.5px system-ui, sans-serif';
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillText('🌟 En Çok Boyayan: ' + getTopPlayer(), width * 0.5, boxY + 76);
+
+      var nextSec = Math.max(0, Math.ceil((autoResetAt - now) / 1000));
+      ctx.font = '800 11.5px system-ui, sans-serif';
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('⏳ Yeni piksel savaşı ' + nextSec + ' sn içinde...', width * 0.5, boxY + 104);
     }
 
     ctx.restore();
