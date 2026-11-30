@@ -174,7 +174,6 @@
       let blueEffort = 0;
 
       const participants = new Map();
-      let nextAutoTeam = 'red';
 
       function getTeamCount(team) {
         let c = 0;
@@ -436,7 +435,8 @@
         ctx.fillStyle = '#0d182d';
         ctx.fillRect(width * 0.5, 0, width * 0.5, height);
 
-        const groundY = height * 0.72;
+        // Karakter ve halat zeminini ekran ortasına konumlandır
+        const groundY = height * 0.62;
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(0, groundY, width, height - groundY);
 
@@ -444,15 +444,16 @@
         ctx.setLineDash([6, 6]);
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(width * 0.5, height * 0.35);
-        ctx.lineTo(width * 0.5, groundY + 26);
+        ctx.moveTo(width * 0.5, height * 0.26);
+        ctx.lineTo(width * 0.5, groundY + 22);
         ctx.stroke();
         ctx.setLineDash([]);
 
+        // Üst-orta bilgi paneli
         const panelW = Math.min(width - 28, 330);
         const panelH = 88;
         const panelX = (width - panelW) * 0.5;
-        const panelY = Math.max(88, height * 0.21);
+        const panelY = Math.max(76, height * 0.15);
 
         const redCount = getTeamCount('red');
         const blueCount = getTeamCount('blue');
@@ -493,6 +494,7 @@
         ctx.fillStyle = '#93c5fd';
         ctx.fillText(topBlue ? `En çok: ${topBlue.nickname} (${topBlue.points})` : 'Mavi takım bekliyor', panelX + panelW - 12, panelY + 76);
 
+        // Halat & karakterler ekran ortasında
         const playableHalfWidth = Math.max(65, width * 0.28);
         const centerX = width * 0.5;
         const knotX = centerX + (visualPos / 100) * playableHalfWidth;
@@ -517,7 +519,7 @@
             timeSec: timeSec + i * 0.25,
             isLeader: i === 0 && p.points > 0,
             nameTag: p.points > 0 ? `${p.nickname} (${p.points})` : p.nickname,
-            yOffset: i % 2 === 1 ? 16 : 0
+            yOffset: i % 2 === 1 ? 14 : 0
           });
         }
 
@@ -532,17 +534,18 @@
             timeSec: timeSec + i * 0.25,
             isLeader: i === 0 && p.points > 0,
             nameTag: p.points > 0 ? `${p.nickname} (${p.points})` : p.nickname,
-            yOffset: i % 2 === 1 ? 16 : 0
+            yOffset: i % 2 === 1 ? 14 : 0
           });
         }
 
-        const ctaY = Math.min(height - 54, groundY + 46);
+        // Alttaki yönlendirme yazısı ve denge durumu ortada
+        const ctaY = groundY + 42;
         ctx.textAlign = 'center';
-        ctx.font = '800 13px system-ui, sans-serif';
+        ctx.font = '800 13.5px system-ui, sans-serif';
         ctx.fillStyle = '#f8fafc';
         ctx.fillText('Halat çekmek için kırmızı ya da mavi yazın', width * 0.5, ctaY);
 
-        ctx.font = '700 11.5px system-ui, sans-serif';
+        ctx.font = '700 12px system-ui, sans-serif';
         ctx.fillStyle = '#cbd5e1';
         const pctText =
           Math.abs(Math.round(visualPos)) === 0
@@ -550,7 +553,7 @@
             : visualPos < 0
             ? `🔴 KIRMIZI ÖNDE (%${Math.abs(Math.round(visualPos))})`
             : `🔵 MAVİ ÖNDE (%${Math.round(visualPos)})`;
-        ctx.fillText(pctText, width * 0.5, ctaY + 18);
+        ctx.fillText(pctText, width * 0.5, ctaY + 20);
 
         if (winnerBanner && now < winnerBanner.until) {
           ctx.fillStyle = 'rgba(2, 6, 23, 0.86)';
