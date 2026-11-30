@@ -17,6 +17,31 @@ const io = new Server(server);
 const PORT = process.env.PORT || 3000;
 const TIKTOK_USERNAME = process.env.TIKTOK_USERNAME || '';
 
+// Hediye eşleştirme tablosu (küçük harfle eşleştirilir)
+const GIFT_TABLE = {
+  'gül': 1,
+  'gul': 1,
+  'rose': 1,
+  'kalp': 5,
+  'çay': 10,
+  'cay': 10,
+  'parfüm': 20,
+  'parfum': 20,
+  'taç': 50,
+  'tac': 50,
+  'aslan': 299,
+  'galaksi': 1000
+};
+
+function getGiftDiamonds(giftName, rawDiamondCount) {
+  const cleanName = String(giftName || '').toLowerCase().trim();
+  if (cleanName && Object.prototype.hasOwnProperty.call(GIFT_TABLE, cleanName)) {
+    return GIFT_TABLE[cleanName];
+  }
+  const parsed = Number(rawDiamondCount);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+}
+
 const publicDir = fs.existsSync(path.join(__dirname, 'Public'))
   ? path.join(__dirname, 'Public')
   : path.join(__dirname, 'public');
@@ -37,7 +62,6 @@ app.get('*', (req, res) => {
   res.status(404).send(`index.html bulunamadi. Kontrol edilen klasor: ${publicDir}`);
 });
 
-// Kullanıcıların seçtiği takımları sunucuda da tutalım (userId -> 'red' | 'blue')
 const userTeamMap = new Map();
 let nextAutoTeam = 'red';
 
@@ -102,12 +126,10 @@ function startTikTokListener(username) {
       io.emit('status', currentStatus);
     });
 
-  // Sadece "kırmızı" veya "mavi" yazanlar takıma girer
   tiktokConnection.on('chat', (data) => {
     const comment = String(data?.comment || '').toLowerCase().trim();
     const userId = String(data?.userId || data?.uniqueId || '');
     const nickname = data?.nickname || data?.uniqueId || 'İzleyici';
-
     if (!userId) return;
 
     if (comment.includes('kırmızı') || comment.includes('kirmizi') || comment === 'red') {
@@ -119,17 +141,15 @@ function startTikTokListener(username) {
     }
   });
 
-  // Hediye yakalayıcı: hediye atan kişinin takımını ve hediye değerini gönderir
   tiktokConnection.on('gift', (data) => {
     if (data?.giftType === 1 && !data?.repeatEnd) {
       return;
     }
-
     const userId = String(data?.userId || data?.uniqueId || Date.now());
     const nickname = data?.nickname || data?.uniqueId || 'İzleyici';
-    const giftName = data?.giftName || 'Hediye';
+    const giftName = data?.giftName || 'Gül';
     const count = Math.max(1, Number(data?.repeatCount) || 1);
-    const unitDiamonds = Math.max(1, Number(data?.diamondCount) || 1);
+    const unitDiamonds = getGiftDiamonds(giftName, data?.diamondCount);
     const diamondCount = unitDiamonds * count;
     const team = resolveTeamForUser(userId);
 
@@ -173,32 +193,28 @@ io.on('connection', (socket) => {
 
   socket.on('sim_team', ({ nickname, team }) => {
     const cleanTeam = team === 'blue' ? 'blue' : 'red';
-    const name =
-      (nickname || '').trim() || `Oyuncu_${Math.floor(Math.random() * 900 + 100)}`;
+    const name = (nickname || '').trim() || `Oyuncu_${Math.floor(Math.random() * 900 + 100)}`;
     const userId = `sim_${name.toLowerCase()}`;
     userTeamMap.set(userId, cleanTeam);
-    io.emit('team_join', {
-      userId,
-      nickname: name,
-      team: cleanTeam
-    });
+    io.emit('team_join', { userId, nickname: name, team: cleanTeam });
   });
 
   socket.on('sim_pull', ({ nickname, team, power, giftName }) => {
     const cleanTeam = team === 'blue' ? 'blue' : 'red';
-    const name =
-      (nickname || '').trim() || (cleanTeam === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
+    const name = (nickname || '').trim() || (cleanTeam === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
     const userId = `sim_${name.toLowerCase()}`;
     const resolvedTeam = userTeamMap.get(userId) || cleanTeam;
     userTeamMap.set(userId, resolvedTeam);
+    const chosenGift = giftName || 'Gül';
+    const diamonds = getGiftDiamonds(chosenGift, power || 10);
 
     io.emit('tug_gift', {
       userId,
       nickname: name,
       team: resolvedTeam,
-      giftName: giftName || 'Gül',
+      giftName: chosenGift,
       count: 1,
-      diamondCount: Math.max(1, Number(power) || 10)
+      diamondCount: diamonds
     });
   });
 });
