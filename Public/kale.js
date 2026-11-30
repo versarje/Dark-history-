@@ -42,6 +42,21 @@
   resize();
   window.addEventListener('resize', resize);
 
+  function drawBox(x, y, w, h, r) {
+    var rad = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad);
+    ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+
   var audioCtx = null;
   function playTone(freqStart, freqEnd, dur, type) {
     if (!soundOn) return;
@@ -76,8 +91,8 @@
 
   function getTowerPos(side, groundY) {
     return {
-      x: side === 'left' ? Math.max(66, width * 0.18) : Math.min(width - 66, width * 0.82),
-      y: groundY - 58
+      x: side === 'left' ? Math.max(58, width * 0.16) : Math.min(width - 58, width * 0.84),
+      y: groundY - 56
     };
   }
 
@@ -97,7 +112,7 @@
     if (roundOver) return;
     var side = targetSide === 'right' ? 'right' : 'left';
     var who = actorName || (side === 'left' ? 'SolTamirci' : 'SağTamirci');
-    var hpGain = Math.max(2, Math.min(40, Number(healAmount) || 12));
+    var hpGain = Math.max(3, Math.min(40, Number(healAmount) || 12));
     var shGain = Math.max(0, Math.min(30, Number(shieldAmount) || 6));
     var groundY = Math.min(height * 0.64, height - 165);
     var pos = getTowerPos(side, groundY);
@@ -112,7 +127,7 @@
       healFlash.right = 1;
     }
 
-    playTone(420, 740, 0.14, 'sine');
+    playTone(420, 760, 0.14, 'sine');
     effects.push({
       x: pos.x,
       y: pos.y - 44,
@@ -170,8 +185,8 @@
     var start = getTowerPos(atk, groundY);
     var end = getTowerPos(def, groundY);
     var who = actorName || (atk === 'left' ? 'SolSaldırgan' : 'SağSaldırgan');
-    var damage = Math.max(4, Math.min(45, Number(dmg) || 15));
-    var type = kind || (damage >= 28 ? 'lightning' : (damage >= 14 ? 'fire' : 'stone'));
+    var damage = Math.max(6, Math.min(45, Number(dmg) || 18));
+    var type = kind || (damage >= 28 ? 'lightning' : (damage >= 16 ? 'fire' : 'stone'));
 
     projectiles.push({
       sx: start.x,
@@ -210,35 +225,45 @@
     pushEvent('🛡️ ' + name + ' (' + (side === 'left' ? 'Sol' : 'Sağ') + ') +3 Kalkan', side);
 
     var enemy = side === 'left' ? 'right' : 'left';
-    attackCastle(side, enemy, 4, name, 'stone');
+    attackCastle(side, enemy, 5, name, 'stone');
+  }
+
+  function isSmallHealGift(giftName, pullPower) {
+    var g = String(giftName || '').toLowerCase();
+    var pwr = Number(pullPower) || 0;
+    if (
+      g.indexOf('gül') !== -1 ||
+      g.indexOf('gul') !== -1 ||
+      g.indexOf('kalp') !== -1 ||
+      g.indexOf('çay') !== -1 ||
+      g.indexOf('cay') !== -1 ||
+      g.indexOf('tamir') !== -1 ||
+      g.indexOf('can') !== -1
+    ) {
+      return true;
+    }
+    return pwr > 0 && pwr <= 15;
   }
 
   function handleGiftEvent(d) {
     if (roundOver || !d) return;
     var name = (d.nickname || '').trim() || 'Destekçi';
-    var giftLower = String(d.giftName || '').toLowerCase();
+    var giftLabel = String(d.giftName || 'Hediye').trim();
     var count = Math.max(1, Number(d.count) || 1);
     var pwr = Number(d.pullPower) || 10;
 
     var prefSide = d.team === 'blue' ? 'right' : (d.team === 'red' ? 'left' : null);
     var atkSide = resolveUserTeam(d.userId, name, prefSide);
 
-    // Küçük/tamir hediyeleri kendi kulesini tamir eder; saldırı hediyeleri rakip kuleyi vurur
-    var isRepairGift =
-      d.action === 'repair' ||
-      giftLower.indexOf('gül') !== -1 ||
-      giftLower.indexOf('gul') !== -1 ||
-      giftLower.indexOf('kalp') !== -1 ||
-      giftLower.indexOf('çay') !== -1 ||
-      giftLower.indexOf('cay') !== -1;
-
-    if (isRepairGift) {
-      var healHp = Math.min(35, Math.round((4 + pwr * 0.4) * count));
-      var healSh = Math.min(20, 3 * count);
-      repairCastle(atkSide, healHp, healSh, name + ' (' + (d.giftName || 'Tamir') + ')');
+    // Küçük hediyeler -> Tamir ve Can Basma
+    if (d.action === 'repair' || isSmallHealGift(giftLabel, pwr)) {
+      var healHp = Math.min(35, Math.max(6, Math.round((6 + pwr * 0.5) * count)));
+      var healSh = Math.min(25, Math.max(3, 4 * count));
+      repairCastle(atkSide, healHp, healSh, name + ' (' + giftLabel + ')');
       return;
     }
 
+    // Büyük hediyeler -> Seçilen/Karşı Kuleye Saldırı
     var defSide = d.targetTeam === 'red' ? 'left' : (d.targetTeam === 'blue' ? 'right' : (atkSide === 'left' ? 'right' : 'left'));
     var selDef = document.getElementById('kTargetSelect');
     if (!d.targetTeam && selDef && (selDef.value === 'left' || selDef.value === 'right')) {
@@ -248,8 +273,9 @@
       defSide = atkSide === 'left' ? 'right' : 'left';
     }
 
-    var dmg = Math.max(8, Math.min(38, Math.round(pwr * 0.65 * count)));
-    attackCastle(atkSide, defSide, dmg, name + ' (' + (d.giftName || 'Saldırı') + ')');
+    var dmg = Math.max(14, Math.min(42, Math.round(pwr * 0.75 * count)));
+    var kind = dmg >= 28 ? 'lightning' : 'fire';
+    attackCastle(atkSide, defSide, dmg, name + ' (' + giftLabel + ')', kind);
   }
 
   function resetRound() {
@@ -325,11 +351,43 @@
     }
   }
 
+  function drawCenterGiftGuide(groundY) {
+    var boxW = Math.min(width - 148, 224);
+    var boxH = 84;
+    var boxX = (width - boxW) * 0.5;
+    var boxY = Math.max(108, groundY - 102);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.6;
+    drawBox(boxX, boxY, boxW, boxH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.font = '900 10px system-ui, sans-serif';
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillText('🎁 HEDİYE REHBERİ', width * 0.5, boxY + 14);
+
+    ctx.font = '700 9.5px system-ui, sans-serif';
+    ctx.fillStyle = '#34d399';
+    ctx.fillText('🔧 Küçük (Gül/Kalp/Çay): Tamir + Can', width * 0.5, boxY + 31);
+
+    ctx.fillStyle = '#f87171';
+    ctx.fillText('🔥 Büyük (Taç/Aslan/Galaksi): Saldırı', width * 0.5, boxY + 48);
+
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 9px system-ui, sans-serif';
+    ctx.fillText('Taraf seçmek için "sol" veya "sağ" yaz', width * 0.5, boxY + 67);
+    ctx.restore();
+  }
+
   function drawTower(side, hp, shield, pos, flashVal, healVal) {
     var isLeft = side === 'left';
     var mainColor = isLeft ? '#ef4444' : '#3b82f6';
-    var w = 64;
-    var h = 112;
+    var w = 58;
+    var h = 106;
     var tx = pos.x - w * 0.5;
     var ty = pos.y - h * 0.5;
 
@@ -343,8 +401,8 @@
 
     ctx.fillStyle = mainColor;
     ctx.fillRect(tx, ty + 14, w, 12);
-    for (var m = 0; m < 4; m++) {
-      ctx.fillRect(tx + m * 18, ty - 10, 10, 10);
+    for (var m = 0; m < 3; m++) {
+      ctx.fillRect(tx + 3 + m * 19, ty - 10, 10, 10);
     }
 
     if (hp < 65) {
@@ -365,11 +423,11 @@
       ctx.strokeStyle = '#38bdf8';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(pos.x, pos.y, 52, 0, Math.PI * 2);
+      ctx.arc(pos.x, pos.y, 48, 0, Math.PI * 2);
       ctx.stroke();
     }
 
-    var barW = 78;
+    var barW = 74;
     var barX = pos.x - barW * 0.5;
     var barY = ty - 34;
     ctx.fillStyle = '#0f172a';
@@ -381,7 +439,7 @@
     ctx.strokeRect(barX, barY, barW, 10);
 
     ctx.textAlign = 'center';
-    ctx.font = '800 10px system-ui, sans-serif';
+    ctx.font = '800 9.5px system-ui, sans-serif';
     ctx.fillStyle = '#f8fafc';
     ctx.fillText((isLeft ? 'SOL ' : 'SAĞ ') + hp + ' HP | 🛡️' + shield, pos.x, barY - 4);
 
@@ -438,6 +496,8 @@
     ctx.font = '900 15px system-ui, sans-serif';
     ctx.fillStyle = '#fbbf24';
     ctx.fillText('⏱ ' + clockStr + ' • KALE SAVAŞI', width * 0.5, 83);
+
+    drawCenterGiftGuide(groundY);
 
     var leftPos = getTowerPos('left', groundY);
     var rightPos = getTowerPos('right', groundY);
