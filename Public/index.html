@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TikTok Canlı Akvaryum</title>
+  <title>TikTok Halat Çekme</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #041c2c;
+      background: #0b1120;
       font-family: system-ui, -apple-system, sans-serif;
       color: #fff;
     }
@@ -27,36 +27,39 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 8px;
       z-index: 10;
       pointer-events: none;
     }
     .badge {
-      background: rgba(3, 18, 29, 0.72);
+      background: rgba(15, 23, 42, 0.78);
       backdrop-filter: blur(6px);
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.15);
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 12px;
+      font-size: 11px;
       pointer-events: auto;
+      max-width: 72%;
     }
     .btn-panel {
-      background: rgba(14, 116, 144, 0.85);
+      background: rgba(30, 64, 175, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.25);
       color: #fff;
       padding: 6px 12px;
       border-radius: 999px;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 700;
       cursor: pointer;
       pointer-events: auto;
+      white-space: nowrap;
     }
     .drawer {
       position: fixed;
       top: 52px;
       right: 12px;
       width: 280px;
-      background: rgba(6, 28, 44, 0.95);
-      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 14px;
       padding: 12px;
       z-index: 20;
@@ -79,23 +82,24 @@
       padding: 7px 10px;
       border-radius: 8px;
       border: none;
-      background: #0284c7;
+      background: #2563eb;
       color: #fff;
-      font-weight: 600;
+      font-weight: 700;
       cursor: pointer;
     }
-    .drawer .row { display: flex; gap: 6px; }
+    .drawer .row { display: flex; gap: 6px; align-items: center; }
     .drawer .row button { flex: 1; }
     .toast {
       position: fixed;
       bottom: 24px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(2, 132, 199, 0.9);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.2);
       padding: 8px 16px;
       border-radius: 999px;
-      font-size: 13px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 700;
       opacity: 0;
       transition: opacity 0.25s ease;
       pointer-events: none;
@@ -117,34 +121,52 @@
       <input type="text" id="usernameInput" placeholder="ornek_hesap" />
       <button id="connectBtn">Bağla</button>
     </div>
-    <hr style="border-color: rgba(255,255,255,0.12); margin: 4px 0;" />
-    <label>Simülasyon (Yayın açmadan test et):</label>
-    <input type="text" id="simNameInput" placeholder="İsim (boş bırakılırsa rastgele)" />
+
+    <label>Hediye Katsayısı (Örn: 1.5, 2, 3):</label>
     <div class="row">
-      <button id="simJoinBtn">+ Balık Ekle</button>
-      <button id="simGiftBtn" style="background:#d97706;">🎁 Hediye (+10)</button>
+      <input type="number" id="multiplierInput" step="0.5" min="0.1" max="20" value="1.5" />
+      <button id="applyMultBtn" style="background:#059669;">Uygula</button>
+    </div>
+
+    <hr style="border-color: rgba(255,255,255,0.12); margin: 4px 0;" />
+    <label>Test Çekişmesi:</label>
+    <input type="text" id="simNameInput" placeholder="İsim (isteğe bağlı)" />
+    <div class="row">
+      <button id="pullRedBtn" style="background:#dc2626;">🔴 Kırmızı Çek</button>
+      <button id="pullBlueBtn" style="background:#2563eb;">🔵 Mavi Çek</button>
     </div>
   </div>
 
   <div class="toast" id="toast"></div>
-  <canvas id="aquarium"></canvas>
+  <canvas id="game"></canvas>
 
   <script src="/socket.io/socket.io.js"></script>
   <script>
     const socket = io();
-    const canvas = document.getElementById('aquarium');
+    const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
     const statusBadge = document.getElementById('statusBadge');
     const drawer = document.getElementById('drawer');
     const toast = document.getElementById('toast');
 
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    const ROUND_DURATION_SEC = 180; // 3 dakika
+    let giftMultiplier = 1.5;      // Aktif hediye katsayısı
 
-    window.addEventListener('resize', () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    });
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    function resizeCanvas() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
 
     document.getElementById('toggleDrawer').addEventListener('click', () => {
       drawer.classList.toggle('open');
@@ -155,61 +177,131 @@
       toast.textContent = msg;
       toast.classList.add('show');
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2400);
     }
 
-    const palette = ['#fb7185', '#fbbf24', '#34d399', '#38bdf8', '#c084fc', '#f97316', '#f472b6'];
-    const fishes = new Map();
-    const bubbles = Array.from({ length: 28 }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      r: 2 + Math.random() * 5,
-      speed: 0.5 + Math.random() * 1.2
-    }));
+    // Oyun durumu
+    let ropePos = 0; // -100 (Kırmızı) .. 0 .. +100 (Mavi)
+    let visualPos = 0;
+    let redWins = 0;
+    let blueWins = 0;
+    let roundLocked = false;
+    let roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
+    let winnerBanner = null; // { title, mvpName, color, until }
 
-    function createFish(userId, nickname) {
-      const color = palette[Math.abs(hashString(String(userId))) % palette.length];
-      return {
-        userId,
-        nickname,
-        color,
-        x: 60 + Math.random() * Math.max(100, width - 120),
-        y: 90 + Math.random() * Math.max(120, height - 180),
-        vx: (Math.random() < 0.5 ? -1 : 1) * (1.1 + Math.random() * 1.1),
-        vy: (Math.random() - 0.5) * 0.7,
-        baseRadius: 16,
-        score: 0,
-        scale: 1,
-        targetScale: 1,
-        tailPhase: Math.random() * Math.PI * 2
-      };
+    const userTeams = new Map();
+    const teamContributors = {
+      red: new Map(),
+      blue: new Map()
+    };
+    let nextAutoTeam = 'red';
+
+    function assignTeam(userId, preferredTeam) {
+      if (preferredTeam === 'red' || preferredTeam === 'blue') {
+        userTeams.set(userId, preferredTeam);
+        return preferredTeam;
+      }
+      if (userTeams.has(userId)) {
+        return userTeams.get(userId);
+      }
+      const chosen = nextAutoTeam;
+      nextAutoTeam = nextAutoTeam === 'red' ? 'blue' : 'red';
+      userTeams.set(userId, chosen);
+      return chosen;
     }
 
-    function hashString(str) {
-      let h = 0;
-      for (let i = 0; i < str.length; i++) {
-        h = (h << 5) - h + str.charCodeAt(i);
-        h |= 0;
+    function getTopPlayer(team) {
+      let best = null;
+      for (const entry of teamContributors[team].values()) {
+        if (!best || entry.points > best.points) {
+          best = entry;
+        }
       }
-      return h;
+      return best;
     }
 
-    function addOrGrowFish(userId, nickname, diamondGain = 0) {
-      const key = String(userId || nickname);
-      let fish = fishes.get(key);
-      if (!fish) {
-        fish = createFish(key, nickname);
-        fishes.set(key, fish);
-      } else if (nickname) {
-        fish.nickname = nickname;
+    function finishRound(forcedWinner = null) {
+      if (roundLocked) return;
+      roundLocked = true;
+
+      let winnerTeam = forcedWinner;
+      if (!winnerTeam) {
+        if (ropePos < 0) winnerTeam = 'red';
+        else if (ropePos > 0) winnerTeam = 'blue';
+        else winnerTeam = 'draw';
       }
 
-      if (diamondGain > 0) {
-        fish.score += diamondGain;
-        // Her 10 jeton/elmas benzeri puanda balık belirgin şekilde büyür (maksimum 3.2x)
-        fish.targetScale = Math.min(3.2, 1 + Math.log10(1 + fish.score) * 1.15);
+      if (winnerTeam === 'red') {
+        redWins += 1;
+        const mvp = getTopPlayer('red');
+        winnerBanner = {
+          title: '🏆 KIRMIZI TAKIM KAZANDI!',
+          mvpName: mvp ? `MVP: ${mvp.nickname} (${mvp.points})` : 'Kırmızı Takım',
+          color: '#f87171',
+          until: Date.now() + 4000
+        };
+      } else if (winnerTeam === 'blue') {
+        blueWins += 1;
+        const mvp = getTopPlayer('blue');
+        winnerBanner = {
+          title: '🏆 MAVİ TAKIM KAZANDI!',
+          mvpName: mvp ? `MVP: ${mvp.nickname} (${mvp.points})` : 'Mavi Takım',
+          color: '#60a5fa',
+          until: Date.now() + 4000
+        };
+      } else {
+        winnerBanner = {
+          title: '🤝 BERABERE!',
+          mvpName: 'İp tam ortada kaldı',
+          color: '#fbbf24',
+          until: Date.now() + 4000
+        };
       }
-      return fish;
+
+      setTimeout(resetRound, 4000);
+    }
+
+    function resetRound() {
+      ropePos = 0;
+      visualPos = 0;
+      roundLocked = false;
+      winnerBanner = null;
+      roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
+      teamContributors.red.clear();
+      teamContributors.blue.clear();
+      showToast('🔄 Yeni 3 dakikalık tur başladı!');
+    }
+
+    function applyPull(userId, nickname, diamondCount, preferredTeam) {
+      if (roundLocked) return;
+
+      const team = assignTeam(userId, preferredTeam);
+      const baseGain = Math.max(1, Number(diamondCount) || 1);
+      const effectiveGain = Number((baseGain * giftMultiplier).toFixed(1));
+
+      const map = teamContributors[team];
+      const prev = map.get(userId) || { nickname, points: 0 };
+      prev.nickname = nickname || prev.nickname;
+      prev.points = Number((prev.points + effectiveGain).toFixed(1));
+      map.set(userId, prev);
+
+      // Hediye katsayısı aktif çekiş gücü
+      const pullDelta = Math.min(35, effectiveGain * 1.4);
+      ropePos += team === 'red' ? -pullDelta : pullDelta;
+      ropePos = Math.max(-100, Math.min(100, ropePos));
+
+      if (ropePos <= -100) {
+        finishRound('red');
+      } else if (ropePos >= 100) {
+        finishRound('blue');
+      }
+    }
+
+    function formatClock(totalSeconds) {
+      const s = Math.max(0, Math.ceil(totalSeconds));
+      const mins = Math.floor(s / 60);
+      const secs = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
     }
 
     socket.on('status', (st) => {
@@ -219,15 +311,23 @@
       }
     });
 
-    socket.on('fish_join', ({ userId, nickname }) => {
-      addOrGrowFish(userId, nickname, 0);
-      showToast(`🐟 ${nickname} akvaryuma katıldı!`);
+    socket.on('team_join', ({ userId, nickname, team }) => {
+      const assigned = assignTeam(userId, team);
+      showToast(
+        `${assigned === 'red' ? '🔴' : '🔵'} ${nickname} ${
+          assigned === 'red' ? 'KIRMIZI' : 'MAVİ'
+        } takıma geçti!`
+      );
     });
 
-    socket.on('fish_gift', ({ userId, nickname, giftName, count, diamondCount }) => {
-      const gain = Math.max(1, Number(diamondCount) || 1);
-      addOrGrowFish(userId, nickname, gain);
-      showToast(`🎁 ${nickname} → ${giftName} (x${count}) — Büyüyor!`);
+    socket.on('tug_gift', ({ userId, nickname, diamondCount, team }) => {
+      const baseGain = Math.max(1, Number(diamondCount) || 1);
+      applyPull(userId, nickname, baseGain, team);
+      const activeTeam = userTeams.get(userId) || team || 'red';
+      const gained = Number((baseGain * giftMultiplier).toFixed(1));
+      showToast(
+        `${activeTeam === 'red' ? '🔴' : '🔵'} ${nickname} +${gained} (${giftMultiplier}x)!`
+      );
     });
 
     document.getElementById('connectBtn').addEventListener('click', () => {
@@ -235,131 +335,153 @@
       socket.emit('set_username', val);
     });
 
-    document.getElementById('simJoinBtn').addEventListener('click', () => {
-      const val = document.getElementById('simNameInput').value.trim();
-      socket.emit('sim_join', val);
+    document.getElementById('applyMultBtn').addEventListener('click', () => {
+      const parsed = parseFloat(document.getElementById('multiplierInput').value);
+      if (!isNaN(parsed) && parsed > 0) {
+        giftMultiplier = Math.min(20, Math.max(0.1, parsed));
+        showToast(`⚡ Hediye katsayısı ${giftMultiplier}x yapıldı`);
+      }
     });
 
-    document.getElementById('simGiftBtn').addEventListener('click', () => {
-      const val = document.getElementById('simNameInput').value.trim();
-      socket.emit('sim_gift', { nickname: val, diamondCount: 15, giftName: 'Altın Balık' });
+    document.getElementById('pullRedBtn').addEventListener('click', () => {
+      const name = document.getElementById('simNameInput').value.trim();
+      socket.emit('sim_pull', { nickname: name, team: 'red', power: 10 });
     });
 
-    function drawBackground() {
-      const grad = ctx.createLinearGradient(0, 0, 0, height);
-      grad.addColorStop(0, '#073b5c');
-      grad.addColorStop(0.65, '#042236');
-      grad.addColorStop(1, '#02121d');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, width, height);
+    document.getElementById('pullBlueBtn').addEventListener('click', () => {
+      const name = document.getElementById('simNameInput').value.trim();
+      socket.emit('sim_pull', { nickname: name, team: 'blue', power: 10 });
+    });
 
-      // Kum zemin
-      ctx.fillStyle = '#132a38';
-      ctx.fillRect(0, height - 42, width, 42);
-
-      // Kabarcıklar
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
-      ctx.lineWidth = 1.4;
-      for (const b of bubbles) {
-        b.y -= b.speed;
-        b.x += Math.sin(b.y * 0.03) * 0.4;
-        if (b.y < -10) {
-          b.y = height + 10;
-          b.x = Math.random() * width;
-        }
-        ctx.beginPath();
-        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-    }
-
-    function drawFish(fish) {
-      fish.scale += (fish.targetScale - fish.scale) * 0.08;
-      fish.tailPhase += 0.18;
-
-      fish.x += fish.vx;
-      fish.y += fish.vy;
-
-      const r = fish.baseRadius * fish.scale;
-      const marginX = Math.max(40, r * 1.6);
-      const marginTop = Math.max(65, r * 1.4);
-      const marginBottom = Math.max(65, r * 1.4);
-
-      if (fish.x < marginX) {
-        fish.x = marginX;
-        fish.vx = Math.abs(fish.vx);
-      } else if (fish.x > width - marginX) {
-        fish.x = width - marginX;
-        fish.vx = -Math.abs(fish.vx);
+    function drawScene() {
+      const now = Date.now();
+      const remainingSec = (roundEndAt - now) / 1000;
+      if (!roundLocked && remainingSec <= 0) {
+        finishRound(null);
       }
 
-      if (fish.y < marginTop) {
-        fish.y = marginTop;
-        fish.vy = Math.abs(fish.vy);
-      } else if (fish.y > height - marginBottom) {
-        fish.y = height - marginBottom;
-        fish.vy = -Math.abs(fish.vy);
-      }
+      visualPos += (ropePos - visualPos) * 0.14;
 
-      ctx.save();
-      ctx.translate(fish.x, fish.y);
+      // İki takım arka planı
+      ctx.fillStyle = '#1e1014';
+      ctx.fillRect(0, 0, width * 0.5, height);
 
-      const facingLeft = fish.vx < 0;
-      ctx.save();
-      if (facingLeft) ctx.scale(-1, 1);
+      ctx.fillStyle = '#0e192e';
+      ctx.fillRect(width * 0.5, 0, width * 0.5, height);
 
-      // Kuyruk
-      const tailSwing = Math.sin(fish.tailPhase) * 6;
-      ctx.fillStyle = fish.color;
+      // Orta çizgi
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.setLineDash([6, 6]);
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(-r * 0.9, 0);
-      ctx.lineTo(-r * 1.55, -r * 0.55 + tailSwing);
-      ctx.lineTo(-r * 1.55, r * 0.55 + tailSwing);
-      ctx.closePath();
-      ctx.fill();
+      ctx.moveTo(width * 0.5, 92);
+      ctx.lineTo(width * 0.5, height - 30);
+      ctx.stroke();
+      ctx.setLineDash([]);
 
-      // Gövde
-      ctx.beginPath();
-      ctx.ellipse(0, 0, r * 1.15, r * 0.75, 0, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Göz
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(r * 0.55, -r * 0.18, Math.max(3, r * 0.2), 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(r * 0.6, -r * 0.18, Math.max(1.5, r * 0.1), 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
-
-      // İsim ve puan etiketi
-      const label = fish.score > 0 ? `${fish.nickname} (${fish.score})` : fish.nickname;
-      ctx.font = 'bold 12px system-ui, sans-serif';
+      // Üst zamanlayıcı ve katsayı göstergesi
       ctx.textAlign = 'center';
-      const textWidth = ctx.measureText(label).width;
+      ctx.font = '900 18px system-ui, sans-serif';
+      ctx.fillStyle = remainingSec <= 15 ? '#f87171' : '#f8fafc';
+      ctx.fillText(`⏱ ${formatClock(remainingSec)}`, width * 0.5, 68);
 
-      ctx.fillStyle = 'rgba(2, 12, 20, 0.65)';
-      ctx.fillRect(-textWidth / 2 - 6, -r - 24, textWidth + 12, 18);
+      ctx.font = '700 11px system-ui, sans-serif';
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillText(`Katsayı: ${giftMultiplier}x`, width * 0.5, 84);
 
+      // Takım skorları
+      const cardY = 66;
+      const topRed = getTopPlayer('red');
+      const topBlue = getTopPlayer('blue');
+
+      ctx.textAlign = 'left';
+      ctx.font = '800 13px system-ui, sans-serif';
+      ctx.fillStyle = '#f87171';
+      ctx.fillText(`🔴 KIRMIZI (${redWins})`, 14, cardY);
+
+      ctx.font = '600 10.5px system-ui, sans-serif';
+      ctx.fillStyle = '#fca5a5';
+      ctx.fillText(
+        topRed ? `MVP: ${topRed.nickname} (${topRed.points})` : '"kırmızı" yaz',
+        14,
+        cardY + 16
+      );
+
+      ctx.textAlign = 'right';
+      ctx.font = '800 13px system-ui, sans-serif';
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillText(`(${blueWins}) MAVİ 🔵`, width - 14, cardY);
+
+      ctx.font = '600 10.5px system-ui, sans-serif';
+      ctx.fillStyle = '#93c5fd';
+      ctx.fillText(
+        topBlue ? `MVP: ${topBlue.nickname} (${topBlue.points})` : '"mavi" yaz',
+        width - 14,
+        cardY + 16
+      );
+
+      // Halat yatay ekseni
+      const ropeY = height * 0.52;
+      const playableHalfWidth = Math.max(90, width * 0.36);
+      const centerX = width * 0.5;
+      const knotX = centerX + (visualPos / 100) * playableHalfWidth;
+
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.lineWidth = 8;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(centerX - playableHalfWidth - 55, ropeY);
+      ctx.lineTo(centerX + playableHalfWidth + 55, ropeY);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(knotX - 48, ropeY, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#3b82f6';
+      ctx.beginPath();
+      ctx.arc(knotX + 48, ropeY, 18, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath();
+      ctx.arc(knotX, ropeY, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.font = '700 13px system-ui, sans-serif';
       ctx.fillStyle = '#f8fafc';
-      ctx.fillText(label, 0, -r - 11);
+      const pctText =
+        Math.abs(Math.round(visualPos)) === 0
+          ? 'DENGE (0%)'
+          : visualPos < 0
+          ? `🔴 KIRMIZI ÖNDE (%${Math.abs(Math.round(visualPos))})`
+          : `🔵 MAVİ ÖNDE (%${Math.round(visualPos)})`;
+      ctx.fillText(pctText, knotX, ropeY - 28);
 
-      ctx.restore();
-    }
+      // Tur sonu ekranı
+      if (winnerBanner && now < winnerBanner.until) {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.84)';
+        ctx.fillRect(0, height * 0.34, width, height * 0.32);
 
-    function loop() {
-      drawBackground();
-      for (const fish of fishes.values()) {
-        drawFish(fish);
+        ctx.fillStyle = winnerBanner.color;
+        ctx.font = '900 22px system-ui, sans-serif';
+        ctx.fillText(winnerBanner.title, width * 0.5, height * 0.46);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 14px system-ui, sans-serif';
+        ctx.fillText(winnerBanner.mvpName, width * 0.5, height * 0.53);
       }
-      requestAnimationFrame(loop);
+
+      requestAnimationFrame(drawScene);
     }
 
-    loop();
+    drawScene();
   </script>
 </body>
 </html>
