@@ -22,11 +22,30 @@
     </div>
   </div>
 
-  <div class="live-events-box">
-    <div class="live-events-title">⚡ Son Olaylar</div>
-    <div class="live-events-list" id="kLiveEventsList">
-      <div class="live-event-item">Olay bekleniyor...</div>
+  <!-- Üstten Aşağıya: 1. Süre/Başlık -> 2. Hediye Rehberi -> 3. Son Olaylar -->
+  <div class="hud-stack" id="kHudStack">
+    <div class="hud-timer-box" id="kTimerBox">⏱ 03:00 • KALE SAVAŞI</div>
+
+    <div class="hud-guide-box">
+      <div class="hud-guide-title">🎁 HEDİYE REHBERİ</div>
+      <div class="hud-guide-row is-heal">🔧 Küçük (Gül / Kalp / Çay): Tamir + Can &amp; Kalkan</div>
+      <div class="hud-guide-row is-atk">🔥 Büyük (Taç / Aslan / Galaksi): Rakip Kuleye Saldırı</div>
+      <div class="hud-guide-sub">Taraf seçmek için sohbete <b>sol</b> veya <b>sağ</b> yazın</div>
     </div>
+
+    <div class="live-events-box">
+      <div class="live-events-title">⚡ Son Olaylar</div>
+      <div class="live-events-list" id="kLiveEventsList">
+        <div class="live-event-item">Olay bekleniyor...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ayrı Açılır-Kapanır Hediye Penceresi -->
+  <div class="gift-popup" id="kGiftPopup">
+    <div class="gift-popup-badge" id="kGiftPopupBadge">🎁 HEDİYE</div>
+    <div class="gift-popup-user" id="kGiftPopupUser">Destekçi</div>
+    <div class="gift-popup-detail" id="kGiftPopupDetail">Sol Kule tamir edildi (+14 HP)</div>
   </div>
 
   <div class="drawer" id="kDrawer">
@@ -36,7 +55,7 @@
       <button type="button" id="kConnectBtn">Bağla</button>
     </div>
 
-    <label>Saldıran & Hedef Kule:</label>
+    <label>Saldıran &amp; Hedef Kule:</label>
     <div class="row">
       <select id="kAttackerSelect">
         <option value="left" selected>Saldıran: Sol Kule</option>
@@ -58,11 +77,11 @@
       <button type="button" id="kFireBtn" style="background:#dc2626;">🎯 Hedefe Vur</button>
     </div>
 
-    <label>Hızlı Yorum / Savunma Testi:</label>
+    <label>Hızlı Yorum / Tamir Testi:</label>
     <input type="text" id="kSimNameInput" placeholder="İsim (Örn: Efe)" />
     <div class="row">
-      <button type="button" id="kDefLeftBtn" style="background:#991b1b;">🛡️ Sol Savun</button>
-      <button type="button" id="kDefRightBtn" style="background:#1e3a8a;">🛡️ Sağ Savun</button>
+      <button type="button" id="kDefLeftBtn" style="background:#059669;">🔧 Sol Tamir</button>
+      <button type="button" id="kDefRightBtn" style="background:#0284c7;">🔧 Sağ Tamir</button>
     </div>
 
     <div class="row">
