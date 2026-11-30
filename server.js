@@ -88,7 +88,7 @@ function startTikTokListener(username) {
       io.emit('status', currentStatus);
     });
 
-  // Yorum ile takım seçimi ("kırmızı" / "mavi")
+  // Sadece "kırmızı" veya "mavi" yazanlar takıma girer
   tiktokConnection.on('chat', (data) => {
     const comment = String(data?.comment || '').toLowerCase().trim();
     const userId = String(data?.userId || data?.uniqueId || '');
@@ -167,7 +167,7 @@ io.on('connection', (socket) => {
       team: team === 'blue' ? 'blue' : 'red',
       giftName: 'Güç Hediyesi',
       count: 1,
-      diamondCount: Number(power) || 12
+      diamondCount: Number(power) || 10
     });
   });
 });
