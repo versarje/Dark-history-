@@ -199,6 +199,7 @@
     <div class="row">
       <input type="number" id="giftValueInput" step="1" min="0.5" max="100" placeholder="Çekiş %" />
       <button type="button" id="saveGiftValBtn" style="background:#d97706;">Kaydet</button>
+      <button type="button" id="deleteGiftBtn" style="background:#b91c1c; max-width:56px;">Sil</button>
     </div>
     <div class="row">
       <input type="text" id="newGiftNameInput" placeholder="Yeni hediye adı" />
@@ -236,7 +237,7 @@
 
   <script>
     (function () {
-      var STORAGE_KEY = 'tiktok_halat_ayarlar_v4';
+      var STORAGE_KEY = 'tiktok_halat_ayarlar_v5';
       var POST_ROUND_COUNTDOWN_SEC = 20;
 
       var statusBadge = document.getElementById('statusBadge');
@@ -245,8 +246,18 @@
       var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
       if (statusBadge) {
-        statusBadge.textContent = ctx ? 'Aktif (v15)' : 'Canvas Yok';
+        statusBadge.textContent = ctx ? 'Aktif (v16)' : 'Canvas Yok';
       }
+
+      var SPEECH_LINES = [
+        'Hadi!',
+        'Daha güçlü çekin!',
+        'Dayanın!',
+        'Bırakmak yok!',
+        'Tam gaz!',
+        'Asılın beyler!',
+        'Geri adım yok!'
+      ];
 
       var THEMES = {
         red_blue: {
@@ -334,7 +345,10 @@
       var volumeScale = 1;
       var cleanMode = false;
       var eventLogs = [];
-      var recentPulls = [];
+      var gifterStreaks = {};
+      var floatingTexts = [];
+      var characterBubbles = {};
+      var nextBubbleAt = 0;
 
       function pushEventLog(msg) {
         var now = new Date();
@@ -350,12 +364,56 @@
         }
       }
 
+      function spawnFloatingText(x, y, text, color) {
+        floatingTexts.push({
+          x: x,
+          y: y,
+          vy: -1.35,
+          text: text,
+          color: color || '#fde047',
+          life: 48,
+          maxLife: 48
+        });
+      }
+
+      function updateAndDrawFloatingTexts() {
+        for (var i = floatingTexts.length - 1; i >= 0; i--) {
+          var ft = floatingTexts[i];
+          ft.y += ft.vy;
+          ft.life -= 1;
+          if (ft.life <= 0) {
+            floatingTexts.splice(i, 1);
+            continue;
+          }
+          var alpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = '900 13px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
+          ctx.lineWidth = 3.5;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+          ctx.restore();
+        }
+      }
+
+      function triggerCharacterBubble(slotKey, customLine) {
+        var line = customLine || SPEECH_LINES[Math.floor(Math.random() * SPEECH_LINES.length)];
+        characterBubbles[slotKey] = {
+          text: line,
+          until: Date.now() + 2100
+        };
+      }
+
       function loadSavedSettings() {
         try {
           var raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) return;
           var parsed = JSON.parse(raw);
           if (parsed && parsed.gifts && typeof parsed.gifts === 'object') {
+            GIFT_TABLE = {};
             var keys = Object.keys(parsed.gifts);
             for (var i = 0; i < keys.length; i++) {
               var k = keys[i];
@@ -632,30 +690,20 @@
         }
       }
 
-      function recordMomentum(team, amount) {
+      function bumpGifterStreak(userKey) {
         var now = Date.now();
-        recentPulls.push({ team: team, amount: amount, at: now });
-        var cutoff = now - 6000;
-        while (recentPulls.length > 0 && recentPulls[0].at < cutoff) {
-          recentPulls.shift();
+        var prev = gifterStreaks[userKey];
+        if (prev && now - prev.lastAt <= 10000) {
+          prev.count += 1;
+          prev.lastAt = now;
+        } else {
+          prev = { count: 1, lastAt: now };
+          gifterStreaks[userKey] = prev;
         }
-      }
-
-      function getMomentumSummary() {
-        var now = Date.now();
-        var cutoff = now - 6000;
-        var rSum = 0;
-        var bSum = 0;
-        for (var i = 0; i < recentPulls.length; i++) {
-          if (recentPulls[i].at >= cutoff) {
-            if (recentPulls[i].team === 'red') rSum += recentPulls[i].amount;
-            else bSum += recentPulls[i].amount;
-          }
-        }
-        return {
-          red: Number(rSum.toFixed(1)),
-          blue: Number(bSum.toFixed(1))
-        };
+        var bonusMult = 1;
+        if (prev.count >= 4) bonusMult = 1.25;
+        else if (prev.count >= 2) bonusMult = 1.1;
+        return { count: prev.count, bonusMult: bonusMult };
       }
 
       function pushFeedItem(text, team) {
@@ -679,7 +727,7 @@
         return !roundLocked && rem > 0 && rem <= 30;
       }
 
-      function computePullMultiplier(team, rawDelta) {
+      function computePullMultiplier(team, rawDelta, extraMult) {
         var comboMult = 1;
         var st = team === 'red' ? redStreak : blueStreak;
         if (st.count >= 8) comboMult = 1.5;
@@ -694,8 +742,9 @@
         else if (team === 'blue' && ropePos <= -40) comebackMult = 1.12;
 
         var resistanceMult = Math.abs(ropePos) > 80 ? 0.9 : 1;
+        var gifterMult = extraMult || 1;
 
-        return Number((rawDelta * comboMult * goldenMult * comebackMult * resistanceMult).toFixed(1));
+        return Number((rawDelta * comboMult * goldenMult * comebackMult * resistanceMult * gifterMult).toFixed(1));
       }
 
       function bumpStreak(team) {
@@ -854,7 +903,9 @@
         lastTickSecond = -1;
         recentEvents = {};
         activityFeed = [];
-        recentPulls = [];
+        gifterStreaks = {};
+        floatingTexts = [];
+        characterBubbles = {};
         redStreak = { count: 0, lastAt: 0 };
         blueStreak = { count: 0, lastAt: 0 };
         roundEndAt = Date.now() + roundDurationSec * 1000;
@@ -882,17 +933,15 @@
           p = { userId: key, nickname: name, team: assignedTeam, points: 0, lastSeen: Date.now() };
           participants.push(p);
         } else {
-          // Takım sadakati: ilk girdiği takımda kalır
           assignedTeam = p.team || team;
           p.nickname = name;
           p.lastSeen = Date.now();
         }
 
         var streakCount = bumpStreak(assignedTeam);
-        var delta = computePullMultiplier(assignedTeam, TEAM_JOIN_PULL_PCT);
+        var delta = computePullMultiplier(assignedTeam, TEAM_JOIN_PULL_PCT, 1);
 
         p.points = Number((p.points + delta).toFixed(1));
-        recordMomentum(assignedTeam, delta);
         playJoinSound(assignedTeam === 'red', streakCount);
         pushFeedItem((isFirstBlood ? '⚡ ' : '') + name + ' +' + delta + '%', assignedTeam);
         pushEventLog(name + ' (' + (assignedTeam === 'red' ? th.leftName : th.rightName) + ') +' + delta + '%');
@@ -901,6 +950,8 @@
         var knotX = width * 0.5 + (ropePos / 100) * playableHalfWidth;
         var groundY = Math.min(height * 0.54, height - 185);
         spawnBurst(knotX, groundY - 42, assignedTeam === 'red' ? th.leftPrimary : th.rightPrimary, 8, false);
+        spawnFloatingText(knotX, groundY - 66, '+' + delta + '%', assignedTeam === 'red' ? th.leftLight : th.rightLight);
+        triggerCharacterBubble((assignedTeam === 'red' ? 'red_' : 'blue_') + '0');
 
         if (assignedTeam === 'red') {
           redEffort = Math.min(1, redEffort + 0.45);
@@ -941,9 +992,13 @@
         var sel = document.getElementById('giftSelect');
         var valInput = document.getElementById('giftValueInput');
         if (!sel) return;
-        var current = selectedKey || sel.value || 'Gül';
-        sel.innerHTML = '';
         var keys = Object.keys(GIFT_TABLE);
+        if (!keys.length) {
+          GIFT_TABLE['Gül'] = 3;
+          keys = ['Gül'];
+        }
+        var current = (selectedKey && GIFT_TABLE.hasOwnProperty(selectedKey)) ? selectedKey : (GIFT_TABLE.hasOwnProperty(sel.value) ? sel.value : keys[0]);
+        sel.innerHTML = '';
         for (var i = 0; i < keys.length; i++) {
           var k = keys[i];
           var opt = document.createElement('option');
@@ -983,6 +1038,24 @@
             saveSettings();
             if (statusBadge) statusBadge.textContent = gKey + ' çekiş gücü %' + GIFT_TABLE[gKey] + ' yapıldı';
           }
+        };
+      }
+
+      var deleteGiftBtn = document.getElementById('deleteGiftBtn');
+      if (deleteGiftBtn) {
+        deleteGiftBtn.onclick = function () {
+          var sel = document.getElementById('giftSelect');
+          if (!sel || !sel.value) return;
+          var gKey = sel.value;
+          if (Object.keys(GIFT_TABLE).length <= 1) {
+            if (statusBadge) statusBadge.textContent = 'En az 1 hediye kalmalı';
+            return;
+          }
+          delete GIFT_TABLE[gKey];
+          renderGiftDropdown();
+          saveSettings();
+          if (statusBadge) statusBadge.textContent = gKey + ' silindi';
+          pushEventLog('Hediye silindi: ' + gKey);
         };
       }
 
@@ -1030,23 +1103,26 @@
         }
 
         bumpStreak(activeTeam);
+        var gStreak = bumpGifterStreak(key);
         var baseGiftPower = resolveGiftPullPower(giftName, payload.pullPower || payload.power);
         var rawPull = baseGiftPower * count * giftMultiplier;
-        var pullAmount = computePullMultiplier(activeTeam, rawPull);
+        var pullAmount = computePullMultiplier(activeTeam, rawPull, gStreak.bonusMult);
         var earnedPoints = pullAmount;
 
         p.points = Number((p.points + earnedPoints).toFixed(1));
-        recordMomentum(activeTeam, pullAmount);
         screenShake = Math.max(screenShake, Math.min(20, 5 + pullAmount * 0.16));
         playGiftSound(activeTeam === 'red', pullAmount);
-        pushFeedItem(name + ' (' + giftName + ') +' + pullAmount + '%', activeTeam);
-        pushEventLog(name + ' [' + giftName + ' x' + count + '] → %' + pullAmount);
+        var streakTag = gStreak.count >= 2 ? ' [x' + gStreak.count + ' Seri]' : '';
+        pushFeedItem(name + ' (' + giftName + ')' + streakTag + ' +' + pullAmount + '%', activeTeam);
+        pushEventLog(name + ' [' + giftName + ' x' + count + ']' + streakTag + ' → %' + pullAmount);
 
         var playableHalfWidth = Math.max(55, width * 0.24);
         var knotX = width * 0.5 + (ropePos / 100) * playableHalfWidth;
         var groundY = Math.min(height * 0.54, height - 185);
         var pCount = pullAmount >= 35 ? 32 : 20;
         spawnBurst(knotX, groundY - 42, activeTeam === 'red' ? th.leftPrimary : th.rightPrimary, pCount, false);
+        spawnFloatingText(knotX, groundY - 72, '+' + pullAmount + '%', '#fde047');
+        triggerCharacterBubble((activeTeam === 'red' ? 'red_' : 'blue_') + '0', 'Daha güçlü çekin!');
 
         if (activeTeam === 'red') {
           redEffort = Math.min(1, redEffort + Math.min(1, 0.45 + pullAmount / 60));
@@ -1069,7 +1145,7 @@
         if (statusBadge) {
           statusBadge.textContent =
             (activeTeam === 'red' ? th.leftName : th.rightName) +
-            ': ' + p.nickname + ' (' + giftName + ' x' + count + ') → %' + pullAmount + ' çekti';
+            ': ' + p.nickname + ' (' + giftName + ' x' + count + ')' + streakTag + ' → %' + pullAmount + ' çekti';
         }
         checkRoundEnd();
       }
@@ -1081,14 +1157,14 @@
         if (typeof window.io === 'function') {
           socket = window.io();
           socket.on('connect', function () {
-            if (statusBadge && !roundLocked) statusBadge.textContent = 'Sunucuya bağlı (v15)';
+            if (statusBadge && !roundLocked) statusBadge.textContent = 'Sunucuya bağlı (v16)';
           });
           socket.on('disconnect', function () {
             if (statusBadge) statusBadge.textContent = '⚠️ Bağlantı koptu, deneniyor...';
             pushEventLog('Socket bağlantısı koptu.');
           });
           socket.on('status', function (st) {
-            if (statusBadge) statusBadge.textContent = st.message || 'Aktif (v15)';
+            if (statusBadge) statusBadge.textContent = st.message || 'Aktif (v16)';
             var uInput = document.getElementById('usernameInput');
             if (uInput && st.username && !uInput.value) uInput.value = st.username;
           });
@@ -1181,6 +1257,7 @@
       var resetDefaultsBtn = document.getElementById('resetDefaultsBtn');
       if (resetDefaultsBtn) {
         resetDefaultsBtn.onclick = function () {
+          GIFT_TABLE = {};
           var dKeys = Object.keys(DEFAULT_GIFTS);
           for (var i = 0; i < dKeys.length; i++) {
             GIFT_TABLE[dKeys[i]] = DEFAULT_GIFTS[dKeys[i]];
@@ -1438,7 +1515,7 @@
         var th = getTheme();
         var hipX = opts.hipX, groundY = opts.groundY, ropeY = opts.ropeY;
         var side = opts.side, effort = opts.effort, timeSec = opts.timeSec;
-        var isLeader = opts.isLeader, nameTag = opts.nameTag;
+        var isLeader = opts.isLeader, nameTag = opts.nameTag, bubbleText = opts.bubbleText;
         var yOffset = opts.yOffset || 0, tagLift = opts.tagLift || 0;
 
         var pullSign = side === 'red' ? -1 : 1;
@@ -1496,6 +1573,21 @@
         var textW = ctx.measureText(shortName).width;
         ctx.fillStyle = 'rgba(2, 6, 23, 0.85)'; drawBox(hipX - textW / 2 - 4, labelY - 12, textW + 8, 14, 4); ctx.fill();
         ctx.fillStyle = '#f8fafc'; ctx.fillText(shortName, hipX, labelY);
+
+        if (bubbleText) {
+          var bY = labelY - 17;
+          ctx.font = '800 9.5px system-ui, sans-serif';
+          var bW = ctx.measureText(bubbleText).width;
+          var clampedX = Math.max(bW * 0.5 + 8, Math.min(width - bW * 0.5 - 8, hipX));
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = primaryColor;
+          ctx.lineWidth = 1.5;
+          drawBox(clampedX - bW / 2 - 5, bY - 13, bW + 10, 15, 6);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(bubbleText, clampedX, bY - 1);
+        }
         ctx.restore();
       }
 
@@ -1519,6 +1611,14 @@
           if (!roundLocked && now >= roundEndAt) {
             finishRound(null);
             now = Date.now();
+          }
+
+          // Periyodik rastgele karakter konuşma balonları
+          if (!roundLocked && now >= nextBubbleAt) {
+            nextBubbleAt = now + 2400 + Math.random() * 1400;
+            var pickSide = Math.random() < 0.5 ? 'red' : 'blue';
+            var pickIdx = Math.floor(Math.random() * MAX_VISIBLE_PER_TEAM);
+            triggerCharacterBubble(pickSide + '_' + pickIdx);
           }
 
           if (!roundLocked && !midEventTriggered && remainingSec > 0 && remainingSec <= roundDurationSec * 0.5) {
@@ -1592,18 +1692,18 @@
           var blueCount = getTeamCount('blue');
           var topRed = getTopPlayer('red');
           var topBlue = getTopPlayer('blue');
-          var mom = getMomentumSummary();
+          var isFinal10 = !roundLocked && remainingSec > 0 && remainingSec <= 10;
 
-          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 1.5;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; ctx.strokeStyle = isFinal10 ? '#ef4444' : 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = isFinal10 ? 2 : 1.5;
           drawBox(panelX, panelY, panelW, panelH, 14); ctx.fill(); ctx.stroke();
 
           ctx.textAlign = 'center'; ctx.font = '900 17px system-ui, sans-serif';
-          ctx.fillStyle = (!roundLocked && remainingSec <= 30) ? '#fbbf24' : '#f8fafc';
-          ctx.fillText('⏱ ' + formatClock(remainingSec), width * 0.5, panelY + 22);
+          ctx.fillStyle = isFinal10 ? '#f87171' : ((!roundLocked && remainingSec <= 30) ? '#fbbf24' : '#f8fafc');
+          ctx.fillText((isFinal10 ? '🚨 ' : '⏱ ') + formatClock(remainingSec), width * 0.5, panelY + 22);
 
-          var modeTag = isGoldenMinute()
-            ? '🔥 ALTIN DAKİKA (2x)!'
-            : ('İvme 6s: ' + mom.red + ' vs ' + mom.blue + ' | ' + giftMultiplier + 'x');
+          var modeTag = isFinal10
+            ? '⚡ SON 10 SANİYE BASKISI!'
+            : (isGoldenMinute() ? '🔥 ALTIN DAKİKA (2x)!' : ('Yazı: +%1 | Hediye: Özel % (' + giftMultiplier + 'x)'));
           ctx.font = '700 10.5px system-ui, sans-serif'; ctx.fillStyle = '#fbbf24';
           ctx.fillText(modeTag, width * 0.5, panelY + 38);
 
@@ -1675,6 +1775,8 @@
             var pR = redRoster[i];
             var rX = Math.max(24, knotX - (22 + i * 26));
             var rTag = pR.points > 0 ? ((i === 0 ? '⚡ ' : '') + pR.nickname + ' (' + pR.points + ')') : pR.nickname;
+            var bR = characterBubbles['red_' + i];
+            var activeBubbleR = (bR && now < bR.until) ? bR.text : null;
             drawPullerCharacter({
               hipX: rX,
               groundY: groundY,
@@ -1684,6 +1786,7 @@
               timeSec: timeSec + i * 0.25,
               isLeader: i === 0 && pR.points > 0,
               nameTag: rTag,
+              bubbleText: activeBubbleR,
               yOffset: i % 2 === 1 ? 10 : 0,
               tagLift: (i % 2) * 14
             });
@@ -1693,6 +1796,8 @@
             var pB = blueRoster[j];
             var bX = Math.min(width - 24, knotX + (22 + j * 26));
             var bTag = pB.points > 0 ? ((j === 0 ? '⚡ ' : '') + pB.nickname + ' (' + pB.points + ')') : pB.nickname;
+            var bB = characterBubbles['blue_' + j];
+            var activeBubbleB = (bB && now < bB.until) ? bB.text : null;
             drawPullerCharacter({
               hipX: bX,
               groundY: groundY,
@@ -1702,12 +1807,14 @@
               timeSec: timeSec + j * 0.25,
               isLeader: j === 0 && pB.points > 0,
               nameTag: bTag,
+              bubbleText: activeBubbleB,
               yOffset: j % 2 === 1 ? 10 : 0,
               tagLift: (j % 2) * 14
             });
           }
 
           updateAndDrawParticles();
+          updateAndDrawFloatingTexts();
 
           var ctaY = groundY + 28;
           ctx.textAlign = 'center'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#f8fafc';
@@ -1768,9 +1875,12 @@
               ctx.fillText(rowText, width * 0.5, cardY + 104 + t * 17);
             }
 
+            var prepText = countdownLeft <= 3
+              ? '⚡ HAZIRLANIN! Yeni raund ' + countdownLeft + ' sn...'
+              : '⏳ Yeni raund ' + countdownLeft + ' sn içinde başlıyor...';
             ctx.font = '800 12.5px system-ui, sans-serif';
             ctx.fillStyle = '#fbbf24';
-            ctx.fillText('⏳ Yeni raund ' + countdownLeft + ' sn içinde başlıyor...', width * 0.5, cardY + 184);
+            ctx.fillText(prepText, width * 0.5, cardY + 184);
           }
 
           ctx.restore();
