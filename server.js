@@ -1,23 +1,33 @@
 const express = require('express');
 const http = require('http');
-const { Server } = require('socket.io');
 const path = require('path');
 const fs = require('fs');
-const TikTokConnector = require('tiktok-live-connector');
-
-const TikTokClient =
-  TikTokConnector.WebcastPushConnection ||
-  TikTokConnector.TikTokLiveConnection ||
-  TikTokConnector;
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
+
+let io = null;
+try {
+  const { Server } = require('socket.io');
+  io = new Server(server);
+} catch (err) {
+  console.error('socket.io yüklenemedi:', err.message);
+}
+
+let TikTokClient = null;
+try {
+  const TikTokConnector = require('tiktok-live-connector');
+  TikTokClient =
+    TikTokConnector.WebcastPushConnection ||
+    TikTokConnector.TikTokLiveConnection ||
+    TikTokConnector;
+} catch (err) {
+  console.error('tiktok-live-connector yüklenemedi:', err.message);
+}
 
 const PORT = process.env.PORT || 3000;
 const TIKTOK_USERNAME = process.env.TIKTOK_USERNAME || '';
 
-// Hediye eşleştirme tablosu (küçük harfle eşleştirilir)
 const GIFT_TABLE = {
   'gül': 1,
   'gul': 1,
@@ -49,26 +59,24 @@ const publicDir = fs.existsSync(path.join(__dirname, 'Public'))
 app.use(express.static(publicDir));
 
 app.get('*', (req, res) => {
-  const indexCandidates = [
+  const candidates = [
     path.join(publicDir, 'index.html'),
     path.join(__dirname, 'Public', 'index.html'),
     path.join(__dirname, 'public', 'index.html'),
     path.join(__dirname, 'index.html')
   ];
-  const found = indexCandidates.find((p) => fs.existsSync(p));
+  const found = candidates.find((p) => fs.existsSync(p));
   if (found) {
     return res.sendFile(found);
   }
-  res.status(404).send(`index.html bulunamadi. Kontrol edilen klasor: ${publicDir}`);
+  res.status(404).send('index.html bulunamadi');
 });
 
 const userTeamMap = new Map();
 let nextAutoTeam = 'red';
 
 function resolveTeamForUser(userId) {
-  if (userTeamMap.has(userId)) {
-    return userTeamMap.get(userId);
-  }
+  if (userTeamMap.has(userId)) return userTeamMap.get(userId);
   const assigned = nextAutoTeam;
   nextAutoTeam = nextAutoTeam === 'red' ? 'blue' : 'red';
   userTeamMap.set(userId, assigned);
@@ -81,11 +89,23 @@ let currentStatus = {
   username: TIKTOK_USERNAME,
   message: TIKTOK_USERNAME
     ? 'TikTok bağlantısı bekleniyor...'
-    : 'Kullanıcı adı ayarlanmadı (Test modu aktif)'
+    : 'Test modu aktif'
 };
 
+function emitAll(eventName, data) {
+  if (io) io.emit(eventName, data);
+}
+
 function startTikTokListener(username) {
-  if (!username) return;
+  if (!username || !TikTokClient) {
+    currentStatus = {
+      connected: false,
+      username,
+      message: TikTokClient ? 'Kullanıcı adı yok' : 'TikTok modülü bulunamadı (Test modu)'
+    };
+    emitAll('status', currentStatus);
+    return;
+  }
 
   if (tiktokConnection) {
     try {
@@ -101,9 +121,9 @@ function startTikTokListener(username) {
     currentStatus = {
       connected: false,
       username,
-      message: `İstemci başlatılamadı: ${err.message}`
+      message: `İstemci hatası: ${err.message}`
     };
-    io.emit('status', currentStatus);
+    emitAll('status', currentStatus);
     return;
   }
 
@@ -115,15 +135,15 @@ function startTikTokListener(username) {
         username,
         message: `Bağlandı: @${username} (Oda: ${state?.roomId || 'Aktif'})`
       };
-      io.emit('status', currentStatus);
+      emitAll('status', currentStatus);
     })
     .catch((err) => {
       currentStatus = {
         connected: false,
         username,
-        message: `Bağlantı kurulamadı: ${err?.message || err}`
+        message: `Bağlantı hatası: ${err?.message || err}`
       };
-      io.emit('status', currentStatus);
+      emitAll('status', currentStatus);
     });
 
   tiktokConnection.on('chat', (data) => {
@@ -134,17 +154,15 @@ function startTikTokListener(username) {
 
     if (comment.includes('kırmızı') || comment.includes('kirmizi') || comment === 'red') {
       userTeamMap.set(userId, 'red');
-      io.emit('team_join', { userId, nickname, team: 'red' });
+      emitAll('team_join', { userId, nickname, team: 'red' });
     } else if (comment.includes('mavi') || comment === 'blue') {
       userTeamMap.set(userId, 'blue');
-      io.emit('team_join', { userId, nickname, team: 'blue' });
+      emitAll('team_join', { userId, nickname, team: 'blue' });
     }
   });
 
   tiktokConnection.on('gift', (data) => {
-    if (data?.giftType === 1 && !data?.repeatEnd) {
-      return;
-    }
+    if (data?.giftType === 1 && !data?.repeatEnd) return;
     const userId = String(data?.userId || data?.uniqueId || Date.now());
     const nickname = data?.nickname || data?.uniqueId || 'İzleyici';
     const giftName = data?.giftName || 'Gül';
@@ -153,7 +171,7 @@ function startTikTokListener(username) {
     const diamondCount = unitDiamonds * count;
     const team = resolveTeamForUser(userId);
 
-    io.emit('tug_gift', {
+    emitAll('tug_gift', {
       userId,
       nickname,
       team,
@@ -167,57 +185,59 @@ function startTikTokListener(username) {
     currentStatus = {
       connected: false,
       username,
-      message: 'TikTok bağlantısı koptu, yeniden deneniyor...'
+      message: 'Bağlantı koptu, yeniden deneniyor...'
     };
-    io.emit('status', currentStatus);
+    emitAll('status', currentStatus);
     setTimeout(() => startTikTokListener(username), 5000);
   });
 }
 
-io.on('connection', (socket) => {
-  socket.emit('status', currentStatus);
+if (io) {
+  io.on('connection', (socket) => {
+    socket.emit('status', currentStatus);
 
-  socket.on('set_username', (rawUsername) => {
-    const clean = String(rawUsername || '').replace(/^@/, '').trim();
-    currentStatus.username = clean;
-    if (!clean) {
-      currentStatus.connected = false;
-      currentStatus.message = 'Kullanıcı adı temizlendi (Test modu aktif)';
-      io.emit('status', currentStatus);
-      return;
-    }
-    currentStatus.message = `@${clean} aranıyor...`;
-    io.emit('status', currentStatus);
-    startTikTokListener(clean);
-  });
+    socket.on('set_username', (rawUsername) => {
+      const clean = String(rawUsername || '').replace(/^@/, '').trim();
+      currentStatus.username = clean;
+      if (!clean) {
+        currentStatus.connected = false;
+        currentStatus.message = 'Test modu aktif';
+        emitAll('status', currentStatus);
+        return;
+      }
+      currentStatus.message = `@${clean} aranıyor...`;
+      emitAll('status', currentStatus);
+      startTikTokListener(clean);
+    });
 
-  socket.on('sim_team', ({ nickname, team }) => {
-    const cleanTeam = team === 'blue' ? 'blue' : 'red';
-    const name = (nickname || '').trim() || `Oyuncu_${Math.floor(Math.random() * 900 + 100)}`;
-    const userId = `sim_${name.toLowerCase()}`;
-    userTeamMap.set(userId, cleanTeam);
-    io.emit('team_join', { userId, nickname: name, team: cleanTeam });
-  });
+    socket.on('sim_team', ({ nickname, team }) => {
+      const cleanTeam = team === 'blue' ? 'blue' : 'red';
+      const name = (nickname || '').trim() || `Oyuncu_${Math.floor(Math.random() * 900 + 100)}`;
+      const userId = `sim_${name.toLowerCase()}`;
+      userTeamMap.set(userId, cleanTeam);
+      emitAll('team_join', { userId, nickname: name, team: cleanTeam });
+    });
 
-  socket.on('sim_pull', ({ nickname, team, power, giftName }) => {
-    const cleanTeam = team === 'blue' ? 'blue' : 'red';
-    const name = (nickname || '').trim() || (cleanTeam === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
-    const userId = `sim_${name.toLowerCase()}`;
-    const resolvedTeam = userTeamMap.get(userId) || cleanTeam;
-    userTeamMap.set(userId, resolvedTeam);
-    const chosenGift = giftName || 'Gül';
-    const diamonds = getGiftDiamonds(chosenGift, power || 10);
+    socket.on('sim_pull', ({ nickname, team, power, giftName }) => {
+      const cleanTeam = team === 'blue' ? 'blue' : 'red';
+      const name = (nickname || '').trim() || (cleanTeam === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
+      const userId = `sim_${name.toLowerCase()}`;
+      const resolvedTeam = userTeamMap.get(userId) || cleanTeam;
+      userTeamMap.set(userId, resolvedTeam);
+      const chosenGift = giftName || 'Gül';
+      const diamonds = getGiftDiamonds(chosenGift, power || 10);
 
-    io.emit('tug_gift', {
-      userId,
-      nickname: name,
-      team: resolvedTeam,
-      giftName: chosenGift,
-      count: 1,
-      diamondCount: diamonds
+      emitAll('tug_gift', {
+        userId,
+        nickname: name,
+        team: resolvedTeam,
+        giftName: chosenGift,
+        count: 1,
+        diamondCount: diamonds
+      });
     });
   });
-});
+}
 
 server.listen(PORT, () => {
   console.log(`Sunucu ${PORT} portunda çalışıyor | Klasör: ${publicDir}`);
@@ -225,3 +245,4 @@ server.listen(PORT, () => {
     startTikTokListener(TIKTOK_USERNAME);
   }
 });
+                      
