@@ -4,11 +4,12 @@
 
   var statusBadge = document.getElementById('statusBadge');
   var eventLogBox = document.getElementById('eventLogBox');
+  var liveEventsList = document.getElementById('liveEventsList');
   var canvas = document.getElementById('game');
   var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
   if (statusBadge) {
-    statusBadge.textContent = ctx ? 'Aktif (v20)' : 'Canvas Yok';
+    statusBadge.textContent = ctx ? 'Aktif (v21)' : 'Canvas Yok';
   }
 
   var SPEECH_LINES = [
@@ -127,6 +128,7 @@
   var volumeScale = 1;
   var cleanMode = false;
   var eventLogs = [];
+  var liveFeedItems = [];
   var gifterStreaks = {};
   var likeCounters = { red: 0, blue: 0 };
   var saviors = {};
@@ -145,6 +147,27 @@
   var blueWins = 0;
   var redStreakWins = 0;
   var blueStreakWins = 0;
+
+  function renderLiveEventsBox() {
+    if (!liveEventsList) return;
+    if (!liveFeedItems.length) {
+      liveEventsList.innerHTML = '<div class="live-event-item">Olay bekleniyor...</div>';
+      return;
+    }
+    liveEventsList.innerHTML = liveFeedItems.slice(0, 4).map(function (entry) {
+      var cls = entry.team === 'red' ? 'is-red' : (entry.team === 'blue' ? 'is-blue' : '');
+      return '<div class="live-event-item ' + cls + '">' + entry.text.replace(/</g, '&lt;') + '</div>';
+    }).join('');
+  }
+
+  function pushLiveEvent(text, team) {
+    liveFeedItems.unshift({
+      text: String(text || ''),
+      team: team || ''
+    });
+    if (liveFeedItems.length > 6) liveFeedItems.length = 6;
+    renderLiveEventsBox();
+  }
 
   function pushEventLog(msg) {
     var now = new Date();
@@ -274,12 +297,9 @@
 
     playGoldenAlertSound();
     spawnBurst(knotX, groundY - 52, isPositive ? '#34d399' : '#f87171', 20, true);
-    spawnFloatingText(
-      knotX,
-      groundY - 96,
-      '🎁 ŞANS KUTUSU: ' + (isPositive ? '+' : '-') + mag + '% (' + nickname + ')',
-      isPositive ? '#34d399' : '#f87171'
-    );
+    var boxMsg = '🎁 ŞANS KUTUSU: ' + (isPositive ? '+' : '-') + mag + '% (' + nickname + ')';
+    spawnFloatingText(knotX, groundY - 96, boxMsg, isPositive ? '#34d399' : '#f87171');
+    pushLiveEvent(boxMsg, team);
     pushEventLog('🎁 Şans kutusu açıldı (' + nickname + '): ' + (isPositive ? '+' : '-') + mag + '% (' + (team === 'red' ? th.leftName : th.rightName) + ')');
   }
 
@@ -663,6 +683,7 @@
     if (activityFeed.length > 3) {
       activityFeed.length = 3;
     }
+    pushLiveEvent(text, team);
   }
 
   function getRemainingSec() {
@@ -844,6 +865,7 @@
       top3: top3,
       endsAt: postRoundEndsAt
     };
+    pushLiveEvent(roundSummary.title, winnerTeam === 'red' || winnerTeam === 'blue' ? winnerTeam : '');
     pushEventLog('Raund bitti: ' + roundSummary.title);
   }
 
@@ -863,6 +885,8 @@
     lastTickSecond = -1;
     recentEvents = {};
     activityFeed = [];
+    liveFeedItems = [];
+    renderLiveEventsBox();
     gifterStreaks = {};
     likeCounters = { red: 0, blue: 0 };
     saviors = {};
@@ -1099,6 +1123,7 @@
       playGoldenAlertSound();
       spawnBurst(width * 0.5, height * 0.3, '#fbbf24', 26, true);
       spawnFloatingText(width * 0.5, height * 0.25, '🎯 HEDEF TAMAMLANDI!', '#fbbf24');
+      pushLiveEvent('🎯 Hediye hedefi tamamlandı (' + giftGoalTarget + ')!', '');
       pushEventLog('🎯 Hediye hedefi tamamlandı (' + giftGoalTarget + ')!');
     }
 
@@ -1302,6 +1327,8 @@
       blueStreakWins = 0;
       sessionTotals = {};
       eventLogs = [];
+      liveFeedItems = [];
+      renderLiveEventsBox();
       if (eventLogBox) eventLogBox.innerHTML = 'İstatistikler sıfırlandı.';
       saveSettings();
       if (statusBadge) statusBadge.textContent = 'Tüm galibiyet ve yayın istatistikleri sıfırlandı';
@@ -1786,6 +1813,7 @@
           until: now + 14000
         };
         playGoldenAlertSound();
+        pushLiveEvent('🎁 Şans Kutusu belirdi!', '');
         pushEventLog('🎁 Sahne ortasında Şans Kutusu belirdi!');
       } else if (mysteryBox && now >= mysteryBox.until) {
         mysteryBox = null;
@@ -1816,6 +1844,7 @@
           until: now + 3200
         };
         playGoldenAlertSound();
+        pushLiveEvent(midEventBanner.text, pushSide);
         pushEventLog(midEventBanner.text);
         checkRoundEnd();
       }
@@ -1882,223 +1911,4 @@
       var topRed = getTopPlayer('red');
       var topBlue = getTopPlayer('blue');
 
-      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)'; ctx.strokeStyle = isFinal10 ? '#ef4444' : 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = isFinal10 ? 2 : 1.5;
-      drawBox(panelX, panelY, panelW, panelH, 14); ctx.fill(); ctx.stroke();
-
-      ctx.textAlign = 'center'; ctx.font = '900 17px system-ui, sans-serif';
-      ctx.fillStyle = isFinal10 ? '#f87171' : ((!roundLocked && remainingSec <= 30) ? '#fbbf24' : '#f8fafc');
-      ctx.fillText((isFinal10 ? '🚨 ' : '⏱ ') + formatClock(remainingSec), width * 0.5, panelY + 22);
-
-      var modeTag = isFinal10
-        ? '⚡ SON 10 SANİYE BASKISI!'
-        : (isGoldenMinute() ? '🔥 ALTIN DAKİKA (2x)!' : ('Yazı: +%1 | Hediye: Özel % (' + giftMultiplier + 'x)'));
-      ctx.font = '700 10.5px system-ui, sans-serif'; ctx.fillStyle = '#fbbf24';
-      ctx.fillText(modeTag, width * 0.5, panelY + 38);
-
-      ctx.textAlign = 'left'; ctx.font = '800 12px system-ui, sans-serif'; ctx.fillStyle = th.leftLight;
-      var redStreakTag = redStreakWins >= 2 ? ' ⚡' + redStreakWins + 'S' : '';
-      var redComboStr = redStreak.count >= 4 ? ' 🔥x' + redStreak.count : '';
-      ctx.fillText(th.leftName + ': ' + redCount + ' (' + redWins + 'T' + redStreakTag + ')' + redComboStr, panelX + 12, panelY + 60);
-
-      ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = th.leftLight;
-      var redSavTag = topRed && saviors[topRed.userId] ? '🛡️ ' : '⚡ ';
-      ctx.fillText(topRed ? redSavTag + topRed.nickname + ' (' + topRed.points + ')' : th.leftName + ' bekliyor', panelX + 12, panelY + 76);
-
-      ctx.textAlign = 'right'; ctx.font = '800 12px system-ui, sans-serif'; ctx.fillStyle = th.rightLight;
-      var blueStreakTag = blueStreakWins >= 2 ? 'S' + blueStreakWins + '⚡ ' : '';
-      var blueComboStr = blueStreak.count >= 4 ? 'x' + blueStreak.count + '🔥 ' : '';
-      ctx.fillText(blueComboStr + '(' + blueStreakTag + blueWins + 'T) ' + blueCount + ' :' + th.rightName, panelX + panelW - 12, panelY + 60);
-
-      ctx.font = '600 10px system-ui, sans-serif'; ctx.fillStyle = th.rightLight;
-      var blueSavTag = topBlue && saviors[topBlue.userId] ? ' 🛡️' : ' ⚡';
-      ctx.fillText(topBlue ? '(' + topBlue.points + ') ' + topBlue.nickname + blueSavTag : th.rightName + ' bekliyor', panelX + panelW - 12, panelY + 76);
-
-      var nextAlertY = panelY + panelH + 16;
-      drawDangerBorders(visualPos, timeSec, nextAlertY);
-      if (Math.abs(visualPos) >= 70) nextAlertY += 16;
-
-      if (midEventBanner && now < midEventBanner.until) {
-        ctx.textAlign = 'center';
-        ctx.font = '800 11px system-ui, sans-serif';
-        ctx.fillStyle = '#fde047';
-        ctx.fillText(midEventBanner.text, width * 0.5, nextAlertY + 2);
-      } else if (lastGiftAlert && now < lastGiftAlert.until) {
-        var isRed = lastGiftAlert.team === 'red';
-        var boxW = Math.min(width - 36, 320);
-        var boxH = 32;
-        var boxX = (width - boxW) * 0.5;
-        var boxY = nextAlertY - 12;
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-        ctx.strokeStyle = isRed ? th.leftPrimary : th.rightPrimary; ctx.lineWidth = 1.6;
-        drawBox(boxX, boxY, boxW, boxH, 10); ctx.fill(); ctx.stroke();
-
-        ctx.textAlign = 'center'; ctx.font = '700 11px system-ui, sans-serif'; ctx.fillStyle = '#ffffff';
-        ctx.fillText((isRed ? th.leftName : th.rightName) + ' • ' + lastGiftAlert.nickname + ' (' + lastGiftAlert.giftName + ' x' + lastGiftAlert.count + ') → %' + lastGiftAlert.pullAmount + ' çekti', width * 0.5, boxY + 20);
-      } else if (activityFeed.length > 0 && !roundLocked) {
-        var feedItems = [];
-        for (var f = 0; f < activityFeed.length; f++) {
-          if (now - activityFeed[f].at < 4500) feedItems.push(activityFeed[f].text);
-        }
-        if (feedItems.length > 0) {
-          ctx.textAlign = 'center';
-          ctx.font = '600 10px system-ui, sans-serif';
-          ctx.fillStyle = 'rgba(226, 232, 240, 0.78)';
-          ctx.fillText(feedItems.join(' • '), width * 0.5, nextAlertY + 2);
-        }
-      }
-
-      var playableHalfWidth = Math.max(55, width * 0.24);
-      var centerX = width * 0.5;
-      var knotX = centerX + (visualPos / 100) * playableHalfWidth;
-      var ropeY = groundY - 42;
-
-      var redRoster = getTeamRoster('red');
-      var blueRoster = getTeamRoster('blue');
-      var redStartX = Math.max(20, knotX - 22 - (Math.max(1, redRoster.length) - 1) * 28);
-      var blueEndX = Math.min(width - 20, knotX + 22 + (Math.max(1, blueRoster.length) - 1) * 28);
-      var tension = Math.min(1, Math.abs(visualPos) / 100 + Math.max(redEffort, blueEffort) * 0.5);
-
-      drawBraidedRope(redStartX - 20, blueEndX + 20, ropeY, knotX, tension, timeSec);
-
-      for (var i = 0; i < redRoster.length; i++) {
-        var pR = redRoster[i];
-        var rX = Math.max(24, knotX - (22 + i * 26));
-        var rLast = !!(lastMover && now < lastMover.until && lastMover.userId === pR.userId);
-        var rSav = saviors[pR.userId] ? '🛡️ ' : '';
-        var rTag = pR.points > 0 ? (rSav + (i === 0 ? '⚡ ' : '') + pR.nickname + ' (' + pR.points + ')') : (rSav + pR.nickname);
-        var bR = characterBubbles['red_' + i];
-        var activeBubbleR = (bR && now < bR.until) ? bR.text : null;
-        drawPullerCharacter({
-          hipX: rX,
-          groundY: groundY,
-          ropeY: ropeY,
-          side: 'red',
-          effort: redEffort,
-          timeSec: timeSec + i * 0.25,
-          isLeader: i === 0 && pR.points > 0,
-          isLastMover: rLast,
-          nameTag: rTag,
-          bubbleText: activeBubbleR,
-          yOffset: i % 2 === 1 ? 10 : 0,
-          tagLift: (i % 2) * 14
-        });
-      }
-
-      for (var j = 0; j < blueRoster.length; j++) {
-        var pB = blueRoster[j];
-        var bX = Math.min(width - 24, knotX + (22 + j * 26));
-        var bLast = !!(lastMover && now < lastMover.until && lastMover.userId === pB.userId);
-        var bSav = saviors[pB.userId] ? '🛡️ ' : '';
-        var bTag = pB.points > 0 ? (bSav + (j === 0 ? '⚡ ' : '') + pB.nickname + ' (' + pB.points + ')') : (bSav + pB.nickname);
-        var bB = characterBubbles['blue_' + j];
-        var activeBubbleB = (bB && now < bB.until) ? bB.text : null;
-        drawPullerCharacter({
-          hipX: bX,
-          groundY: groundY,
-          ropeY: ropeY,
-          side: 'blue',
-          effort: blueEffort,
-          timeSec: timeSec + j * 0.25,
-          isLeader: j === 0 && pB.points > 0,
-          isLastMover: bLast,
-          nameTag: bTag,
-          bubbleText: activeBubbleB,
-          yOffset: j % 2 === 1 ? 10 : 0,
-          tagLift: (j % 2) * 14
-        });
-      }
-
-      updateAndDrawParticles();
-      updateAndDrawFloatingTexts();
-
-      var ctaY = groundY + 28;
-      ctx.textAlign = 'center'; ctx.font = '800 12.5px system-ui, sans-serif'; ctx.fillStyle = '#f8fafc';
-      ctx.fillText('Halat çekmek için ' + th.leftName.toLowerCase() + ' ya da ' + th.rightName.toLowerCase() + ' yazın', width * 0.5, ctaY);
-
-      drawCenterProgressBar(ctaY + 8);
-
-      ctx.font = '700 11px system-ui, sans-serif'; ctx.fillStyle = '#cbd5e1';
-      var rnd = Math.round(visualPos);
-      var leftToWin = 100 - Math.abs(rnd);
-      var pctText = rnd === 0
-        ? 'DENGE (0%) • Kazanmaya %100'
-        : rnd < 0
-        ? th.leftName.toUpperCase() + ' ÖNDE (%' + Math.abs(rnd) + ' • %' + leftToWin + ' kaldı)'
-        : th.rightName.toUpperCase() + ' ÖNDE (%' + rnd + ' • %' + leftToWin + ' kaldı)';
-      ctx.fillText(pctText, width * 0.5, ctaY + 33);
-
-      drawGiftLegendBar(ctaY + 41);
-
-      if (roundLocked && roundSummary && countdownLeft > 0) {
-        var cardW = Math.min(width - 28, 340);
-        var cardH = 222;
-        var cardX = (width - cardW) * 0.5;
-        var cardY = (height - cardH) * 0.5;
-
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.96)';
-        ctx.strokeStyle = roundSummary.color;
-        ctx.lineWidth = 2.2;
-        drawBox(cardX, cardY, cardW, cardH, 16);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.font = '900 18px system-ui, sans-serif';
-        ctx.fillStyle = roundSummary.color;
-        ctx.fillText(roundSummary.title, width * 0.5, cardY + 26);
-
-        ctx.font = '700 11.5px system-ui, sans-serif';
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(roundSummary.pointsLine, width * 0.5, cardY + 47);
-
-        ctx.font = '700 11.5px system-ui, sans-serif';
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillText(roundSummary.mvpLine, width * 0.5, cardY + 65);
-
-        ctx.font = '700 11px system-ui, sans-serif';
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillText(roundSummary.champLine, width * 0.5, cardY + 82);
-
-        ctx.font = '700 11px system-ui, sans-serif';
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillText('En Çok Çeken İlk 3', width * 0.5, cardY + 102);
-
-        ctx.font = '600 11px system-ui, sans-serif';
-        ctx.fillStyle = '#e2e8f0';
-        for (var t = 0; t < 3; t++) {
-          var item = roundSummary.top3[t];
-          var teamLabel = item ? (item.team === 'red' ? th.leftName : th.rightName) : '';
-          var rowText = item
-            ? (t + 1) + '. ' + item.nickname + ' (' + teamLabel + ') — ' + (item.points || 0)
-            : (t + 1) + '. —';
-          ctx.fillText(rowText, width * 0.5, cardY + 120 + t * 17);
-        }
-
-        var prepText = countdownLeft <= 3
-          ? '⚡ HAZIRLANIN! Yeni raund ' + countdownLeft + ' sn...'
-          : '⏳ Yeni raund ' + countdownLeft + ' sn içinde başlıyor...';
-        ctx.font = '800 12.5px system-ui, sans-serif';
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillText(prepText, width * 0.5, cardY + 202);
-      }
-
-      ctx.restore();
-    } catch (err) {
-      ctx.restore();
-      if (statusBadge) statusBadge.textContent = 'Çizim Hatası: ' + err.message;
-    }
-
-    requestAnimationFrame(drawScene);
-  }
-
-  window.HalatGame = {
-    handleTeamJoin: handleTeamJoin,
-    handleGiftPull: handleGiftPull,
-    handleLikeSupport: handleLikeSupport,
-    pushEventLog: pushEventLog,
-    isRoundLocked: function () { return roundLocked; }
-  };
-
-  requestAnimationFrame(drawScene);
-})();
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
