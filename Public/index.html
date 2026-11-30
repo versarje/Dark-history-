@@ -13,12 +13,14 @@
       background: #0b1120;
       font-family: system-ui, -apple-system, sans-serif;
       color: #fff;
+      touch-action: manipulation;
     }
     canvas {
       display: block;
       width: 100vw;
       height: 100vh;
-      position: relative;
+      position: fixed;
+      inset: 0;
       z-index: 1;
     }
     .top-bar {
@@ -30,15 +32,15 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      z-index: 999;
+      z-index: 9999;
     }
     .badge {
-      background: rgba(15, 23, 42, 0.92);
+      background: rgba(15, 23, 42, 0.94);
       border: 1px solid rgba(255, 255, 255, 0.25);
       padding: 6px 12px;
       border-radius: 999px;
       font-size: 11px;
-      max-width: 68%;
+      max-width: 66%;
     }
     .btn-panel {
       background: #16a34a;
@@ -59,14 +61,14 @@
       border: 2px solid #38bdf8;
       border-radius: 14px;
       padding: 12px;
-      z-index: 1000;
+      z-index: 10000;
       display: none;
       flex-direction: column;
       gap: 8px;
       font-size: 12px;
     }
     .drawer.open { display: flex; }
-    .drawer input {
+    .drawer input, .drawer select {
       width: 100%;
       padding: 7px 9px;
       border-radius: 8px;
@@ -91,55 +93,89 @@
 <body>
   <div class="top-bar">
     <div class="badge" id="statusBadge">Hazır</div>
-    <button type="button" class="btn-panel" id="toggleDrawer" onclick="window.__togglePanel()">Test / Bağlan</button>
+    <button type="button" class="btn-panel" id="toggleDrawer">Test / Bağlan</button>
   </div>
 
   <div class="drawer" id="drawer">
     <label>TikTok Kullanıcı Adı (@ olmadan):</label>
     <div class="row">
       <input type="text" id="usernameInput" placeholder="ornek_hesap" />
-      <button type="button" onclick="window.__connectTikTok()">Bağla</button>
+      <button type="button" id="connectBtn">Bağla</button>
     </div>
 
-    <label>Hediye Katsayısı (Örn: 1.5, 2, 3):</label>
+    <label>Hediye Katsayısı:</label>
     <div class="row">
       <input type="number" id="multiplierInput" step="0.5" min="0.1" max="20" value="1.5" />
-      <button type="button" onclick="window.__setMult()" style="background:#059669;">Uygula</button>
+      <button type="button" id="applyMultBtn" style="background:#059669;">Uygula</button>
     </div>
+
+    <label>Hediye Seçimi (Test):</label>
+    <select id="giftSelect">
+      <option value="Gül" data-diamonds="1">Gül (1)</option>
+      <option value="Kalp" data-diamonds="5">Kalp (5)</option>
+      <option value="Çay" data-diamonds="10">Çay (10)</option>
+      <option value="Parfüm" data-diamonds="20">Parfüm (20)</option>
+      <option value="Taç" data-diamonds="50">Taç (50)</option>
+      <option value="Aslan" data-diamonds="299">Aslan (299)</option>
+      <option value="Galaksi" data-diamonds="1000">Galaksi (1000)</option>
+    </select>
 
     <label>İsim (isteğe bağlı):</label>
     <input type="text" id="simNameInput" placeholder="Örn: Ahmet" />
 
     <div class="row">
-      <button type="button" onclick="window.__addTeam('red')" style="background:#991b1b;">+ Kırmızı Yazdı</button>
-      <button type="button" onclick="window.__addTeam('blue')" style="background:#1e3a8a;">+ Mavi Yazdı</button>
+      <button type="button" id="joinRedBtn" style="background:#991b1b;">+ Kırmızı Yazdı</button>
+      <button type="button" id="joinBlueBtn" style="background:#1e3a8a;">+ Mavi Yazdı</button>
     </div>
 
     <div class="row">
-      <button type="button" onclick="window.__pull('red')" style="background:#dc2626;">🔴 Kırmızı Çek</button>
-      <button type="button" onclick="window.__pull('blue')" style="background:#2563eb;">🔵 Mavi Çek</button>
+      <button type="button" id="pullRedBtn" style="background:#dc2626;">🔴 Kırmızı Çek</button>
+      <button type="button" id="pullBlueBtn" style="background:#2563eb;">🔵 Mavi Çek</button>
     </div>
   </div>
 
   <canvas id="game"></canvas>
 
-  <script src="/socket.io/socket.io.js" onerror="window.__noSocket=true"></script>
   <script>
     (function () {
       const statusBadge = document.getElementById('statusBadge');
       const drawer = document.getElementById('drawer');
+      const toggleBtn = document.getElementById('toggleDrawer');
       const canvas = document.getElementById('game');
       const ctx = canvas.getContext('2d');
 
-      window.__togglePanel = function () {
-        drawer.classList.toggle('open');
+      // Hediye tablosu (istemci tarafında da senkron)
+      const GIFT_TABLE = {
+        'gül': 1,
+        'gul': 1,
+        'rose': 1,
+        'kalp': 5,
+        'çay': 10,
+        'cay': 10,
+        'parfüm': 20,
+        'parfum': 20,
+        'taç': 50,
+        'tac': 50,
+        'aslan': 299,
+        'galaksi': 1000
       };
+
+      function toggleDrawerMenu(e) {
+        if (e) e.stopPropagation();
+        drawer.classList.toggle('open');
+      }
+
+      toggleBtn.addEventListener('click', toggleDrawerMenu);
+      toggleBtn.addEventListener('touchend', function (e) {
+        e.preventDefault();
+        toggleDrawerMenu(e);
+      }, { passive: false });
 
       const ROUND_DURATION_SEC = 180;
       const MAX_VISIBLE_PER_TEAM = 4;
       const COUNT_WEIGHT = 6;
-      const PULL_PER_POINT = 1.4; // Her 1 puanın halat eksenindeki (-100..+100) çekiş birimi
-      const MAX_SINGLE_PULL = 35; // Tek hediyede maksimum halat kayması
+      const PULL_PER_POINT = 1.4;
+      const MAX_SINGLE_PULL = 35;
       let giftMultiplier = 1.5;
 
       let width = window.innerWidth || 360;
@@ -149,8 +185,8 @@
         width = window.innerWidth || 360;
         height = window.innerHeight || 640;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
       resizeCanvas();
@@ -181,11 +217,25 @@
       let winnerBanner = null;
       let redEffort = 0;
       let blueEffort = 0;
-
-      // Son gelen hediye bilgisi: { nickname, team, giftName, count, points, pullAmount, until }
       let lastGiftAlert = null;
 
+      // Başlangıçta her iki takımda 1 karakter gösterelim ki ekran ilk açılışta boş kalmasın
       const participants = new Map();
+      participants.set('init_red', {
+        userId: 'init_red',
+        nickname: 'Kırmızı_1',
+        team: 'red',
+        points: 0,
+        lastSeen: Date.now()
+      });
+      participants.set('init_blue', {
+        userId: 'init_blue',
+        nickname: 'Mavi_1',
+        team: 'blue',
+        points: 0,
+        lastSeen: Date.now()
+      });
+
       let nextAutoTeam = 'red';
 
       function getTeamCount(team) {
@@ -282,22 +332,30 @@
         statusBadge.textContent = `${name} -> ${team === 'red' ? 'Kırmızı' : 'Mavi'}`;
       }
 
+      function resolveGiftValue(giftName, diamondCount) {
+        const clean = String(giftName || '').toLowerCase().trim();
+        if (clean && Object.prototype.hasOwnProperty.call(GIFT_TABLE, clean)) {
+          return GIFT_TABLE[clean];
+        }
+        const n = Number(diamondCount);
+        return Number.isFinite(n) && n > 0 ? n : 1;
+      }
+
       function handleGiftPull(payload) {
         if (roundLocked) return;
         const {
           userId,
           nickname,
           team: incomingTeam,
-          giftName = 'Hediye',
+          giftName = 'Gül',
           count = 1,
-          diamondCount = 1
+          diamondCount
         } = payload || {};
 
         const name = (nickname || '').trim() || (incomingTeam === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
         const key = String(userId || name.toLowerCase());
         let p = participants.get(key);
 
-        // Hediye atan kişinin takımını belirle
         let activeTeam = incomingTeam === 'red' || incomingTeam === 'blue' ? incomingTeam : null;
         if (!activeTeam) {
           if (p && (p.team === 'red' || p.team === 'blue')) {
@@ -317,8 +375,9 @@
           p.lastSeen = Date.now();
         }
 
-        const baseDiamonds = Math.max(1, Number(diamondCount) || 1);
-        const earnedPoints = Number((baseDiamonds * giftMultiplier).toFixed(1));
+        const unitDiamonds = resolveGiftValue(giftName, diamondCount);
+        const totalDiamonds = unitDiamonds * Math.max(1, Number(count) || 1);
+        const earnedPoints = Number((totalDiamonds * giftMultiplier).toFixed(1));
         const pullAmount = Number(Math.min(MAX_SINGLE_PULL, earnedPoints * PULL_PER_POINT).toFixed(1));
 
         p.points = Number((p.points + earnedPoints).toFixed(1));
@@ -345,50 +404,82 @@
         recalculateRopePos();
       }
 
+      // İsteğe bağlı Socket.IO scriptini dinamik yükle (sayfayı asla kilitlemez)
       let socket = null;
-      if (typeof io !== 'undefined' && !window.__noSocket) {
-        socket = io();
-        socket.on('status', (st) => {
-          statusBadge.textContent = st.message || 'Hazır';
-          const uInput = document.getElementById('usernameInput');
-          if (st.username && !uInput.value) uInput.value = st.username;
-        });
-        socket.on('team_join', (d) => handleTeamJoin(d.userId, d.nickname, d.team));
-        socket.on('tug_gift', (d) => handleGiftPull(d));
-      }
+      const ioScript = document.createElement('script');
+      ioScript.src = '/socket.io/socket.io.js';
+      ioScript.onload = function () {
+        if (typeof window.io === 'function') {
+          socket = window.io();
+          socket.on('status', function (st) {
+            statusBadge.textContent = st.message || 'Hazır';
+            const uInput = document.getElementById('usernameInput');
+            if (st.username && !uInput.value) uInput.value = st.username;
+          });
+          socket.on('team_join', function (d) {
+            handleTeamJoin(d.userId, d.nickname, d.team);
+          });
+          socket.on('tug_gift', function (d) {
+            handleGiftPull(d);
+          });
+        }
+      };
+      document.body.appendChild(ioScript);
 
-      window.__connectTikTok = function () {
+      document.getElementById('connectBtn').addEventListener('click', function () {
         const val = document.getElementById('usernameInput').value.trim();
         if (socket) socket.emit('set_username', val);
         statusBadge.textContent = val ? `@${val} bağlanıyor...` : 'Test modu aktif';
-      };
+      });
 
-      window.__setMult = function () {
+      document.getElementById('applyMultBtn').addEventListener('click', function () {
         const v = parseFloat(document.getElementById('multiplierInput').value);
         if (!isNaN(v) && v > 0) {
           giftMultiplier = Math.min(20, Math.max(0.1, v));
           statusBadge.textContent = `Katsayı ${giftMultiplier}x yapıldı`;
         }
-      };
+      });
 
-      window.__addTeam = function (team) {
-        const raw = document.getElementById('simNameInput').value.trim();
-        const name = raw || `Oyuncu_${participants.size + 1}`;
-        const userId = `sim_${name.toLowerCase()}`;
-        if (socket) socket.emit('sim_team', { nickname: name, team });
-        else handleTeamJoin(userId, name, team);
-      };
+      function getSelectedGiftInfo() {
+        const sel = document.getElementById('giftSelect');
+        const giftName = sel.value || 'Gül';
+        const diamonds = resolveGiftValue(giftName, sel.selectedOptions[0]?.dataset?.diamonds);
+        return { giftName, diamonds };
+      }
 
-      window.__pull = function (team) {
+      document.getElementById('joinRedBtn').addEventListener('click', function () {
         const raw = document.getElementById('simNameInput').value.trim();
-        const name = raw || (team === 'red' ? 'KirmiziCekici' : 'MaviCekici');
+        const name = raw || `Kirmizi_${participants.size + 1}`;
         const userId = `sim_${name.toLowerCase()}`;
-        if (socket) {
-          socket.emit('sim_pull', { nickname: name, team, power: 10, giftName: 'Gül' });
-        } else {
-          handleGiftPull({ userId, nickname: name, team, giftName: 'Gül', count: 1, diamondCount: 10 });
-        }
-      };
+        if (socket) socket.emit('sim_team', { nickname: name, team: 'red' });
+        handleTeamJoin(userId, name, 'red');
+      });
+
+      document.getElementById('joinBlueBtn').addEventListener('click', function () {
+        const raw = document.getElementById('simNameInput').value.trim();
+        const name = raw || `Mavi_${participants.size + 1}`;
+        const userId = `sim_${name.toLowerCase()}`;
+        if (socket) socket.emit('sim_team', { nickname: name, team: 'blue' });
+        handleTeamJoin(userId, name, 'blue');
+      });
+
+      document.getElementById('pullRedBtn').addEventListener('click', function () {
+        const raw = document.getElementById('simNameInput').value.trim();
+        const name = raw || 'KirmiziCekici';
+        const userId = `sim_${name.toLowerCase()}`;
+        const { giftName, diamonds } = getSelectedGiftInfo();
+        if (socket) socket.emit('sim_pull', { nickname: name, team: 'red', power: diamonds, giftName });
+        handleGiftPull({ userId, nickname: name, team: 'red', giftName, count: 1, diamondCount: diamonds });
+      });
+
+      document.getElementById('pullBlueBtn').addEventListener('click', function () {
+        const raw = document.getElementById('simNameInput').value.trim();
+        const name = raw || 'MaviCekici';
+        const userId = `sim_${name.toLowerCase()}`;
+        const { giftName, diamonds } = getSelectedGiftInfo();
+        if (socket) socket.emit('sim_pull', { nickname: name, team: 'blue', power: diamonds, giftName });
+        handleGiftPull({ userId, nickname: name, team: 'blue', giftName, count: 1, diamondCount: diamonds });
+      });
 
       function formatClock(sec) {
         const s = Math.max(0, Math.ceil(sec));
@@ -483,99 +574,4 @@
           ctx.lineTo(0, headY - 10.5);
           ctx.lineTo(3.8, headY - 15);
           ctx.lineTo(6.5, headY - 9);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        ctx.strokeStyle = skinColor;
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.moveTo(dir * 3, -22);
-        ctx.lineTo(dir * 20, ropeY - actualHipY);
-        ctx.stroke();
-        ctx.restore();
-
-        const labelY = actualHipY - 56 - (isLeader ? 7 : 0);
-        ctx.font = '700 10.5px system-ui, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        const shortName = nameTag.length > 13 ? nameTag.slice(0, 12) + '…' : nameTag;
-        const textW = ctx.measureText(shortName).width;
-
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.8)';
-        roundRectPath(hipX - textW / 2 - 5, labelY - 13, textW + 10, 15, 5);
-        ctx.fill();
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.fillText(shortName, hipX, labelY);
-        ctx.restore();
-      }
-
-      function drawScene() {
-        const now = Date.now();
-        const timeSec = now / 1000;
-        const remainingSec = (roundEndAt - now) / 1000;
-        if (!roundLocked && remainingSec <= 0) finishRound(null);
-
-        visualPos += (ropePos - visualPos) * 0.14;
-        redEffort = Math.max(0, redEffort - 0.025);
-        blueEffort = Math.max(0, blueEffort - 0.025);
-
-        ctx.fillStyle = '#1b0f14';
-        ctx.fillRect(0, 0, width * 0.5, height);
-        ctx.fillStyle = '#0d182d';
-        ctx.fillRect(width * 0.5, 0, width * 0.5, height);
-
-        const groundY = height * 0.62;
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(0, groundY, width, height - groundY);
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
-        ctx.setLineDash([6, 6]);
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(width * 0.5, height * 0.26);
-        ctx.lineTo(width * 0.5, groundY + 22);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        // Üst-orta bilgi paneli
-        const panelW = Math.min(width - 28, 330);
-        const panelH = 88;
-        const panelX = (width - panelW) * 0.5;
-        const panelY = Math.max(76, height * 0.15);
-
-        const redCount = getTeamCount('red');
-        const blueCount = getTeamCount('blue');
-        const topRed = getTopPlayer('red');
-        const topBlue = getTopPlayer('blue');
-
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
-        ctx.lineWidth = 1.5;
-        roundRectPath(panelX, panelY, panelW, panelH, 14);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.font = '900 17px system-ui, sans-serif';
-        ctx.fillStyle = remainingSec <= 15 ? '#f87171' : '#f8fafc';
-        ctx.fillText(`⏱ ${formatClock(remainingSec)}`, width * 0.5, panelY + 22);
-
-        ctx.font = '700 11px system-ui, sans-serif';
-        ctx.fillStyle = '#fbbf24';
-        ctx.fillText(`Katsayı: ${giftMultiplier}x`, width * 0.5, panelY + 38);
-
-        ctx.textAlign = 'left';
-        ctx.font = '800 12.5px system-ui, sans-serif';
-        ctx.fillStyle = '#f87171';
-        ctx.fillText(`🔴 Kırmızı: ${redCount} kişi (${redWins}T)`, panelX + 12, panelY + 60);
-
-        ctx.font = '600 10px system-ui, sans-serif';
-        ctx.fillStyle = '#fca5a5';
-        ctx.fillText(topRed ? `En çok: ${topRed.nickname} (${topRed.points})` : 'Kırmızı takım bekliyor', panelX + 12, panelY + 76);
-
-        ctx.textAlign = 'right';
-        ctx.font = '800 12.5px system-ui, sans-serif';
-        ctx.fillStyle = '#60a5fa';
-    
+  
