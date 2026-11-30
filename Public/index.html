@@ -141,357 +141,384 @@
   <canvas id="game"></canvas>
 
   <script>
-    var statusBadge = document.getElementById('statusBadge');
-    if (statusBadge) statusBadge.textContent = 'JS Aktif';
+    (function () {
+      var statusBadge = document.getElementById('statusBadge');
+      var canvas = document.getElementById('game');
+      var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
 
-    var GIFT_TABLE = {
-      'gül': 1, 'gul': 1, 'rose': 1,
-      'kalp': 5,
-      'çay': 10, 'cay': 10,
-      'parfüm': 20, 'parfum': 20,
-      'taç': 50, 'tac': 50,
-      'aslan': 299,
-      'galaksi': 1000
-    };
-
-    var ROUND_DURATION_SEC = 180;
-    var MAX_VISIBLE_PER_TEAM = 4;
-    var COUNT_WEIGHT = 6;
-    var PULL_PER_POINT = 1.4;
-    var MAX_SINGLE_PULL = 35;
-    var giftMultiplier = 1.5;
-
-    var canvas = document.getElementById('game');
-    var ctx = canvas ? canvas.getContext('2d') : null;
-    var width = window.innerWidth || 360;
-    var height = window.innerHeight || 640;
-
-    function resizeCanvas() {
-      if (!canvas || !ctx) return;
-      width = window.innerWidth || 360;
-      height = window.innerHeight || 640;
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.max(1, Math.floor(width * dpr));
-      canvas.height = Math.max(1, Math.floor(height * dpr));
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
-    function roundRectPath(x, y, w, h, r) {
-      var rad = Math.max(0, Math.min(r, w / 2, h / 2));
-      ctx.beginPath();
-      ctx.moveTo(x + rad, y);
-      ctx.lineTo(x + w - rad, y);
-      ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-      ctx.lineTo(x + w, y + h - rad);
-      ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-      ctx.lineTo(x + rad, y + h);
-      ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-      ctx.lineTo(x, y + rad);
-      ctx.quadraticCurveTo(x, y, x + rad, y);
-      ctx.closePath();
-    }
-
-    var giftRopeOffset = 0;
-    var ropePos = 0;
-    var visualPos = 0;
-    var redWins = 0;
-    var blueWins = 0;
-    var roundLocked = false;
-    var roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
-    var winnerBanner = null;
-    var redEffort = 0;
-    var blueEffort = 0;
-    var lastGiftAlert = null;
-
-    var participants = new Map();
-    participants.set('init_red', { userId: 'init_red', nickname: 'Kırmızı_1', team: 'red', points: 0, lastSeen: Date.now() });
-    participants.set('init_blue', { userId: 'init_blue', nickname: 'Mavi_1', team: 'blue', points: 0, lastSeen: Date.now() });
-    var nextAutoTeam = 'red';
-
-    function getTeamCount(team) {
-      var c = 0;
-      participants.forEach(function (p) { if (p.team === team) c++; });
-      return c;
-    }
-
-    function recalculateRopePos() {
-      if (roundLocked) return;
-      var diff = (getTeamCount('blue') - getTeamCount('red')) * COUNT_WEIGHT;
-      ropePos = Math.max(-100, Math.min(100, giftRopeOffset + diff));
-      if (ropePos <= -100) finishRound('red');
-      else if (ropePos >= 100) finishRound('blue');
-    }
-
-    function getTeamRoster(team) {
-      var arr = [];
-      participants.forEach(function (p) { if (p.team === team) arr.push(p); });
-      arr.sort(function (a, b) { return b.points !== a.points ? b.points - a.points : b.lastSeen - a.lastSeen; });
-      return arr.slice(0, MAX_VISIBLE_PER_TEAM);
-    }
-
-    function getTopPlayer(team) {
-      var arr = [];
-      participants.forEach(function (p) { if (p.team === team) arr.push(p); });
-      arr.sort(function (a, b) { return b.points - a.points; });
-      return arr.length && arr[0].points > 0 ? arr[0] : null;
-    }
-
-    function finishRound(forcedWinner) {
-      if (roundLocked) return;
-      roundLocked = true;
-      var winnerTeam = forcedWinner || (ropePos < 0 ? 'red' : ropePos > 0 ? 'blue' : 'draw');
-      if (winnerTeam === 'red') {
-        redWins++;
-        var mvpR = getTopPlayer('red');
-        winnerBanner = { title: '🏆 KIRMIZI TAKIM KAZANDI!', mvpName: mvpR ? 'MVP: ' + mvpR.nickname + ' (' + mvpR.points + ')' : 'Kırmızı Takım', color: '#f87171', until: Date.now() + 4000 };
-      } else if (winnerTeam === 'blue') {
-        blueWins++;
-        var mvpB = getTopPlayer('blue');
-        winnerBanner = { title: '🏆 MAVİ TAKIM KAZANDI!', mvpName: mvpB ? 'MVP: ' + mvpB.nickname + ' (' + mvpB.points + ')' : 'Mavi Takım', color: '#60a5fa', until: Date.now() + 4000 };
-      } else {
-        winnerBanner = { title: '🤝 BERABERE!', mvpName: 'Halat tam ortada kaldı', color: '#fbbf24', until: Date.now() + 4000 };
+      if (statusBadge) {
+        statusBadge.textContent = ctx ? 'Ekran Hazır' : 'Canvas Hatası';
       }
-      setTimeout(resetRound, 4000);
-    }
 
-    function resetRound() {
-      giftRopeOffset = 0; ropePos = 0; visualPos = 0; redEffort = 0; blueEffort = 0;
-      roundLocked = false; winnerBanner = null; lastGiftAlert = null;
-      roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
-      participants.forEach(function (p) { p.points = 0; });
-      recalculateRopePos();
-    }
+      var GIFT_TABLE = {
+        'gül': 1, 'gul': 1, 'rose': 1,
+        'kalp': 5,
+        'çay': 10, 'cay': 10,
+        'parfüm': 20, 'parfum': 20,
+        'taç': 50, 'tac': 50,
+        'aslan': 299,
+        'galaksi': 1000
+      };
 
-    function handleTeamJoin(userId, nickname, team) {
-      if (team !== 'red' && team !== 'blue') return;
-      var name = (nickname || '').trim() || ('Oyuncu_' + (participants.size + 1));
-      var key = String(userId || name.toLowerCase());
-      var p = participants.get(key);
-      if (!p) {
-        p = { userId: key, nickname: name, team: team, points: 0, lastSeen: Date.now() };
-        participants.set(key, p);
-      } else {
-        p.nickname = name; p.team = team; p.lastSeen = Date.now();
+      var ROUND_DURATION_SEC = 180;
+      var MAX_VISIBLE_PER_TEAM = 4;
+      var COUNT_WEIGHT = 6;
+      var PULL_PER_POINT = 1.4;
+      var MAX_SINGLE_PULL = 35;
+      var giftMultiplier = 1.5;
+
+      var width = window.innerWidth || 360;
+      var height = window.innerHeight || 640;
+
+      function resizeCanvas() {
+        if (!canvas || !ctx) return;
+        width = window.innerWidth || 360;
+        height = window.innerHeight || 640;
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(width * dpr));
+        canvas.height = Math.max(1, Math.floor(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
-      recalculateRopePos();
-      if (statusBadge) statusBadge.textContent = name + ' -> ' + (team === 'red' ? 'Kırmızı' : 'Mavi');
-    }
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
 
-    function resolveGiftValue(giftName, diamondCount) {
-      var clean = String(giftName || '').toLowerCase().trim();
-      if (clean && Object.prototype.hasOwnProperty.call(GIFT_TABLE, clean)) return GIFT_TABLE[clean];
-      var n = Number(diamondCount);
-      return isFinite(n) && n > 0 ? n : 1;
-    }
-
-    function handleGiftPull(payload) {
-      if (roundLocked || !payload) return;
-      var name = (payload.nickname || '').trim() || (payload.team === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
-      var key = String(payload.userId || name.toLowerCase());
-      var p = participants.get(key);
-      var activeTeam = (payload.team === 'red' || payload.team === 'blue') ? payload.team : null;
-      if (!activeTeam) {
-        if (p && (p.team === 'red' || p.team === 'blue')) activeTeam = p.team;
-        else { activeTeam = nextAutoTeam; nextAutoTeam = nextAutoTeam === 'red' ? 'blue' : 'red'; }
+      function drawBox(x, y, w, h, r) {
+        var rad = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+        ctx.beginPath();
+        ctx.moveTo(x + rad, y);
+        ctx.lineTo(x + w - rad, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+        ctx.lineTo(x + w, y + h - rad);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+        ctx.lineTo(x + rad, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+        ctx.lineTo(x, y + rad);
+        ctx.quadraticCurveTo(x, y, x + rad, y);
+        ctx.closePath();
       }
-      if (!p) {
-        p = { userId: key, nickname: name, team: activeTeam, points: 0, lastSeen: Date.now() };
-        participants.set(key, p);
-      } else {
-        p.nickname = name; p.team = activeTeam; p.lastSeen = Date.now();
-      }
-      var giftName = payload.giftName || 'Gül';
-      var count = Math.max(1, Number(payload.count) || 1);
-      var unitDiamonds = resolveGiftValue(giftName, payload.diamondCount);
-      var earnedPoints = Number((unitDiamonds * count * giftMultiplier).toFixed(1));
-      var pullAmount = Number(Math.min(MAX_SINGLE_PULL, earnedPoints * PULL_PER_POINT).toFixed(1));
-      p.points = Number((p.points + earnedPoints).toFixed(1));
 
-      if (activeTeam === 'red') {
-        redEffort = Math.min(1, redEffort + 0.9);
-        giftRopeOffset = Math.max(-100, giftRopeOffset - pullAmount);
-      } else {
-        blueEffort = Math.min(1, blueEffort + 0.9);
-        giftRopeOffset = Math.min(100, giftRopeOffset + pullAmount);
-      }
-      lastGiftAlert = { nickname: p.nickname, team: activeTeam, giftName: giftName, count: count, earnedPoints: earnedPoints, pullAmount: pullAmount, until: Date.now() + 3200 };
-      if (statusBadge) statusBadge.textContent = (activeTeam === 'red' ? '🔴 Kırmızı' : '🔵 Mavi') + ': ' + p.nickname + ' (' + giftName + ') -> %' + pullAmount + ' çekti';
-      recalculateRopePos();
-    }
+      var giftRopeOffset = 0;
+      var ropePos = 0;
+      var visualPos = 0;
+      var redWins = 0;
+      var blueWins = 0;
+      var roundLocked = false;
+      var roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
+      var winnerBanner = null;
+      var redEffort = 0;
+      var blueEffort = 0;
+      var lastGiftAlert = null;
 
-    var socket = null;
-    var ioScript = document.createElement('script');
-    ioScript.src = '/socket.io/socket.io.js';
-    ioScript.onload = function () {
-      if (typeof window.io === 'function') {
-        socket = window.io();
-        socket.on('status', function (st) {
-          if (statusBadge) statusBadge.textContent = st.message || 'Hazır';
-          var uInput = document.getElementById('usernameInput');
-          if (uInput && st.username && !uInput.value) uInput.value = st.username;
+      var participants = [
+        { userId: 'init_red', nickname: 'Kırmızı_1', team: 'red', points: 0, lastSeen: Date.now() },
+        { userId: 'init_blue', nickname: 'Mavi_1', team: 'blue', points: 0, lastSeen: Date.now() }
+      ];
+      var nextAutoTeam = 'red';
+
+      function findParticipant(key) {
+        for (var i = 0; i < participants.length; i++) {
+          if (participants[i].userId === key) return participants[i];
+        }
+        return null;
+      }
+
+      function getTeamCount(team) {
+        var c = 0;
+        for (var i = 0; i < participants.length; i++) {
+          if (participants[i].team === team) c++;
+        }
+        return c;
+      }
+
+      function recalculateRopePos() {
+        if (roundLocked) return;
+        var diff = (getTeamCount('blue') - getTeamCount('red')) * COUNT_WEIGHT;
+        ropePos = Math.max(-100, Math.min(100, giftRopeOffset + diff));
+        if (ropePos <= -100) finishRound('red');
+        else if (ropePos >= 100) finishRound('blue');
+      }
+
+      function getTeamRoster(team) {
+        var arr = [];
+        for (var i = 0; i < participants.length; i++) {
+          if (participants[i].team === team) arr.push(participants[i]);
+        }
+        arr.sort(function (a, b) {
+          return b.points !== a.points ? b.points - a.points : b.lastSeen - a.lastSeen;
         });
-        socket.on('team_join', function (d) { handleTeamJoin(d.userId, d.nickname, d.team); });
-        socket.on('tug_gift', function (d) { handleGiftPull(d); });
+        return arr.slice(0, MAX_VISIBLE_PER_TEAM);
       }
-    };
-    document.body.appendChild(ioScript);
 
-    document.getElementById('connectBtn').onclick = function () {
-      var val = document.getElementById('usernameInput').value.trim();
-      if (socket) socket.emit('set_username', val);
-      if (statusBadge) statusBadge.textContent = val ? '@' + val + ' bağlanıyor...' : 'Test modu aktif';
-    };
-
-    document.getElementById('applyMultBtn').onclick = function () {
-      var v = parseFloat(document.getElementById('multiplierInput').value);
-      if (!isNaN(v) && v > 0) {
-        giftMultiplier = Math.min(20, Math.max(0.1, v));
-        if (statusBadge) statusBadge.textContent = 'Katsayı ' + giftMultiplier + 'x yapıldı';
+      function getTopPlayer(team) {
+        var arr = [];
+        for (var i = 0; i < participants.length; i++) {
+          if (participants[i].team === team) arr.push(participants[i]);
+        }
+        arr.sort(function (a, b) { return b.points - a.points; });
+        return arr.length && arr[0].points > 0 ? arr[0] : null;
       }
-    };
 
-    function getSelectedGiftInfo() {
-      var sel = document.getElementById('giftSelect');
-      var giftName = sel.value || 'Gül';
-      var opt = sel.options[sel.selectedIndex];
-      var diamonds = resolveGiftValue(giftName, opt ? opt.getAttribute('data-diamonds') : 1);
-      return { giftName: giftName, diamonds: diamonds };
-    }
-
-    document.getElementById('joinRedBtn').onclick = function () {
-      var raw = document.getElementById('simNameInput').value.trim();
-      var name = raw || ('Kirmizi_' + (participants.size + 1));
-      if (socket) socket.emit('sim_team', { nickname: name, team: 'red' });
-      handleTeamJoin('sim_' + name.toLowerCase(), name, 'red');
-    };
-
-    document.getElementById('joinBlueBtn').onclick = function () {
-      var raw = document.getElementById('simNameInput').value.trim();
-      var name = raw || ('Mavi_' + (participants.size + 1));
-      if (socket) socket.emit('sim_team', { nickname: name, team: 'blue' });
-      handleTeamJoin('sim_' + name.toLowerCase(), name, 'blue');
-    };
-
-    document.getElementById('pullRedBtn').onclick = function () {
-      var raw = document.getElementById('simNameInput').value.trim();
-      var name = raw || 'KirmiziCekici';
-      var info = getSelectedGiftInfo();
-      if (socket) socket.emit('sim_pull', { nickname: name, team: 'red', power: info.diamonds, giftName: info.giftName });
-      handleGiftPull({ userId: 'sim_' + name.toLowerCase(), nickname: name, team: 'red', giftName: info.giftName, count: 1, diamondCount: info.diamonds });
-    };
-
-    document.getElementById('pullBlueBtn').onclick = function () {
-      var raw = document.getElementById('simNameInput').value.trim();
-      var name = raw || 'MaviCekici';
-      var info = getSelectedGiftInfo();
-      if (socket) socket.emit('sim_pull', { nickname: name, team: 'blue', power: info.diamonds, giftName: info.giftName });
-      handleGiftPull({ userId: 'sim_' + name.toLowerCase(), nickname: name, team: 'blue', giftName: info.giftName, count: 1, diamondCount: info.diamonds });
-    };
-
-    function formatClock(sec) {
-      var s = Math.max(0, Math.ceil(sec));
-      var m = Math.floor(s / 60);
-      var r = s % 60;
-      return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
-    }
-
-    function drawBraidedRope(startX, endX, ropeY, knotX, tension) {
-      var sag = Math.max(1.5, 7 - tension * 5.5);
-      var midX = (startX + endX) * 0.5;
-      ctx.save();
-      ctx.strokeStyle = '#d6b27c';
-      ctx.lineWidth = 10;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(startX, ropeY);
-      ctx.quadraticCurveTo(midX, ropeY + sag, endX, ropeY);
-      ctx.stroke();
-
-      var knotY = ropeY + sag * 0.35;
-      ctx.fillStyle = '#dc2626';
-      roundRectPath(knotX - 11, knotY - 9, 22, 18, 4);
-      ctx.fill();
-      ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(knotX - 3, knotY - 9, 6, 18);
-      ctx.restore();
-    }
-
-    function drawPullerCharacter(opts) {
-      var hipX = opts.hipX, groundY = opts.groundY, ropeY = opts.ropeY;
-      var side = opts.side, effort = opts.effort, timeSec = opts.timeSec;
-      var isLeader = opts.isLeader, nameTag = opts.nameTag, yOffset = opts.yOffset || 0;
-      var dir = side === 'red' ? 1 : -1;
-      var lean = dir * (0.26 + effort * 0.14);
-      var bounce = Math.sin(timeSec * (5 + effort * 12)) * (1.2 + effort * 2.2);
-      var legStride = Math.sin(timeSec * (4 + effort * 10)) * (2.5 + effort * 3.5);
-      var primaryColor = side === 'red' ? '#ef4444' : '#3b82f6';
-      var darkColor = side === 'red' ? '#991b1b' : '#1e3a8a';
-      var lightColor = side === 'red' ? '#fca5a5' : '#93c5fd';
-      var skinColor = '#fed7aa';
-      var baseGroundY = groundY + yOffset;
-      var actualHipY = baseGroundY - 22 + bounce;
-
-      ctx.save();
-      ctx.strokeStyle = darkColor; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(hipX, actualHipY); ctx.lineTo(hipX - dir * (11 + legStride), baseGroundY - 7); ctx.lineTo(hipX - dir * (15 + legStride), baseGroundY); ctx.stroke();
-
-      ctx.strokeStyle = primaryColor; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(hipX, actualHipY); ctx.lineTo(hipX - dir * (5 - legStride), baseGroundY - 8); ctx.lineTo(hipX - dir * (2 - legStride), baseGroundY); ctx.stroke();
-
-      ctx.save();
-      ctx.translate(hipX, actualHipY); ctx.rotate(lean);
-      ctx.fillStyle = primaryColor; roundRectPath(-9.5, -26, 19, 26, 6.5); ctx.fill();
-      ctx.fillStyle = lightColor; ctx.fillRect(-7.5, -19, 15, 3.5);
-
-      var headY = -36;
-      ctx.fillStyle = skinColor; ctx.beginPath(); ctx.arc(dir * 2, headY, 9, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(dir * 5.8, headY - 1, 1.7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = darkColor; ctx.beginPath(); ctx.arc(dir * 1.5, headY - 1, 9.2, Math.PI, 0); ctx.fill();
-
-      if (isLeader) {
-        ctx.fillStyle = '#fbbf24'; ctx.beginPath();
-        ctx.moveTo(-6.5, headY - 9); ctx.lineTo(-3.8, headY - 15); ctx.lineTo(0, headY - 10.5); ctx.lineTo(3.8, headY - 15); ctx.lineTo(6.5, headY - 9);
-        ctx.closePath(); ctx.fill();
+      function finishRound(forcedWinner) {
+        if (roundLocked) return;
+        roundLocked = true;
+        var winnerTeam = forcedWinner || (ropePos < 0 ? 'red' : ropePos > 0 ? 'blue' : 'draw');
+        if (winnerTeam === 'red') {
+          redWins++;
+          var mvpR = getTopPlayer('red');
+          winnerBanner = {
+            title: '🏆 KIRMIZI TAKIM KAZANDI!',
+            mvpName: mvpR ? 'MVP: ' + mvpR.nickname + ' (' + mvpR.points + ')' : 'Kırmızı Takım',
+            color: '#f87171',
+            until: Date.now() + 4000
+          };
+        } else if (winnerTeam === 'blue') {
+          blueWins++;
+          var mvpB = getTopPlayer('blue');
+          winnerBanner = {
+            title: '🏆 MAVİ TAKIM KAZANDI!',
+            mvpName: mvpB ? 'MVP: ' + mvpB.nickname + ' (' + mvpB.points + ')' : 'Mavi Takım',
+            color: '#60a5fa',
+            until: Date.now() + 4000
+          };
+        } else {
+          winnerBanner = {
+            title: '🤝 BERABERE!',
+            mvpName: 'Halat tam ortada kaldı',
+            color: '#fbbf24',
+            until: Date.now() + 4000
+          };
+        }
+        setTimeout(resetRound, 4000);
       }
-      ctx.strokeStyle = skinColor; ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.moveTo(dir * 3, -22); ctx.lineTo(dir * 20, ropeY - actualHipY); ctx.stroke();
-      ctx.restore();
 
-      var labelY = actualHipY - 56 - (isLeader ? 7 : 0);
-      ctx.font = '700 10.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
-      var shortName = nameTag.length > 13 ? nameTag.slice(0, 12) + '…' : nameTag;
-      var textW = ctx.measureText(shortName).width;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.8)'; roundRectPath(hipX - textW / 2 - 5, labelY - 13, textW + 10, 15, 5); ctx.fill();
-      ctx.fillStyle = '#f8fafc'; ctx.fillText(shortName, hipX, labelY);
-      ctx.restore();
-    }
+      function resetRound() {
+        giftRopeOffset = 0; ropePos = 0; visualPos = 0; redEffort = 0; blueEffort = 0;
+        roundLocked = false; winnerBanner = null; lastGiftAlert = null;
+        roundEndAt = Date.now() + ROUND_DURATION_SEC * 1000;
+        for (var i = 0; i < participants.length; i++) participants[i].points = 0;
+        recalculateRopePos();
+      }
 
-    function drawScene() {
-      if (!ctx) return;
-      var now = Date.now();
-      var timeSec = now / 1000;
-      var remainingSec = (roundEndAt - now) / 1000;
-      if (!roundLocked && remainingSec <= 0) finishRound(null);
+      function handleTeamJoin(userId, nickname, team) {
+        if (team !== 'red' && team !== 'blue') return;
+        var name = (nickname || '').trim() || ('Oyuncu_' + (participants.length + 1));
+        var key = String(userId || name.toLowerCase());
+        var p = findParticipant(key);
+        if (!p) {
+          p = { userId: key, nickname: name, team: team, points: 0, lastSeen: Date.now() };
+          participants.push(p);
+        } else {
+          p.nickname = name; p.team = team; p.lastSeen = Date.now();
+        }
+        recalculateRopePos();
+        if (statusBadge) statusBadge.textContent = name + ' -> ' + (team === 'red' ? 'Kırmızı' : 'Mavi');
+      }
 
-      visualPos += (ropePos - visualPos) * 0.14;
-      redEffort = Math.max(0, redEffort - 0.025);
-      blueEffort = Math.max(0, blueEffort - 0.025);
+      function resolveGiftValue(giftName, diamondCount) {
+        var clean = String(giftName || '').toLowerCase().trim();
+        if (clean && Object.prototype.hasOwnProperty.call(GIFT_TABLE, clean)) return GIFT_TABLE[clean];
+        var n = Number(diamondCount);
+        return isFinite(n) && n > 0 ? n : 1;
+      }
 
-      ctx.fillStyle = '#1b0f14'; ctx.fillRect(0, 0, width * 0.5, height);
-      ctx.fillStyle = '#0d182d'; ctx.fillRect(width * 0.5, 0, width * 0.5, height);
+      function handleGiftPull(payload) {
+        if (roundLocked || !payload) return;
+        var name = (payload.nickname || '').trim() || (payload.team === 'blue' ? 'MaviCekici' : 'KirmiziCekici');
+        var key = String(payload.userId || name.toLowerCase());
+        var p = findParticipant(key);
+        var activeTeam = (payload.team === 'red' || payload.team === 'blue') ? payload.team : null;
+        if (!activeTeam) {
+          if (p && (p.team === 'red' || p.team === 'blue')) activeTeam = p.team;
+          else { activeTeam = nextAutoTeam; nextAutoTeam = nextAutoTeam === 'red' ? 'blue' : 'red'; }
+        }
+        if (!p) {
+          p = { userId: key, nickname: name, team: activeTeam, points: 0, lastSeen: Date.now() };
+          participants.push(p);
+        } else {
+          p.nickname = name; p.team = activeTeam; p.lastSeen = Date.now();
+        }
+        var giftName = payload.giftName || 'Gül';
+        var count = Math.max(1, Number(payload.count) || 1);
+        var unitDiamonds = resolveGiftValue(giftName, payload.diamondCount);
+        var earnedPoints = Number((unitDiamonds * count * giftMultiplier).toFixed(1));
+        var pullAmount = Number(Math.min(MAX_SINGLE_PULL, earnedPoints * PULL_PER_POINT).toFixed(1));
+        p.points = Number((p.points + earnedPoints).toFixed(1));
 
-      var groundY = height * 0.62;
-      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, groundY, width, height - groundY);
+        if (activeTeam === 'red') {
+          redEffort = Math.min(1, redEffort + 0.9);
+          giftRopeOffset = Math.max(-100, giftRopeOffset - pullAmount);
+        } else {
+          blueEffort = Math.min(1, blueEffort + 0.9);
+          giftRopeOffset = Math.min(100, giftRopeOffset + pullAmount);
+        }
+        lastGiftAlert = {
+          nickname: p.nickname,
+          team: activeTeam,
+          giftName: giftName,
+          count: count,
+          earnedPoints: earnedPoints,
+          pullAmount: pullAmount,
+          until: Date.now() + 3200
+        };
+        if (statusBadge) {
+          statusBadge.textContent =
+            (activeTeam === 'red' ? '🔴 Kırmızı' : '🔵 Mavi') +
+            ': ' + p.nickname + ' (' + giftName + ') -> %' + pullAmount + ' çekti';
+        }
+        recalculateRopePos();
+      }
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(width * 0.5, height * 0.26); ctx.lineTo(width * 0.5, groundY + 22); ctx.stroke();
-      ctx.setLineDash([]);
+      var socket = null;
+      var ioScript = document.createElement('script');
+      ioScript.src = '/socket.io/socket.io.js';
+      ioScript.onload = function () {
+        if (typeof window.io === 'function') {
+          socket = window.io();
+          socket.on('status', function (st) {
+            if (statusBadge) statusBadge.textContent = st.message || 'Hazır';
+            var uInput = document.getElementById('usernameInput');
+            if (uInput && st.username && !uInput.value) uInput.value = st.username;
+          });
+          socket.on('team_join', function (d) { handleTeamJoin(d.userId, d.nickname, d.team); });
+          socket.on('tug_gift', function (d) { handleGiftPull(d); });
+        }
+      };
+      document.body.appendChild(ioScript);
 
-      var panelW = Math.min(width - 28, 330);
-      var panelH = 88;
-      var panelX = (width - panelW) * 0.5;
-      var panelY = Math.max(76, height * 0.15);
+      function getSelectedGiftInfo() {
+        var sel = document.getElementById('giftSelect');
+        var giftName = sel ? sel.value : 'Gül';
+        var opt = sel && sel.options ? sel.options[sel.selectedIndex] : null;
+        var diamonds = resolveGiftValue(giftName, opt ? opt.getAttribute('data-diamonds') : 1);
+        return { giftName: giftName, diamonds: diamonds };
+      }
 
-      var redCount = g
+      var connectBtn = document.getElementById('connectBtn');
+      if (connectBtn) {
+        connectBtn.onclick = function () {
+          var uInput = document.getElementById('usernameInput');
+          var val = uInput ? uInput.value.trim() : '';
+          if (socket) socket.emit('set_username', val);
+          if (statusBadge) statusBadge.textContent = val ? '@' + val + ' bağlanıyor...' : 'Test modu aktif';
+        };
+      }
+
+      var applyMultBtn = document.getElementById('applyMultBtn');
+      if (applyMultBtn) {
+        applyMultBtn.onclick = function () {
+          var mInput = document.getElementById('multiplierInput');
+          var v = mInput ? parseFloat(mInput.value) : NaN;
+          if (!isNaN(v) && v > 0) {
+            giftMultiplier = Math.min(20, Math.max(0.1, v));
+            if (statusBadge) statusBadge.textContent = 'Katsayı ' + giftMultiplier + 'x yapıldı';
+          }
+        };
+      }
+
+      var joinRedBtn = document.getElementById('joinRedBtn');
+      if (joinRedBtn) {
+        joinRedBtn.onclick = function () {
+          var sInput = document.getElementById('simNameInput');
+          var raw = sInput ? sInput.value.trim() : '';
+          var name = raw || ('Kirmizi_' + (participants.length + 1));
+          if (socket) socket.emit('sim_team', { nickname: name, team: 'red' });
+          handleTeamJoin('sim_' + name.toLowerCase(), name, 'red');
+        };
+      }
+
+      var joinBlueBtn = document.getElementById('joinBlueBtn');
+      if (joinBlueBtn) {
+        joinBlueBtn.onclick = function () {
+          var sInput = document.getElementById('simNameInput');
+          var raw = sInput ? sInput.value.trim() : '';
+          var name = raw || ('Mavi_' + (participants.length + 1));
+          if (socket) socket.emit('sim_team', { nickname: name, team: 'blue' });
+          handleTeamJoin('sim_' + name.toLowerCase(), name, 'blue');
+        };
+      }
+
+      var pullRedBtn = document.getElementById('pullRedBtn');
+      if (pullRedBtn) {
+        pullRedBtn.onclick = function () {
+          var sInput = document.getElementById('simNameInput');
+          var raw = sInput ? sInput.value.trim() : '';
+          var name = raw || 'KirmiziCekici';
+          var info = getSelectedGiftInfo();
+          if (socket) socket.emit('sim_pull', { nickname: name, team: 'red', power: info.diamonds, giftName: info.giftName });
+          handleGiftPull({ userId: 'sim_' + name.toLowerCase(), nickname: name, team: 'red', giftName: info.giftName, count: 1, diamondCount: info.diamonds });
+        };
+      }
+
+      var pullBlueBtn = document.getElementById('pullBlueBtn');
+      if (pullBlueBtn) {
+        pullBlueBtn.onclick = function () {
+          var sInput = document.getElementById('simNameInput');
+          var raw = sInput ? sInput.value.trim() : '';
+          var name = raw || 'MaviCekici';
+          var info = getSelectedGiftInfo();
+          if (socket) socket.emit('sim_pull', { nickname: name, team: 'blue', power: info.diamonds, giftName: info.giftName });
+          handleGiftPull({ userId: 'sim_' + name.toLowerCase(), nickname: name, team: 'blue', giftName: info.giftName, count: 1, diamondCount: info.diamonds });
+        };
+      }
+
+      function formatClock(sec) {
+        var s = Math.max(0, Math.ceil(sec));
+        var m = Math.floor(s / 60);
+        var r = s % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+      }
+
+      function drawBraidedRope(startX, endX, ropeY, knotX, tension) {
+        var sag = Math.max(1.5, 7 - tension * 5.5);
+        var midX = (startX + endX) * 0.5;
+        ctx.save();
+        ctx.strokeStyle = '#d6b27c';
+        ctx.lineWidth = 10;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(startX, ropeY);
+        ctx.quadraticCurveTo(midX, ropeY + sag, endX, ropeY);
+        ctx.stroke();
+
+        var knotY = ropeY + sag * 0.35;
+        ctx.fillStyle = '#dc2626';
+        drawBox(knotX - 11, knotY - 9, 22, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(knotX - 3, knotY - 9, 6, 18);
+        ctx.restore();
+      }
+
+      function drawPullerCharacter(opts) {
+        var hipX = opts.hipX, groundY = opts.groundY, ropeY = opts.ropeY;
+        var side = opts.side, effort = opts.effort, timeSec = opts.timeSec;
+        var isLeader = opts.isLeader, nameTag = opts.nameTag, yOffset = opts.yOffset || 0;
+        var dir = side === 'red' ? 1 : -1;
+        var lean = dir * (0.26 + effort * 0.14);
+        var bounce = Math.sin(timeSec * (5 + effort * 12)) * (1.2 + effort * 2.2);
+        var legStride = Math.sin(timeSec * (4 + effort * 10)) * (2.5 + effort * 3.5);
+        var primaryColor = side === 'red' ? '#ef4444' : '#3b82f6';
+        var darkColor = side === 'red' ? '#991b1b' : '#1e3a8a';
+        var lightColor = side === 'red' ? '#fca5a5' : '#93c5fd';
+        var skinColor = '#fed7aa';
+        var baseGroundY = groundY + yOffset;
+        var actualHipY = baseGroundY - 22 + bounce;
+
+        ctx.save();
+        ctx.strokeStyle = darkColor; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(hipX, actualHipY); ctx.lineTo(hipX - dir * (11 + legStride), baseGroundY - 7); ctx.lineTo(hipX - dir * (15 + legStride), baseGroundY); ctx.stroke();
+
+        ctx.strokeStyle = primaryColor; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(hipX, actualHipY); ctx.lineTo(hipX - dir * (5 - legStride), baseGroundY - 8); ctx.lineTo(hipX - dir * (2 - legStride), baseGroundY); ctx.stroke();
+
+        ctx.save();
+        ctx.translate(hipX, actualHipY); ctx.rotate(lean);
+        ctx.fillStyle = primaryColor; drawBox(-9.5, -26, 19, 26, 6.5); ctx.fill();
+        ctx.fillStyle = lightColor; ctx.fillRect(-7.5, -19, 15, 3.5);
+
+        var headY = -36;
+        ctx.fillStyle = skinColor; ctx.beginPath(); ctx.arc(dir * 2, headY, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(dir * 5.8, headY - 1, 1.7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = darkColor; ctx.beginPath(); ctx.arc(dir * 1.5, headY - 1, 9.2, Math.PI, 0); ctx.fill();
+
+        if (
