@@ -127,3 +127,53 @@ body.clean-mode #cleanToggleBtn {
   gap: 3px;
   color: #cbd5e1;
 }
+
+.live-events-box {
+  position: fixed;
+  left: 12px;
+  bottom: 12px;
+  width: 224px;
+  max-height: 118px;
+  overflow: hidden;
+  background: rgba(15, 23, 42, 0.88);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  padding: 8px 10px;
+  z-index: 9500;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.live-events-title {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #fbbf24;
+  letter-spacing: 0.2px;
+}
+.live-events-list {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  line-height: 1.25;
+  color: #f8fafc;
+}
+.live-event-item {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(2, 6, 23, 0.65);
+}
+.live-event-item.is-red {
+  border-left: 3px solid #ef4444;
+}
+.live-event-item.is-blue {
+  border-left: 3px solid #3b82f6;
+}
+body.clean-mode .live-events-box {
+  display: none;
+}
+
