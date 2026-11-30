@@ -2,7 +2,14 @@
   var canvas = document.getElementById('castleCanvas');
   var ctx = canvas && canvas.getContext ? canvas.getContext('2d') : null;
   var statusBadge = document.getElementById('kStatusBadge');
+  var timerBox = document.getElementById('kTimerBox');
   var liveEventsList = document.getElementById('kLiveEventsList');
+
+  var giftPopup = document.getElementById('kGiftPopup');
+  var giftPopupBadge = document.getElementById('kGiftPopupBadge');
+  var giftPopupUser = document.getElementById('kGiftPopupUser');
+  var giftPopupDetail = document.getElementById('kGiftPopupDetail');
+  var giftPopupTimer = null;
 
   var width = window.innerWidth || 360;
   var height = window.innerHeight || 640;
@@ -42,19 +49,21 @@
   resize();
   window.addEventListener('resize', resize);
 
-  function drawBox(x, y, w, h, r) {
-    var rad = Math.max(0, Math.min(r || 0, w / 2, h / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
-    ctx.lineTo(x + w, y + h - rad);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
-    ctx.lineTo(x + rad, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
-    ctx.lineTo(x, y + rad);
-    ctx.quadraticCurveTo(x, y, x + rad, y);
-    ctx.closePath();
+  function showGiftWindow(mode, badgeText, userName, detailText) {
+    if (!giftPopup) return;
+    giftPopup.classList.remove('is-heal', 'is-atk', 'show');
+    giftPopup.classList.add(mode === 'heal' ? 'is-heal' : 'is-atk');
+    if (giftPopupBadge) giftPopupBadge.textContent = badgeText;
+    if (giftPopupUser) giftPopupUser.textContent = userName;
+    if (giftPopupDetail) giftPopupDetail.textContent = detailText;
+
+    void giftPopup.offsetWidth;
+    giftPopup.classList.add('show');
+
+    if (giftPopupTimer) clearTimeout(giftPopupTimer);
+    giftPopupTimer = setTimeout(function () {
+      if (giftPopup) giftPopup.classList.remove('show');
+    }, 3000);
   }
 
   var audioCtx = null;
@@ -83,16 +92,20 @@
     eventItems.unshift({ text: text, side: side || '' });
     if (eventItems.length > 6) eventItems.length = 6;
     if (!liveEventsList) return;
-    liveEventsList.innerHTML = eventItems.slice(0, 4).map(function (it) {
+    liveEventsList.innerHTML = eventItems.slice(0, 3).map(function (it) {
       var cls = it.side === 'left' ? 'is-left' : (it.side === 'right' ? 'is-right' : '');
       return '<div class="live-event-item ' + cls + '">' + String(it.text).replace(/</g, '&lt;') + '</div>';
     }).join('');
   }
 
+  function getGroundY() {
+    return Math.min(height * 0.84, height - 64);
+  }
+
   function getTowerPos(side, groundY) {
     return {
-      x: side === 'left' ? Math.max(58, width * 0.16) : Math.min(width - 58, width * 0.84),
-      y: groundY - 56
+      x: side === 'left' ? Math.max(66, width * 0.22) : Math.min(width - 66, width * 0.78),
+      y: groundY - 54
     };
   }
 
@@ -108,14 +121,13 @@
     return selAtk && selAtk.value === 'right' ? 'right' : 'left';
   }
 
-  function repairCastle(targetSide, healAmount, shieldAmount, actorName) {
+  function repairCastle(targetSide, healAmount, shieldAmount, actorName, showPopup) {
     if (roundOver) return;
     var side = targetSide === 'right' ? 'right' : 'left';
     var who = actorName || (side === 'left' ? 'SolTamirci' : 'SağTamirci');
-    var hpGain = Math.max(3, Math.min(40, Number(healAmount) || 12));
+    var hpGain = Math.max(3, Math.min(40, Number(healAmount) || 14));
     var shGain = Math.max(0, Math.min(30, Number(shieldAmount) || 6));
-    var groundY = Math.min(height * 0.64, height - 165);
-    var pos = getTowerPos(side, groundY);
+    var pos = getTowerPos(side, getGroundY());
 
     if (side === 'left') {
       leftHp = Math.min(MAX_HP, leftHp + hpGain);
@@ -137,9 +149,14 @@
     });
 
     var label = side === 'left' ? 'Sol Kule' : 'Sağ Kule';
-    var msg = '🔧 ' + who + ' → ' + label + ' tamir etti (+' + hpGain + ' HP)';
+    var detail = label + ' tamir edildi (+' + hpGain + ' HP, +' + shGain + '🛡️)';
+    var msg = '🔧 ' + who + ' → ' + label + ' (+' + hpGain + ' HP)';
     pushEvent(msg, side);
     if (statusBadge) statusBadge.textContent = msg;
+
+    if (showPopup !== false) {
+      showGiftWindow('heal', '🔧 TAMİR & KALKAN HEDİYESİ', who, detail);
+    }
   }
 
   function checkEnd() {
@@ -175,18 +192,23 @@
     checkEnd();
   }
 
-  function attackCastle(attacker, target, dmg, actorName, kind) {
+  function attackCastle(attacker, target, dmg, actorName, kind, isGiftPopup) {
     if (roundOver) return;
     var atk = attacker === 'right' ? 'right' : 'left';
     var def = target === 'left' ? 'left' : 'right';
     if (atk === def) def = atk === 'left' ? 'right' : 'left';
 
-    var groundY = Math.min(height * 0.64, height - 165);
+    var groundY = getGroundY();
     var start = getTowerPos(atk, groundY);
     var end = getTowerPos(def, groundY);
     var who = actorName || (atk === 'left' ? 'SolSaldırgan' : 'SağSaldırgan');
-    var damage = Math.max(6, Math.min(45, Number(dmg) || 18));
+    var damage = Math.max(5, Math.min(45, Number(dmg) || 18));
     var type = kind || (damage >= 28 ? 'lightning' : (damage >= 16 ? 'fire' : 'stone'));
+
+    if (isGiftPopup) {
+      var targetLabel = def === 'left' ? 'Sol Kule' : 'Sağ Kule';
+      showGiftWindow('atk', '🔥 SALDIRI HEDİYESİ', who, targetLabel + ' hedefine -' + damage + ' HP saldırı!');
+    }
 
     projectiles.push({
       sx: start.x,
@@ -225,7 +247,7 @@
     pushEvent('🛡️ ' + name + ' (' + (side === 'left' ? 'Sol' : 'Sağ') + ') +3 Kalkan', side);
 
     var enemy = side === 'left' ? 'right' : 'left';
-    attackCastle(side, enemy, 5, name, 'stone');
+    attackCastle(side, enemy, 5, name, 'stone', false);
   }
 
   function isSmallHealGift(giftName, pullPower) {
@@ -255,15 +277,13 @@
     var prefSide = d.team === 'blue' ? 'right' : (d.team === 'red' ? 'left' : null);
     var atkSide = resolveUserTeam(d.userId, name, prefSide);
 
-    // Küçük hediyeler -> Tamir ve Can Basma
     if (d.action === 'repair' || isSmallHealGift(giftLabel, pwr)) {
       var healHp = Math.min(35, Math.max(6, Math.round((6 + pwr * 0.5) * count)));
       var healSh = Math.min(25, Math.max(3, 4 * count));
-      repairCastle(atkSide, healHp, healSh, name + ' (' + giftLabel + ')');
+      repairCastle(atkSide, healHp, healSh, name + ' • ' + giftLabel, true);
       return;
     }
 
-    // Büyük hediyeler -> Seçilen/Karşı Kuleye Saldırı
     var defSide = d.targetTeam === 'red' ? 'left' : (d.targetTeam === 'blue' ? 'right' : (atkSide === 'left' ? 'right' : 'left'));
     var selDef = document.getElementById('kTargetSelect');
     if (!d.targetTeam && selDef && (selDef.value === 'left' || selDef.value === 'right')) {
@@ -275,7 +295,7 @@
 
     var dmg = Math.max(14, Math.min(42, Math.round(pwr * 0.75 * count)));
     var kind = dmg >= 28 ? 'lightning' : 'fire';
-    attackCastle(atkSide, defSide, dmg, name + ' (' + giftLabel + ')', kind);
+    attackCastle(atkSide, defSide, dmg, name + ' • ' + giftLabel, kind, true);
   }
 
   function resetRound() {
@@ -292,6 +312,7 @@
     autoResetAt = 0;
     roundEndAt = Date.now() + roundSec * 1000;
     eventItems = [];
+    if (giftPopup) giftPopup.classList.remove('show');
     if (liveEventsList) liveEventsList.innerHTML = '<div class="live-event-item">Yeni kale turu başladı...</div>';
     if (statusBadge) statusBadge.textContent = 'Yeni kale turu başladı';
   }
@@ -314,21 +335,21 @@
       var def = document.getElementById('kTargetSelect').value;
       var dmg = Number(document.getElementById('kAttackSelect').value) || 18;
       var nm = document.getElementById('kSimNameInput').value.trim();
-      attackCastle(atk, def, dmg, nm);
+      attackCastle(atk, def, dmg, nm, null, true);
     };
   }
   var defL = document.getElementById('kDefLeftBtn');
   if (defL) {
     defL.onclick = function () {
       var nm = document.getElementById('kSimNameInput').value.trim() || 'SolTamir';
-      repairCastle('left', 14, 6, nm);
+      repairCastle('left', 14, 6, nm, true);
     };
   }
   var defR = document.getElementById('kDefRightBtn');
   if (defR) {
     defR.onclick = function () {
       var nm = document.getElementById('kSimNameInput').value.trim() || 'SagTamir';
-      repairCastle('right', 14, 6, nm);
+      repairCastle('right', 14, 6, nm, true);
     };
   }
   var rstBtn = document.getElementById('kResetBtn');
@@ -351,43 +372,11 @@
     }
   }
 
-  function drawCenterGiftGuide(groundY) {
-    var boxW = Math.min(width - 148, 224);
-    var boxH = 84;
-    var boxX = (width - boxW) * 0.5;
-    var boxY = Math.max(108, groundY - 102);
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.6;
-    drawBox(boxX, boxY, boxW, boxH, 10);
-    ctx.fill();
-    ctx.stroke();
-
-    ctx.textAlign = 'center';
-    ctx.font = '900 10px system-ui, sans-serif';
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText('🎁 HEDİYE REHBERİ', width * 0.5, boxY + 14);
-
-    ctx.font = '700 9.5px system-ui, sans-serif';
-    ctx.fillStyle = '#34d399';
-    ctx.fillText('🔧 Küçük (Gül/Kalp/Çay): Tamir + Can', width * 0.5, boxY + 31);
-
-    ctx.fillStyle = '#f87171';
-    ctx.fillText('🔥 Büyük (Taç/Aslan/Galaksi): Saldırı', width * 0.5, boxY + 48);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 9px system-ui, sans-serif';
-    ctx.fillText('Taraf seçmek için "sol" veya "sağ" yaz', width * 0.5, boxY + 67);
-    ctx.restore();
-  }
-
   function drawTower(side, hp, shield, pos, flashVal, healVal) {
     var isLeft = side === 'left';
     var mainColor = isLeft ? '#ef4444' : '#3b82f6';
     var w = 58;
-    var h = 106;
+    var h = 104;
     var tx = pos.x - w * 0.5;
     var ty = pos.y - h * 0.5;
 
@@ -427,9 +416,9 @@
       ctx.stroke();
     }
 
-    var barW = 74;
+    var barW = 76;
     var barX = pos.x - barW * 0.5;
-    var barY = ty - 34;
+    var barY = ty - 32;
     ctx.fillStyle = '#0f172a';
     ctx.fillRect(barX, barY, barW, 10);
     ctx.fillStyle = mainColor;
@@ -464,6 +453,13 @@
       pushEvent(winnerText, '');
     }
 
+    var mm = Math.floor(rem / 60);
+    var ss = rem % 60;
+    var clockStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+    if (timerBox) {
+      timerBox.textContent = '⏱ ' + clockStr + ' • KALE SAVAŞI';
+    }
+
     shake = Math.max(0, shake - 0.8);
     hitFlash.left = Math.max(0, hitFlash.left - 0.08);
     hitFlash.right = Math.max(0, hitFlash.right - 0.08);
@@ -478,26 +474,11 @@
     ctx.fillStyle = '#090e1a';
     ctx.fillRect(-20, -20, width + 40, height + 40);
 
-    var groundY = Math.min(height * 0.64, height - 165);
+    var groundY = getGroundY();
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(-20, groundY, width + 40, height - groundY + 40);
     ctx.fillStyle = '#475569';
     ctx.fillRect(-20, groundY, width + 40, 3);
-
-    var mm = Math.floor(rem / 60);
-    var ss = rem % 60;
-    var clockStr = (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
-    ctx.fillRect(width * 0.5 - 88, 60, 176, 36);
-    ctx.strokeStyle = '#fbbf24';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(width * 0.5 - 88, 60, 176, 36);
-    ctx.textAlign = 'center';
-    ctx.font = '900 15px system-ui, sans-serif';
-    ctx.fillStyle = '#fbbf24';
-    ctx.fillText('⏱ ' + clockStr + ' • KALE SAVAŞI', width * 0.5, 83);
-
-    drawCenterGiftGuide(groundY);
 
     var leftPos = getTowerPos('left', groundY);
     var rightPos = getTowerPos('right', groundY);
