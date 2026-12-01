@@ -16,18 +16,17 @@
   var width = window.innerWidth || 360;
   var height = window.innerHeight || 640;
 
-  // Daha dengeli aralıklarla 81 il merkezi (x: 0..1, y: 0..1)
   var PROVINCES_RAW = [
     [1, 'Adana', 0.49, 0.77], [2, 'Adıyaman', 0.64, 0.68], [3, 'Afyon', 0.25, 0.54],
-    [4, 'Ağrı', 0.89, 0.43], [5, 'Amasya', 0.50, 0.27], [6, 'Ankara', 0.36, 0.42],
+    [4, 'Ağrı', 0.89, 0.44], [5, 'Amasya', 0.50, 0.27], [6, 'Ankara', 0.36, 0.43],
     [7, 'Antalya', 0.26, 0.79], [8, 'Artvin', 0.82, 0.18], [9, 'Aydın', 0.11, 0.68],
     [10, 'Balıkesir', 0.12, 0.39], [11, 'Bilecik', 0.23, 0.34], [12, 'Bingöl', 0.76, 0.51],
-    [13, 'Bitlis', 0.84, 0.56], [14, 'Bolu', 0.31, 0.29], [15, 'Burdur', 0.22, 0.71],
+    [13, 'Bitlis', 0.84, 0.57], [14, 'Bolu', 0.31, 0.29], [15, 'Burdur', 0.22, 0.71],
     [16, 'Bursa', 0.18, 0.35], [17, 'Çanakkale', 0.06, 0.36], [18, 'Çankırı', 0.41, 0.31],
     [19, 'Çorum', 0.46, 0.32], [20, 'Denizli', 0.18, 0.67], [21, 'Diyarbakır', 0.74, 0.64],
     [22, 'Edirne', 0.05, 0.17], [23, 'Elazığ', 0.69, 0.56], [24, 'Erzincan', 0.70, 0.43],
     [25, 'Erzurum', 0.80, 0.36], [26, 'Eskişehir', 0.27, 0.43], [27, 'Gaziantep', 0.59, 0.79],
-    [28, 'Giresun', 0.65, 0.26], [29, 'Gümüşhane', 0.70, 0.30], [30, 'Hakkari', 0.94, 0.67],
+    [28, 'Giresun', 0.65, 0.26], [29, 'Gümüşhane', 0.70, 0.31], [30, 'Hakkari', 0.94, 0.68],
     [31, 'Hatay', 0.53, 0.90], [32, 'Isparta', 0.26, 0.67], [33, 'Mersin', 0.40, 0.82],
     [34, 'İstanbul', 0.16, 0.21], [35, 'İzmir', 0.08, 0.58], [36, 'Kars', 0.89, 0.26],
     [37, 'Kastamonu', 0.41, 0.20], [38, 'Kayseri', 0.50, 0.56], [39, 'Kırklareli', 0.08, 0.13],
@@ -35,16 +34,16 @@
     [43, 'Kütahya', 0.20, 0.45], [44, 'Malatya', 0.62, 0.59], [45, 'Manisa', 0.12, 0.52],
     [46, 'Maraş', 0.56, 0.69], [47, 'Mardin', 0.78, 0.73], [48, 'Muğla', 0.13, 0.78],
     [49, 'Muş', 0.81, 0.50], [50, 'Nevşehir', 0.45, 0.54], [51, 'Niğde', 0.45, 0.65],
-    [52, 'Ordu', 0.60, 0.24], [53, 'Rize', 0.77, 0.21], [54, 'Sakarya', 0.25, 0.25],
+    [52, 'Ordu', 0.60, 0.24], [53, 'Rize', 0.77, 0.21], [54, 'Sakarya', 0.235, 0.26],
     [55, 'Samsun', 0.53, 0.21], [56, 'Siirt', 0.84, 0.64], [57, 'Sinop', 0.47, 0.16],
     [58, 'Sivas', 0.58, 0.44], [59, 'Tekirdağ', 0.09, 0.21], [60, 'Tokat', 0.55, 0.32],
     [61, 'Trabzon', 0.73, 0.23], [62, 'Tunceli', 0.71, 0.49], [63, 'Urfa', 0.67, 0.76],
-    [64, 'Uşak', 0.18, 0.55], [65, 'Van', 0.91, 0.55], [66, 'Yozgat', 0.47, 0.42],
-    [67, 'Zonguldak', 0.32, 0.21], [68, 'Aksaray', 0.41, 0.56], [69, 'Bayburt', 0.74, 0.32],
+    [64, 'Uşak', 0.18, 0.55], [65, 'Van', 0.91, 0.56], [66, 'Yozgat', 0.47, 0.42],
+    [67, 'Zonguldak', 0.32, 0.21], [68, 'Aksaray', 0.41, 0.56], [69, 'Bayburt', 0.74, 0.33],
     [70, 'Karaman', 0.37, 0.75], [71, 'Kırıkkale', 0.40, 0.41], [72, 'Batman', 0.79, 0.64],
     [73, 'Şırnak', 0.86, 0.69], [74, 'Bartın', 0.35, 0.18], [75, 'Ardahan', 0.87, 0.19],
     [76, 'Iğdır', 0.94, 0.35], [77, 'Yalova', 0.18, 0.28], [78, 'Karabük', 0.36, 0.23],
-    [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.28, 0.25]
+    [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.285, 0.245]
   ];
 
   var TURKEY_OUTLINE = [
@@ -55,6 +54,12 @@
     [0.95, 0.73], [0.99, 0.65], [0.97, 0.50], [0.99, 0.34], [0.93, 0.22],
     [0.86, 0.14], [0.76, 0.17], [0.65, 0.21], [0.54, 0.16], [0.45, 0.12],
     [0.34, 0.15], [0.24, 0.20], [0.17, 0.18]
+  ];
+
+  var PALETTE = [
+    '#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea',
+    '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5',
+    '#0d9488', '#c026d3'
   ];
 
   var ALIASES = {
@@ -97,10 +102,8 @@
       .trim();
   }
 
-  // Canlı, doygun imparatorluk renkleri
   function plateColor(plate) {
-    var hue = (plate * 53) % 360;
-    return 'hsl(' + hue + ', 72%, 48%)';
+    return PALETTE[plate % PALETTE.length];
   }
 
   function clipPolyHalfPlane(poly, ax, ay, bx, by, mx, my) {
@@ -301,21 +304,21 @@
       maxLife: isNuke ? 32 : 18
     });
 
-    var pCount = isNuke ? 30 : (isMajor ? 16 : 7);
+    var pCount = isNuke ? 28 : (isMajor ? 15 : 7);
     for (var i = 0; i < pCount; i++) {
       var ang = Math.random() * Math.PI * 2;
-      var spd = (isNuke ? 2.2 : 1.1) + Math.random() * (isMajor ? 3.8 : 2.0);
+      var spd = (isNuke ? 2.2 : 1.1) + Math.random() * (isMajor ? 3.6 : 1.9);
       var isSmoke = i % 3 === 0;
       particles.push({
         x: x,
         y: y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - (isSmoke ? 0.8 : 0.2),
-        size: isSmoke ? (4.5 + Math.random() * 4.5) : (2 + Math.random() * 2.5),
+        size: isSmoke ? (4 + Math.random() * 4) : (2 + Math.random() * 2.5),
         color: isSmoke ? '#cbd5e1' : (isNuke ? '#fef08a' : (i % 2 === 0 ? '#fb923c' : '#fde047')),
         isSmoke: isSmoke,
-        life: isSmoke ? 30 : 20,
-        maxLife: isSmoke ? 30 : 20
+        life: isSmoke ? 28 : 18,
+        maxLife: isSmoke ? 28 : 18
       });
     }
   }
@@ -727,7 +730,7 @@
     }
   }
 
-    function getMapBox() {
+  function getMapBox() {
     var topY = 198;
     var bottomY = height - 96;
     var mapW = Math.min(width - 16, 336);
@@ -736,14 +739,12 @@
     return { x: mapX, y: topY, w: mapW, h: mapH };
   }
 
-
-  // İzometrik / 3D perspektif dönüşümü
   function toScreen3D(nx, ny, z, box) {
     var px = nx - 0.5;
     var py = ny - 0.5;
-    var persp = 1 - py * 0.14;
+    var persp = 1 - py * 0.12;
     var sx = box.x + (0.5 + px * persp) * box.w;
-    var sy = box.y + (0.5 + py * 0.88) * box.h - (z || 0);
+    var sy = box.y + (0.5 + py * 0.9) * box.h - (z || 0);
     return { x: sx, y: sy };
   }
 
@@ -794,9 +795,9 @@
     ctx.fillRect(-20, -20, width + 40, height + 40);
 
     var box = getMapBox();
-    var reliefDepth = 16;
+    var reliefDepth = 14;
 
-    // 1) Çok Katmanlı 3D Kabartma Taban Gövdesi
+    // 1) 3D Kabartma Taban Gövdesi
     for (var layer = reliefDepth; layer >= 2; layer -= 2) {
       ctx.beginPath();
       for (var bIdx = 0; bIdx < TURKEY_OUTLINE.length; bIdx++) {
@@ -809,7 +810,7 @@
       ctx.fill();
     }
 
-    // 2) İl Bölgeleri (Daire yığını yerine doğrudan poligon rengi + net sınır)
+    // 2) Tam Opak Renkli İl Bölgeleri
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
       pr.flash = Math.max(0, pr.flash - 0.06);
@@ -827,8 +828,8 @@
       ctx.fillStyle = pr.flash > 0.25 ? '#ffffff' : pr.color;
       ctx.fill();
 
-      ctx.strokeStyle = 'rgba(9, 14, 26, 0.72)';
-      ctx.lineWidth = 1.25;
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
+      ctx.lineWidth = 1.2;
       ctx.stroke();
 
       if (pr.shield > 0) {
@@ -850,7 +851,7 @@
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 3) İl İçinde Temiz Plaka + Asker Sayısı (Dairesiz, çakışmayı azaltan sade yazı)
+    // 3) İl İçinde Temiz Plaka + Asker Sayısı
     for (var j = 0; j < provinces.length; j++) {
       var prov = provinces[j];
       var pos = toScreen3D(prov.nx, prov.ny, 1, box);
@@ -858,23 +859,21 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      // Plaka numarası (konturlu okunaklı yazı)
-      ctx.font = '900 8.5px system-ui, sans-serif';
-      ctx.lineWidth = 2.6;
-      ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.font = '900 8px system-ui, sans-serif';
+      ctx.lineWidth = 2.4;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
       ctx.strokeText(String(prov.plate), pos.x, pos.y - 3);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(String(prov.plate), pos.x, pos.y - 3);
 
-      // Asker sayısı
-      ctx.font = '800 7px system-ui, sans-serif';
-      ctx.lineWidth = 2.2;
-      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 5.5);
+      ctx.font = '800 6.8px system-ui, sans-serif';
+      ctx.lineWidth = 2;
+      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 4.8);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 5.5);
+      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 4.8);
     }
 
-    // 4) Gerçekçi Balistik Yaylar ve Mermiler
+    // 4) Balistik Yaylar ve Mermiler
     for (var m = projectiles.length - 1; m >= 0; m--) {
       var pj = projectiles[m];
       pj.frame += 1;
@@ -884,7 +883,7 @@
       var pTo = toScreen3D(pj.tx, pj.ty, 2, box);
 
       ctx.save();
-      ctx.strokeStyle = pj.isMajor ? 'rgba(251, 146, 60, 0.55)' : 'rgba(248, 250, 252, 0.35)';
+      ctx.strokeStyle = pj.isMajor ? 'rgba(251, 146, 60, 0.65)' : 'rgba(248, 250, 252, 0.4)';
       ctx.lineWidth = pj.isMajor ? 2.8 : 1.5;
       ctx.beginPath();
       var steps = 12;
