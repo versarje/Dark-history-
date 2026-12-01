@@ -727,13 +727,15 @@
     }
   }
 
-  function getMapBox() {
+    function getMapBox() {
     var topY = 198;
-    var bottomY = height - 92;
-    var mapW = width - 16;
+    var bottomY = height - 96;
+    var mapW = Math.min(width - 16, 336);
     var mapH = Math.max(185, bottomY - topY);
-    return { x: 8, y: topY, w: mapW, h: mapH };
+    var mapX = (width - mapW) * 0.5;
+    return { x: mapX, y: topY, w: mapW, h: mapH };
   }
+
 
   // İzometrik / 3D perspektif dönüşümü
   function toScreen3D(nx, ny, z, box) {
