@@ -72,6 +72,8 @@
   var provinces = [];
   var geoLoaded = false;
   var userHomePlate = {};
+  var userContribCount = {};
+  var userLastHitTs = {};
   var commanderScores = {};
   var eventLog = [];
   var projectiles = [];
@@ -86,6 +88,9 @@
   var winnerBanner = '';
   var soundOn = true;
   var shake = 0;
+
+  var REINFORCEMENT_INTERVAL_MS = 6000;
+  var lastReinforceTick = Date.now();
 
   function normTr(s) {
     return String(s || '')
@@ -104,6 +109,26 @@
     return PALETTE[plate % PALETTE.length];
   }
 
+  function hexToRgb(hex) {
+    var clean = String(hex || '#2563eb').replace('#', '');
+    if (clean.length === 3) {
+      clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2];
+    }
+    var n = parseInt(clean, 16);
+    if (isNaN(n)) return { r: 37, g: 99, b: 235 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+
+  function lerpColorHex(fromHex, toHex, t) {
+    var c1 = hexToRgb(fromHex);
+    var c2 = hexToRgb(toHex);
+    var cl = Math.max(0, Math.min(1, t));
+    var r = Math.round(c1.r + (c2.r - c1.r) * cl);
+    var g = Math.round(c1.g + (c2.g - c1.g) * cl);
+    var b = Math.round(c1.b + (c2.b - c1.b) * cl);
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
   function buildFallbackHex(cx, cy) {
     var rx = 0.032;
     var ry = 0.044;
@@ -118,6 +143,7 @@
   function buildProvinces() {
     provinces = PROVINCES_RAW.map(function (item) {
       var p = item[0];
+      var col = plateColor(p);
       return {
         plate: p,
         name: item[1],
@@ -125,9 +151,11 @@
         nx: item[2],
         ny: item[3],
         ownerPlate: p,
-        color: plateColor(p),
-        hp: 100,
-        maxHp: 100,
+        color: col,
+        prevColor: col,
+        colorBlend: 1,
+        hp: 90,
+        maxHp: 90,
         shield: 0,
         folkPower: 0,
         soldiers: 1,
@@ -335,13 +363,35 @@
     }).join('');
   }
 
-  function addMapBalloon(plate, nickname, tag) {
+  // Anında Rozet + Hız Tepkisi
+  function getViewerBadge(uKey, isFirstJoin, now) {
+    var cnt = userContribCount[uKey] || 1;
+    var prevTs = userLastHitTs[uKey] || 0;
+    var isRapid = prevTs > 0 && (now - prevTs) <= 1800;
+
+    if (isRapid) return '⚡ Hızlı Akın';
+    if (isFirstJoin && cnt <= 1) return '🆕 Memleket Selamı';
+    if (cnt >= 15) return '🔥 Efsane (' + cnt + ')';
+    if (cnt >= 7) return '⭐ Kıdemli (' + cnt + ')';
+    if (cnt >= 3) return '🎖️ Gazi (' + cnt + ')';
+    return '🪖 Asker';
+  }
+
+  function addMapBalloon(plate, nickname, uKey, isFirstJoin) {
     var prov = provinces[plate - 1];
     if (!prov) return;
+    var now = Date.now();
+    var badge = getViewerBadge(uKey, isFirstJoin, now);
+    userLastHitTs[uKey] = now;
+
+    // Aynı kullanıcının eski balonunu anında yenisiyle değiştir ki üst üste binip gecikmesin
+    nameBalloons = nameBalloons.filter(function (item) { return item.uKey !== uKey; });
     nameBalloons.unshift({
+      uKey: uKey,
       plate: plate,
-      text: nickname + (tag ? ' ' + tag : ''),
-      life: 105
+      text: badge + ' • ' + nickname + ' (' + prov.name + ')',
+      life: 135,
+      maxLife: 135
     });
     if (nameBalloons.length > 3) nameBalloons.length = 3;
   }
@@ -433,7 +483,6 @@
     return cnt;
   }
 
-  // Bir imparatorluğun toplam asker gücü
   function getEmpireSoldiers(ownerPlate) {
     var total = 0;
     for (var i = 0; i < provinces.length; i++) {
@@ -444,18 +493,35 @@
     return Math.max(1, total);
   }
 
-  // Saldırganın asker gücüne göre ürettiği hasar
   function computeAttackDamage(attackerOwnerPlate, baseDmg) {
     var atkSoldiers = getEmpireSoldiers(attackerOwnerPlate);
-    // 1 askerde düşük güç (0.42x), asker arttıkça güçlenir
     var soldierFactor = 0.35 + Math.sqrt(atkSoldiers) * 0.45;
     return Math.round(baseDmg * soldierFactor);
   }
 
-  // Hedef ilin asker sayısına göre savunma dayanıklılığı
   function getProvinceDefenseHp(prov) {
     var s = Math.max(1, prov.soldiers);
     return 90 + (s - 1) * 45;
+  }
+
+  function runTimedReinforcements(now) {
+    if (roundOver) return;
+    if (now - lastReinforceTick < REINFORCEMENT_INTERVAL_MS) return;
+    lastReinforceTick = now;
+
+    var boostedAny = false;
+    for (var i = 0; i < provinces.length; i++) {
+      var p = provinces[i];
+      if (p.soldiers < 12) {
+        p.soldiers += 1;
+        p.maxHp = getProvinceDefenseHp(p);
+        p.hp = Math.min(p.maxHp, p.hp + 20);
+        boostedAny = true;
+      }
+    }
+    if (boostedAny) {
+      pushMergedEvent('reinf_tick', '🌾 İkmal Dalgaları: Tüm illere +1 takviye asker ulaştı!', '#34d399');
+    }
   }
 
   function findBorderTarget(attackerOwnerPlate) {
@@ -484,7 +550,6 @@
   function conquerProvince(targetProv, newOwnerPlate, commanderName) {
     if (targetProv.ownerPlate === newOwnerPlate) return;
 
-    // Fetih için saldıran imparatorluğun asker gücü hedef ilinkinden düşük olmamalı
     var atkSoldiers = getEmpireSoldiers(newOwnerPlate);
     var defSoldiers = Math.max(1, targetProv.soldiers);
     if (atkSoldiers < defSoldiers) {
@@ -492,8 +557,10 @@
       return;
     }
 
+    targetProv.prevColor = targetProv.color;
     targetProv.ownerPlate = newOwnerPlate;
     targetProv.color = plateColor(newOwnerPlate);
+    targetProv.colorBlend = 0;
     targetProv.soldiers = Math.max(1, Math.min(targetProv.soldiers, Math.max(1, atkSoldiers - 1)));
     targetProv.maxHp = getProvinceDefenseHp(targetProv);
     targetProv.hp = targetProv.maxHp;
@@ -524,8 +591,10 @@
         pushMergedEvent('revolt_fail_' + attackerOwnerPlate, '🛡️ ' + homeProv.plate + ' ' + homeProv.name + ' asker sayısıyla ayaklanmayı püskürttü!', homeProv.color);
         return;
       }
+      homeProv.prevColor = homeProv.color;
       homeProv.ownerPlate = attackerOwnerPlate;
       homeProv.color = plateColor(attackerOwnerPlate);
+      homeProv.colorBlend = 0;
       homeProv.soldiers += 2;
       homeProv.maxHp = getProvinceDefenseHp(homeProv);
       homeProv.hp = homeProv.maxHp;
@@ -602,14 +671,17 @@
     var prov = provinces[plate - 1];
     if (!prov) return;
 
+    var isFirstJoin = !userHomePlate[userKey];
     userHomePlate[userKey] = plate;
+    userContribCount[userKey] = (userContribCount[userKey] || 0) + 1;
+
     prov.soldiers += 1;
     prov.maxHp = getProvinceDefenseHp(prov);
     prov.hp = Math.min(prov.maxHp, prov.hp + 40);
     prov.folkPower = Math.min(100, prov.folkPower + 28);
     prov.flash = 0.6;
 
-    addMapBalloon(plate, nickname, isAutoAssign ? '(Oto)' : '');
+    addMapBalloon(plate, nickname, userKey, isFirstJoin);
     pushMergedEvent(
       'join_' + plate,
       '🪖 ' + prov.plate + ' ' + prov.name + ' (' + prov.soldiers + ' asker)',
@@ -634,12 +706,14 @@
     }
 
     if (userHomePlate[uKey]) {
+      userContribCount[uKey] = (userContribCount[uKey] || 0) + 1;
       var myP = provinces[userHomePlate[uKey] - 1];
       if (myP) {
         myP.soldiers += 1;
         myP.maxHp = getProvinceDefenseHp(myP);
         myP.hp = Math.min(myP.maxHp, myP.hp + 30);
         myP.folkPower = Math.min(100, myP.folkPower + 18);
+        addMapBalloon(myP.plate, name, uKey, false);
         if (myP.folkPower >= 100) {
           myP.folkPower = 0;
           fireWeaponFromProvince(myP.plate, 'rose', name);
@@ -661,12 +735,14 @@
         : provinces[Math.floor(Math.random() * provinces.length)];
       plate = pick.plate;
       joinProvince(uKey, name, plate, true);
+      return;
     }
 
+    userContribCount[uKey] = (userContribCount[uKey] || 0) + 1;
     var prov = provinces[plate - 1];
     if (!prov) return;
     prov.folkPower += (boost || 22);
-    addMapBalloon(plate, name, '❤️');
+    addMapBalloon(plate, name, uKey, false);
 
     if (prov.folkPower >= 100) {
       prov.folkPower = 0;
@@ -694,12 +770,14 @@
       plate = provinces[Math.floor(Math.random() * provinces.length)].plate;
       userHomePlate[uKey] = plate;
     }
+    userContribCount[uKey] = (userContribCount[uKey] || 0) + Math.max(1, Number(d.count) || 1);
     var prov = provinces[plate - 1];
     if (prov) {
       prov.soldiers += Math.max(1, Number(d.count) || 1);
       prov.maxHp = getProvinceDefenseHp(prov);
       prov.hp = prov.maxHp;
     }
+    addMapBalloon(plate, name, uKey, false);
     var weapon = d.weapon || mapGiftToWeapon(d.giftName, d.pullPower);
     fireWeaponFromProvince(plate, weapon, name);
   }
@@ -712,7 +790,6 @@
     if (now - lastBotTick < interval) return;
     lastBotTick = now;
 
-    // En az 2 askeri olan iller veya dengeli bot akını saldırı başlatabilsin
     var eligible = provinces.filter(function (p) { return p.soldiers >= 2; });
     var attackerProv = eligible.length > 0
       ? eligible[Math.floor(Math.random() * eligible.length)]
@@ -777,8 +854,11 @@
 
   function resetGame() {
     for (var i = 0; i < provinces.length; i++) {
+      var col = plateColor(provinces[i].plate);
       provinces[i].ownerPlate = provinces[i].plate;
-      provinces[i].color = plateColor(provinces[i].plate);
+      provinces[i].color = col;
+      provinces[i].prevColor = col;
+      provinces[i].colorBlend = 1;
       provinces[i].soldiers = 1;
       provinces[i].maxHp = getProvinceDefenseHp(provinces[i]);
       provinces[i].hp = provinces[i].maxHp;
@@ -786,6 +866,8 @@
       provinces[i].folkPower = 0;
       provinces[i].flash = 0;
     }
+    userContribCount = {};
+    userLastHitTs = {};
     commanderScores = {};
     projectiles = [];
     explosions = [];
@@ -795,6 +877,7 @@
     roundOver = false;
     winnerBanner = '';
     autoResetAt = 0;
+    lastReinforceTick = Date.now();
     roundEndAt = Date.now() + roundSec * 1000;
     if (eventsListEl) eventsListEl.innerHTML = '<div class="event-item">Yeni 81 İl savaşı başladı!</div>';
     if (strikePopup) strikePopup.classList.remove('show');
@@ -890,6 +973,7 @@
       now = Date.now();
     }
 
+    runTimedReinforcements(now);
     runBotBattle(now);
 
     var rem = Math.max(0, Math.ceil((roundEndAt - now) / 1000));
@@ -930,6 +1014,18 @@
 
     var box = getMapBox();
 
+    var empireSizes = {};
+    var topLeaderPlate = 0;
+    var topLeaderCount = 1;
+    for (var es = 0; es < provinces.length; es++) {
+      var owPl = provinces[es].ownerPlate;
+      empireSizes[owPl] = (empireSizes[owPl] || 0) + 1;
+      if (empireSizes[owPl] > topLeaderCount) {
+        topLeaderCount = empireSizes[owPl];
+        topLeaderPlate = owPl;
+      }
+    }
+
     ctx.save();
     ctx.fillStyle = '#0b1930';
     for (var sIdx = 0; sIdx < provinces.length; sIdx++) {
@@ -952,9 +1048,22 @@
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
       pr.flash = Math.max(0, pr.flash - 0.06);
+      if (pr.colorBlend < 1) {
+        pr.colorBlend = Math.min(1, pr.colorBlend + 0.08);
+      }
       if (!pr.rings) continue;
 
-      var elev = pr.flash > 0.15 ? 2.5 : 0;
+      var elev = pr.colorBlend < 1 ? (1 - pr.colorBlend) * 3.5 : (pr.flash > 0.15 ? 2.2 : 0);
+      var smoothFill = pr.colorBlend < 1
+        ? lerpColorHex(pr.prevColor, pr.color, pr.colorBlend)
+        : pr.color;
+
+      var empSize = empireSizes[pr.ownerPlate] || 1;
+      var borderWidth = empSize >= 10 ? 1.65 : (empSize >= 4 ? 1.3 : 0.95);
+      var borderColor = pr.shield > 0
+        ? '#38bdf8'
+        : (empSize >= 10 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(15, 23, 42, 0.88)');
+
       for (var r = 0; r < pr.rings.length; r++) {
         var ring = pr.rings[r];
         ctx.beginPath();
@@ -965,11 +1074,11 @@
         }
         ctx.closePath();
 
-        ctx.fillStyle = pr.flash > 0.25 ? '#ffffff' : pr.color;
+        ctx.fillStyle = pr.flash > 0.35 ? '#ffffff' : smoothFill;
         ctx.fill();
 
-        ctx.strokeStyle = pr.shield > 0 ? '#38bdf8' : 'rgba(15, 23, 42, 0.88)';
-        ctx.lineWidth = pr.shield > 0 ? 1.8 : 0.95;
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = pr.shield > 0 ? 1.9 : borderWidth;
         ctx.stroke();
       }
     }
@@ -977,9 +1086,15 @@
     for (var j = 0; j < provinces.length; j++) {
       var prov = provinces[j];
       var pos = toScreen3D(prov.nx, prov.ny, 1, box);
+      var isCapitalOfLeader = topLeaderPlate > 0 && prov.plate === topLeaderPlate && topLeaderCount >= 3;
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
+
+      if (isCapitalOfLeader) {
+        ctx.font = '900 7px system-ui, sans-serif';
+        ctx.fillText('👑', pos.x, pos.y - 9.2);
+      }
 
       ctx.font = '900 6.8px system-ui, sans-serif';
       ctx.lineWidth = 2.1;
@@ -1106,6 +1221,7 @@
       ctx.restore();
     }
 
+    // Anında Görünür Rozet Etiketleri
     for (var b = nameBalloons.length - 1; b >= 0; b--) {
       var bl = nameBalloons[b];
       bl.life -= 1;
@@ -1113,15 +1229,22 @@
       var bp = provinces[bl.plate - 1];
       if (!bp) continue;
       var bPos = toScreen3D(bp.nx, bp.ny, 4, box);
+      var fadeRatio = bl.life > 20 ? 1 : (bl.life / 20);
+
       ctx.save();
-      ctx.globalAlpha = Math.min(1, bl.life / 25);
+      ctx.globalAlpha = Math.max(0, Math.min(1, fadeRatio));
       ctx.font = '800 8.5px system-ui, sans-serif';
-      var tw = ctx.measureText(bl.text).width + 10;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-      ctx.fillRect(bPos.x - tw * 0.5, bPos.y - 20, tw, 12);
+      var tw = ctx.measureText(bl.text).width + 12;
+      var bx = Math.max(8, Math.min(width - tw - 8, bPos.x - tw * 0.5));
+      var by = Math.max(46, bPos.y - 20);
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.96)';
+      ctx.fillRect(bx, by, tw, 13);
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 0.9;
+      ctx.strokeRect(bx, by, tw, 13);
       ctx.fillStyle = '#fde047';
-      ctx.textAlign = 'center';
-      ctx.fillText(bl.text, bPos.x, bPos.y - 14);
+      ctx.textAlign = 'left';
+      ctx.fillText(bl.text, bx + 6, by + 9.5);
       ctx.restore();
     }
 
