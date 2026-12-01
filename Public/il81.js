@@ -16,7 +16,6 @@
   var width = window.innerWidth || 360;
   var height = window.innerHeight || 640;
 
-  // 81 İl Plaka, Ad ve Yedek Merkez Koordinatları
   var PROVINCES_RAW = [
     [1, 'Adana', 0.49, 0.77], [2, 'Adıyaman', 0.64, 0.68], [3, 'Afyonkarahisar', 0.25, 0.54],
     [4, 'Ağrı', 0.89, 0.44], [5, 'Amasya', 0.50, 0.27], [6, 'Ankara', 0.36, 0.43],
@@ -434,6 +433,31 @@
     return cnt;
   }
 
+  // Bir imparatorluğun toplam asker gücü
+  function getEmpireSoldiers(ownerPlate) {
+    var total = 0;
+    for (var i = 0; i < provinces.length; i++) {
+      if (provinces[i].ownerPlate === ownerPlate) {
+        total += Math.max(1, provinces[i].soldiers);
+      }
+    }
+    return Math.max(1, total);
+  }
+
+  // Saldırganın asker gücüne göre ürettiği hasar
+  function computeAttackDamage(attackerOwnerPlate, baseDmg) {
+    var atkSoldiers = getEmpireSoldiers(attackerOwnerPlate);
+    // 1 askerde düşük güç (0.42x), asker arttıkça güçlenir
+    var soldierFactor = 0.35 + Math.sqrt(atkSoldiers) * 0.45;
+    return Math.round(baseDmg * soldierFactor);
+  }
+
+  // Hedef ilin asker sayısına göre savunma dayanıklılığı
+  function getProvinceDefenseHp(prov) {
+    var s = Math.max(1, prov.soldiers);
+    return 90 + (s - 1) * 45;
+  }
+
   function findBorderTarget(attackerOwnerPlate) {
     var enemyTargets = [];
     for (var i = 0; i < provinces.length; i++) {
@@ -459,10 +483,20 @@
 
   function conquerProvince(targetProv, newOwnerPlate, commanderName) {
     if (targetProv.ownerPlate === newOwnerPlate) return;
+
+    // Fetih için saldıran imparatorluğun asker gücü hedef ilinkinden düşük olmamalı
+    var atkSoldiers = getEmpireSoldiers(newOwnerPlate);
+    var defSoldiers = Math.max(1, targetProv.soldiers);
+    if (atkSoldiers < defSoldiers) {
+      targetProv.hp = Math.max(18, Math.round(getProvinceDefenseHp(targetProv) * 0.2));
+      return;
+    }
+
     targetProv.ownerPlate = newOwnerPlate;
     targetProv.color = plateColor(newOwnerPlate);
-    targetProv.hp = 100;
-    targetProv.soldiers = Math.max(1, targetProv.soldiers + 1);
+    targetProv.soldiers = Math.max(1, Math.min(targetProv.soldiers, Math.max(1, atkSoldiers - 1)));
+    targetProv.maxHp = getProvinceDefenseHp(targetProv);
+    targetProv.hp = targetProv.maxHp;
     targetProv.flash = 1;
 
     if (commanderName) {
@@ -485,10 +519,16 @@
     if (!homeProv) return;
 
     if (homeProv.ownerPlate !== attackerOwnerPlate) {
+      var atkPower = getEmpireSoldiers(attackerOwnerPlate);
+      if (atkPower < homeProv.soldiers) {
+        pushMergedEvent('revolt_fail_' + attackerOwnerPlate, '🛡️ ' + homeProv.plate + ' ' + homeProv.name + ' asker sayısıyla ayaklanmayı püskürttü!', homeProv.color);
+        return;
+      }
       homeProv.ownerPlate = attackerOwnerPlate;
       homeProv.color = plateColor(attackerOwnerPlate);
-      homeProv.hp = 100;
-      homeProv.soldiers += 3;
+      homeProv.soldiers += 2;
+      homeProv.maxHp = getProvinceDefenseHp(homeProv);
+      homeProv.hp = homeProv.maxHp;
       homeProv.shield = Math.max(homeProv.shield, 35);
       homeProv.flash = 1;
       playFx(320, 780, 0.2, 'sine');
@@ -502,8 +542,9 @@
       var myOwned = provinces.filter(function (p) { return p.ownerPlate === attackerOwnerPlate; });
       for (var s = 0; s < myOwned.length; s++) {
         myOwned[s].shield = Math.min(100, myOwned[s].shield + 45);
-        myOwned[s].hp = Math.min(100, myOwned[s].hp + 25);
         myOwned[s].soldiers += 1;
+        myOwned[s].maxHp = getProvinceDefenseHp(myOwned[s]);
+        myOwned[s].hp = Math.min(myOwned[s].maxHp, myOwned[s].hp + 45);
         myOwned[s].flash = 0.8;
       }
       playFx(480, 880, 0.18, 'sine');
@@ -514,16 +555,18 @@
     }
 
     var specs = {
-      rose: { title: '🌹 TOPÇU ATEŞİ', hits: 1, dmg: 65, arc: 20, color: '#fbbf24' },
-      rosa: { title: '💣 HAVAN SALVOSU', hits: 2, dmg: 85, arc: 36, color: '#fb923c' },
-      doughnut: { title: '🚀 BALİSTİK FÜZE', hits: 2, dmg: 120, arc: 52, color: '#f97316' },
-      singing: { title: '✈️ HAVA FİLOSU', hits: 4, dmg: 110, arc: 16, color: '#38bdf8' },
-      sparkle: { title: '☢️ NÜKLEER DARBE', hits: 6, dmg: 180, arc: 68, color: '#fef08a' }
+      rose: { title: '🌹 TOPÇU ATEŞİ', hits: 1, dmg: 55, arc: 20, color: '#fbbf24' },
+      rosa: { title: '💣 HAVAN SALVOSU', hits: 2, dmg: 80, arc: 36, color: '#fb923c' },
+      doughnut: { title: '🚀 BALİSTİK FÜZE', hits: 2, dmg: 115, arc: 52, color: '#f97316' },
+      singing: { title: '✈️ HAVA FİLOSU', hits: 4, dmg: 105, arc: 16, color: '#38bdf8' },
+      sparkle: { title: '☢️ NÜKLEER DARBE', hits: 6, dmg: 175, arc: 68, color: '#fef08a' }
     };
     var cfg = specs[weaponType] || specs.rose;
 
     var firstPair = findBorderTarget(attackerOwnerPlate);
     if (!firstPair) return;
+
+    var scaledDmg = computeAttackDamage(attackerOwnerPlate, cfg.dmg);
 
     for (var h = 0; h < cfg.hits; h++) {
       var pair = h === 0 ? firstPair : (findBorderTarget(attackerOwnerPlate) || firstPair);
@@ -534,7 +577,7 @@
         ty: pair.to.ny,
         targetPlate: pair.to.plate,
         attackerPlate: attackerOwnerPlate,
-        dmg: cfg.dmg,
+        dmg: scaledDmg,
         weaponType: weaponType,
         arc: cfg.arc,
         color: cfg.color,
@@ -561,6 +604,8 @@
 
     userHomePlate[userKey] = plate;
     prov.soldiers += 1;
+    prov.maxHp = getProvinceDefenseHp(prov);
+    prov.hp = Math.min(prov.maxHp, prov.hp + 40);
     prov.folkPower = Math.min(100, prov.folkPower + 28);
     prov.flash = 0.6;
 
@@ -592,6 +637,8 @@
       var myP = provinces[userHomePlate[uKey] - 1];
       if (myP) {
         myP.soldiers += 1;
+        myP.maxHp = getProvinceDefenseHp(myP);
+        myP.hp = Math.min(myP.maxHp, myP.hp + 30);
         myP.folkPower = Math.min(100, myP.folkPower + 18);
         if (myP.folkPower >= 100) {
           myP.folkPower = 0;
@@ -648,7 +695,11 @@
       userHomePlate[uKey] = plate;
     }
     var prov = provinces[plate - 1];
-    if (prov) prov.soldiers += Math.max(1, Number(d.count) || 1);
+    if (prov) {
+      prov.soldiers += Math.max(1, Number(d.count) || 1);
+      prov.maxHp = getProvinceDefenseHp(prov);
+      prov.hp = prov.maxHp;
+    }
     var weapon = d.weapon || mapGiftToWeapon(d.giftName, d.pullPower);
     fireWeaponFromProvince(plate, weapon, name);
   }
@@ -661,9 +712,16 @@
     if (now - lastBotTick < interval) return;
     lastBotTick = now;
 
-    var rndProv = provinces[Math.floor(Math.random() * provinces.length)];
-    var pair = findBorderTarget(rndProv.ownerPlate);
+    // En az 2 askeri olan iller veya dengeli bot akını saldırı başlatabilsin
+    var eligible = provinces.filter(function (p) { return p.soldiers >= 2; });
+    var attackerProv = eligible.length > 0
+      ? eligible[Math.floor(Math.random() * eligible.length)]
+      : provinces[Math.floor(Math.random() * provinces.length)];
+
+    var pair = findBorderTarget(attackerProv.ownerPlate);
     if (!pair) return;
+
+    var botDmg = computeAttackDamage(attackerProv.ownerPlate, 32);
 
     projectiles.push({
       sx: pair.from.nx,
@@ -671,8 +729,8 @@
       tx: pair.to.nx,
       ty: pair.to.ny,
       targetPlate: pair.to.plate,
-      attackerPlate: rndProv.ownerPlate,
-      dmg: 45,
+      attackerPlate: attackerProv.ownerPlate,
+      dmg: botDmg,
       weaponType: 'rose',
       arc: 16,
       color: '#fbbf24',
@@ -721,10 +779,11 @@
     for (var i = 0; i < provinces.length; i++) {
       provinces[i].ownerPlate = provinces[i].plate;
       provinces[i].color = plateColor(provinces[i].plate);
-      provinces[i].hp = 100;
+      provinces[i].soldiers = 1;
+      provinces[i].maxHp = getProvinceDefenseHp(provinces[i]);
+      provinces[i].hp = provinces[i].maxHp;
       provinces[i].shield = 0;
       provinces[i].folkPower = 0;
-      provinces[i].soldiers = 1;
       provinces[i].flash = 0;
     }
     commanderScores = {};
@@ -804,7 +863,6 @@
     }
   }
 
-  // Canlı Savaş Akışı'nın hemen altında, alt yorum alanını kaplamayan kompakt harita kutusu
   function getMapBox() {
     var topY = 252;
     var mapW = Math.min(width - 28, 316);
@@ -872,7 +930,6 @@
 
     var box = getMapBox();
 
-    // 1) 3D Kabartma Alt Gölge Katmanı
     ctx.save();
     ctx.fillStyle = '#0b1930';
     for (var sIdx = 0; sIdx < provinces.length; sIdx++) {
@@ -892,7 +949,6 @@
     }
     ctx.restore();
 
-    // 2) Gerçek 81 İl GeoJSON Sınır Poligonları
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
       pr.flash = Math.max(0, pr.flash - 0.06);
@@ -918,7 +974,6 @@
       }
     }
 
-    // 3) İl İçinde Temiz Plaka + Asker Sayısı
     for (var j = 0; j < provinces.length; j++) {
       var prov = provinces[j];
       var pos = toScreen3D(prov.nx, prov.ny, 1, box);
@@ -940,7 +995,6 @@
       ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 3.8);
     }
 
-    // 4) Balistik Yaylar ve Mermiler
     for (var m = projectiles.length - 1; m >= 0; m--) {
       var pj = projectiles[m];
       pj.frame += 1;
@@ -993,7 +1047,7 @@
 
           if (targetP.hp <= 0) {
             conquerProvince(targetP, pj.attackerPlate, pj.commander);
-            if (pj.commander) {
+            if (pj.commander && targetP.ownerPlate === pj.attackerPlate) {
               var atkP = provinces[pj.attackerPlate - 1];
               pushMergedEvent(
                 'conq_' + pj.attackerPlate + '_' + targetP.plate,
@@ -1010,7 +1064,6 @@
       }
     }
 
-    // 5) Şok Dalgası & Nükleer Işık Sütunu
     for (var ex = explosions.length - 1; ex >= 0; ex--) {
       var ep = explosions[ex];
       ep.r += (ep.maxR - ep.r) * 0.24;
@@ -1036,7 +1089,6 @@
       ctx.restore();
     }
 
-    // 6) Parçacıklar
     for (var ptIdx = particles.length - 1; ptIdx >= 0; ptIdx--) {
       var ptObj = particles[ptIdx];
       ptObj.x += ptObj.vx;
@@ -1054,7 +1106,6 @@
       ctx.restore();
     }
 
-    // 7) En fazla 3 isim balonu
     for (var b = nameBalloons.length - 1; b >= 0; b--) {
       var bl = nameBalloons[b];
       bl.life -= 1;
@@ -1074,7 +1125,6 @@
       ctx.restore();
     }
 
-    // 8) Zafer Ekranı
     if (roundOver && winnerBanner) {
       var zw = Math.min(width - 24, 320);
       var zx = (width - zw) * 0.5;
