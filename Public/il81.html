@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>81 İl Savaş Oyunu — HD Fetih Haritası</title>
+  <title>81 İl Savaş Oyunu — Gerçek GeoJSON Harita</title>
   <link rel="stylesheet" href="il81.css" />
 </head>
 <body>
   <div class="top-bar">
-    <div class="badge" id="mStatusBadge">81 İl Savaşı Hazır</div>
+    <div class="badge" id="mStatusBadge">81 İl Haritası Hazır</div>
     <div class="top-actions">
       <a class="btn-mini" href="index.html">🪢 Halat</a>
       <a class="btn-mini" href="kale.html">🏰 Kale</a>
@@ -22,7 +22,7 @@
     </div>
   </div>
 
-  <!-- Üst HUD: Süre + Liderlik + Hediye Rehberi -->
+  <!-- Merkez Üst HUD: 1. Süre -> 2. Liderlikler -> 3. Canlı Savaş Akışı (Max 3 Satır) -->
   <div class="hud-top-area">
     <div class="timer-pill" id="mTimerPill">⏱ 05:00 • 81 İL MEMLEKET SAVAŞI</div>
 
@@ -30,32 +30,23 @@
       <div class="rank-card">
         <div class="rank-title">👑 EN BÜYÜK İMPARATORLUKLAR</div>
         <div class="rank-list" id="mTopEmpires">
-          <div class="rank-row">1. 34 İstanbul — 1 İl</div>
+          <div class="rank-row">1. 34 İstanbul (1 il)</div>
         </div>
       </div>
       <div class="rank-card">
         <div class="rank-title">🎖️ EN İYİ KOMUTANLAR</div>
         <div class="rank-list" id="mTopCommanders">
-          <div class="rank-row">Komutan bekleniyor...</div>
+          <div class="rank-row">Henüz fetih yok...</div>
         </div>
       </div>
     </div>
 
-    <div class="weapon-strip">
-      <span>🌹 Topçu</span>
-      <span>💣 Havan</span>
-      <span>🍩 Füze</span>
-      <span>🎤 Hava Filosu</span>
-      <span>✨ Nükleer</span>
-      <span>🛡️ Kalkan</span>
-    </div>
-  </div>
-
-  <!-- Kalabalıkta Okunan Birleşik Son Olaylar -->
-  <div class="events-dock">
-    <div class="events-title">⚡ CANLI SAVAŞ AKIŞI</div>
-    <div class="events-list" id="mEventsList">
-      <div class="event-item">Plaka (34, 06, 51) veya şehir adı yazarak katılın!</div>
+    <!-- Hediye şeridi yerine Canlı Savaş Akışı (Max 3 satır alt alta) -->
+    <div class="events-box" id="mEventsBox">
+      <div class="events-title">⚡ CANLI SAVAŞ AKIŞI</div>
+      <div class="events-list" id="mEventsList">
+        <div class="event-item">Plaka (34, 06, 51) veya şehir adı yazarak katılın!</div>
+      </div>
     </div>
   </div>
 
