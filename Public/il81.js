@@ -6,6 +6,7 @@
   var topEmpiresEl = document.getElementById('mTopEmpires');
   var topCommandersEl = document.getElementById('mTopCommanders');
   var eventsListEl = document.getElementById('mEventsList');
+  var badgeListEl = document.getElementById('mBadgeList');
 
   var strikePopup = document.getElementById('mStrikePopup');
   var strikeBadge = document.getElementById('mStrikeBadge');
@@ -76,10 +77,13 @@
   var userLastHitTs = {};
   var commanderScores = {};
   var eventLog = [];
+  var badgePanelLog = [];
   var projectiles = [];
   var explosions = [];
   var particles = [];
-  var nameBalloons = [];
+
+  var BADGE_DURATION_MS = 5000;
+  var activeMapBadge = null;
 
   var roundSec = 300;
   var roundEndAt = Date.now() + roundSec * 1000;
@@ -363,6 +367,17 @@
     }).join('');
   }
 
+  function pushBadgePanelEntry(labelText, color) {
+    badgePanelLog.unshift({ text: labelText, color: color || '#fbbf24' });
+    if (badgePanelLog.length > 3) badgePanelLog.length = 3;
+    if (!badgeListEl) return;
+    badgeListEl.innerHTML = badgePanelLog.slice(0, 3).map(function (b) {
+      return '<div class="event-item" style="border-left-color:' + b.color + '">' +
+        String(b.text).replace(/</g, '&lt;') +
+        '</div>';
+    }).join('');
+  }
+
   function getViewerBadge(uKey, isFirstJoin, now) {
     var cnt = userContribCount[uKey] || 1;
     var prevTs = userLastHitTs[uKey] || 0;
@@ -376,22 +391,22 @@
     return '🪖 Asker';
   }
 
-  function addMapBalloon(plate, nickname, uKey, isFirstJoin) {
+  function triggerBadge(plate, nickname, uKey, isFirstJoin) {
     var prov = provinces[plate - 1];
     if (!prov) return;
     var now = Date.now();
     var badge = getViewerBadge(uKey, isFirstJoin, now);
     userLastHitTs[uKey] = now;
 
-    nameBalloons = nameBalloons.filter(function (item) { return item.uKey !== uKey; });
-    nameBalloons.unshift({
+    var lineText = badge + ' • ' + nickname + ' (' + prov.plate + ' ' + prov.name + ')';
+    activeMapBadge = {
       uKey: uKey,
       plate: plate,
-      text: badge + ' • ' + nickname + ' (' + prov.name + ')',
-      life: 110,
-      maxLife: 110
-    });
-    if (nameBalloons.length > 2) nameBalloons.length = 2;
+      text: lineText,
+      expiresAt: now + BADGE_DURATION_MS
+    };
+
+    pushBadgePanelEntry(lineText, prov.color);
   }
 
   function spawnRealisticExplosion(x, y, weaponType) {
@@ -664,25 +679,24 @@
     }
   }
 
-  function joinProvince(userKey, nickname, plate, isAutoAssign) {
+  function addOneSoldierToProvince(userKey, nickname, plate, isFirstJoin) {
     if (roundOver) return;
     var prov = provinces[plate - 1];
     if (!prov) return;
 
-    var isFirstJoin = !userHomePlate[userKey];
     userHomePlate[userKey] = plate;
     userContribCount[userKey] = (userContribCount[userKey] || 0) + 1;
 
     prov.soldiers += 1;
     prov.maxHp = getProvinceDefenseHp(prov);
-    prov.hp = Math.min(prov.maxHp, prov.hp + 40);
-    prov.folkPower = Math.min(100, prov.folkPower + 28);
+    prov.hp = Math.min(prov.maxHp, prov.hp + 25);
+    prov.folkPower = Math.min(100, prov.folkPower + 25);
     prov.flash = 0.6;
 
-    addMapBalloon(plate, nickname, userKey, isFirstJoin);
+    triggerBadge(plate, nickname, userKey, isFirstJoin);
     pushMergedEvent(
       'join_' + plate,
-      '🪖 ' + prov.plate + ' ' + prov.name + ' (' + prov.soldiers + ' asker)',
+      '🪖 ' + nickname + ' → ' + prov.plate + ' ' + prov.name + ' (+1 asker, toplam ' + prov.soldiers + ')',
       prov.color
     );
 
@@ -696,34 +710,18 @@
     if (roundOver) return;
     var name = (nickname || '').trim() || 'Komutan';
     var uKey = String(userId || name).toLowerCase();
-    var plate = parseCityFromComment(text);
+    var parsedPlate = parseCityFromComment(text);
+    var isFirstJoin = !userHomePlate[uKey];
+    var targetPlate = parsedPlate || userHomePlate[uKey] || 34;
 
-    if (plate) {
-      joinProvince(uKey, name, plate, false);
-      return;
-    }
-
-    if (userHomePlate[uKey]) {
-      userContribCount[uKey] = (userContribCount[uKey] || 0) + 1;
-      var myP = provinces[userHomePlate[uKey] - 1];
-      if (myP) {
-        myP.soldiers += 1;
-        myP.maxHp = getProvinceDefenseHp(myP);
-        myP.hp = Math.min(myP.maxHp, myP.hp + 30);
-        myP.folkPower = Math.min(100, myP.folkPower + 18);
-        addMapBalloon(myP.plate, name, uKey, false);
-        if (myP.folkPower >= 100) {
-          myP.folkPower = 0;
-          fireWeaponFromProvince(myP.plate, 'rose', name);
-        }
-      }
-    }
+    addOneSoldierToProvince(uKey, name, targetPlate, isFirstJoin);
   }
 
   function handleLikeOrSocial(nickname, userId, boost) {
     if (roundOver) return;
     var name = (nickname || '').trim() || 'Destekçi';
     var uKey = String(userId || name).toLowerCase();
+    var isFirstJoin = !userHomePlate[uKey];
     var plate = userHomePlate[uKey];
 
     if (!plate) {
@@ -732,15 +730,14 @@
         ? emptyList[Math.floor(Math.random() * emptyList.length)]
         : provinces[Math.floor(Math.random() * provinces.length)];
       plate = pick.plate;
-      joinProvince(uKey, name, plate, true);
-      return;
+      userHomePlate[uKey] = plate;
     }
 
     userContribCount[uKey] = (userContribCount[uKey] || 0) + 1;
     var prov = provinces[plate - 1];
     if (!prov) return;
     prov.folkPower += (boost || 22);
-    addMapBalloon(plate, name, uKey, false);
+    triggerBadge(plate, name, uKey, isFirstJoin);
 
     if (prov.folkPower >= 100) {
       prov.folkPower = 0;
@@ -763,6 +760,7 @@
     if (roundOver || !d) return;
     var name = (d.nickname || '').trim() || 'Komutan';
     var uKey = String(d.userId || name).toLowerCase();
+    var isFirstJoin = !userHomePlate[uKey];
     var plate = userHomePlate[uKey];
     if (!plate) {
       plate = provinces[Math.floor(Math.random() * provinces.length)].plate;
@@ -775,7 +773,7 @@
       prov.maxHp = getProvinceDefenseHp(prov);
       prov.hp = prov.maxHp;
     }
-    addMapBalloon(plate, name, uKey, false);
+    triggerBadge(plate, name, uKey, isFirstJoin);
     var weapon = d.weapon || mapGiftToWeapon(d.giftName, d.pullPower);
     fireWeaponFromProvince(plate, weapon, name);
   }
@@ -870,14 +868,16 @@
     projectiles = [];
     explosions = [];
     particles = [];
-    nameBalloons = [];
+    activeMapBadge = null;
     eventLog = [];
+    badgePanelLog = [];
     roundOver = false;
     winnerBanner = '';
     autoResetAt = 0;
     lastReinforceTick = Date.now();
     roundEndAt = Date.now() + roundSec * 1000;
     if (eventsListEl) eventsListEl.innerHTML = '<div class="event-item">Yeni 81 İl savaşı başladı!</div>';
+    if (badgeListEl) badgeListEl.innerHTML = '<div class="event-item">Henüz rozet tetiklenmedi...</div>';
     if (strikePopup) strikePopup.classList.remove('show');
     if (statusBadge) statusBadge.textContent = geoLoaded ? '81 İl Gerçek GeoJSON Aktif' : 'Yeni 81 İl haritası başladı';
   }
@@ -945,10 +945,10 @@
   }
 
   function getMapBox() {
-    var topY = 252;
+    var topY = 296;
     var mapW = Math.min(width - 28, 316);
     var desiredH = Math.round(mapW * 0.54);
-    var maxAllowedH = Math.max(140, height - topY - 210);
+    var maxAllowedH = Math.max(132, height - topY - 195);
     var mapH = Math.min(desiredH, maxAllowedH);
     var mapX = (width - mapW) * 0.5;
     return { x: mapX, y: topY, w: mapW, h: mapH };
@@ -963,7 +963,6 @@
     return { x: sx, y: sy };
   }
 
-  // Poligonu kendi merkezine doğru hafifçe çekerek komşu sınırlar arasında boşluk bırakır
   function getSeparatedPoint(nx, ny, cx, cy, gapFactor) {
     return [
       cx + (nx - cx) * gapFactor,
@@ -1033,7 +1032,6 @@
       }
     }
 
-    // 1) 3D Kabartma Alt Gölge Katmanı (ayrık sınırlarla)
     ctx.save();
     ctx.fillStyle = '#091426';
     for (var sIdx = 0; sIdx < provinces.length; sIdx++) {
@@ -1054,7 +1052,6 @@
     }
     ctx.restore();
 
-    // 2) Ayrık Sınırlı 81 İl Poligonları
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
       pr.flash = Math.max(0, pr.flash - 0.06);
@@ -1094,7 +1091,6 @@
       }
     }
 
-    // 3) İl İçinde Temiz Plaka + Asker Sayısı
     for (var j = 0; j < provinces.length; j++) {
       var prov = provinces[j];
       var pos = toScreen3D(prov.nx, prov.ny, 1, box);
@@ -1122,7 +1118,6 @@
       ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 3.6);
     }
 
-    // 4) Balistik Yaylar ve Mermiler
     for (var m = projectiles.length - 1; m >= 0; m--) {
       var pj = projectiles[m];
       pj.frame += 1;
@@ -1192,7 +1187,6 @@
       }
     }
 
-    // 5) Şok Dalgası & Nükleer Işık Sütunu
     for (var ex = explosions.length - 1; ex >= 0; ex--) {
       var ep = explosions[ex];
       ep.r += (ep.maxR - ep.r) * 0.24;
@@ -1218,7 +1212,6 @@
       ctx.restore();
     }
 
-    // 6) Parçacıklar
     for (var ptIdx = particles.length - 1; ptIdx >= 0; ptIdx--) {
       var ptObj = particles[ptIdx];
       ptObj.x += ptObj.vx;
@@ -1236,31 +1229,26 @@
       ctx.restore();
     }
 
-    // 7) Anında Görünür Rozet Etiketleri (plakaların üstünü kapatmayacak şekilde üst banda hizalı)
-    for (var b = nameBalloons.length - 1; b >= 0; b--) {
-      var bl = nameBalloons[b];
-      bl.life -= 1;
-      if (bl.life <= 0) { nameBalloons.splice(b, 1); continue; }
-      var fadeRatio = bl.life > 20 ? 1 : (bl.life / 20);
-
+    if (activeMapBadge && now < activeMapBadge.expiresAt) {
       ctx.save();
-      ctx.globalAlpha = Math.max(0, Math.min(1, fadeRatio));
-      ctx.font = '800 8.5px system-ui, sans-serif';
-      var tw = ctx.measureText(bl.text).width + 12;
+      ctx.globalAlpha = 1;
+      ctx.font = '800 8.8px system-ui, sans-serif';
+      var tw = ctx.measureText(activeMapBadge.text).width + 14;
       var bx = Math.max(10, Math.min(width - tw - 10, (width - tw) * 0.5));
-      var by = box.y - 16 - (b * 15);
+      var by = Math.max(46, box.y - 16);
       ctx.fillStyle = 'rgba(2, 6, 23, 0.96)';
-      ctx.fillRect(bx, by, tw, 13);
+      ctx.fillRect(bx, by, tw, 14);
       ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 0.9;
-      ctx.strokeRect(bx, by, tw, 13);
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, tw, 14);
       ctx.fillStyle = '#fde047';
       ctx.textAlign = 'left';
-      ctx.fillText(bl.text, bx + 6, by + 9.5);
+      ctx.fillText(activeMapBadge.text, bx + 7, by + 10);
       ctx.restore();
+    } else if (activeMapBadge && now >= activeMapBadge.expiresAt) {
+      activeMapBadge = null;
     }
 
-    // 8) Zafer Ekranı
     if (roundOver && winnerBanner) {
       var zw = Math.min(width - 24, 320);
       var zx = (width - zw) * 0.5;
