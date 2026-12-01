@@ -47,6 +47,17 @@
     [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.28, 0.24]
   ];
 
+  // Gerçekçi Türkiye dış sınır çokgeni (Trakya + Anadolu + Hatay + Doğu)
+  var TURKEY_OUTLINE = [
+    [0.02, 0.17], [0.05, 0.10], [0.11, 0.10], [0.14, 0.16], [0.10, 0.23],
+    [0.06, 0.24], [0.04, 0.38], [0.05, 0.52], [0.04, 0.66], [0.09, 0.78],
+    [0.16, 0.83], [0.24, 0.86], [0.34, 0.85], [0.45, 0.87], [0.51, 0.94],
+    [0.55, 0.91], [0.54, 0.83], [0.62, 0.82], [0.74, 0.80], [0.85, 0.76],
+    [0.95, 0.73], [0.99, 0.65], [0.97, 0.50], [0.99, 0.34], [0.93, 0.22],
+    [0.86, 0.14], [0.76, 0.17], [0.65, 0.21], [0.54, 0.16], [0.45, 0.12],
+    [0.34, 0.15], [0.24, 0.20], [0.17, 0.18]
+  ];
+
   var ALIASES = {
     'antep': 27, 'gaziantep': 27,
     'urfa': 63, 'sanliurfa': 63, 'şanlıurfa': 63,
@@ -55,8 +66,7 @@
     'adapazari': 54, 'adapazarı': 54, 'sakarya': 54,
     'icel': 33, 'içel': 33, 'mersin': 33,
     'afyon': 3, 'afyonkarahisar': 3,
-    'antakya': 31, 'hatay': 31,
-    'istanbul': 34, 'İstanbul': 34
+    'antakya': 31, 'hatay': 31
   };
 
   var provinces = [];
@@ -89,7 +99,72 @@
 
   function plateColor(plate) {
     var hue = (plate * 47) % 360;
-    return 'hsl(' + hue + ', 76%, 52%)';
+    return 'hsl(' + hue + ', 74%, 50%)';
+  }
+
+  // Yarım düzlem kesimi ile her il için gerçekçi poligon sınır (Voronoi benzeri) üretir
+  function clipPolyHalfPlane(poly, ax, ay, bx, by, mx, my) {
+    var out = [];
+    var nx = -(by - ay);
+    var ny = (bx - ax);
+    if (nx * (mx - ax) + ny * (my - ay) < 0) {
+      nx = -nx;
+      ny = -ny;
+    }
+    function inside(px, py) {
+      return (px - mx) * nx + (py - my) * ny >= -1e-7;
+    }
+    function intersect(p1, p2) {
+      var d1 = (p1[0] - mx) * nx + (p1[1] - my) * ny;
+      var d2 = (p2[0] - mx) * nx + (p2[1] - my) * ny;
+      var denom = d1 - d2;
+      if (Math.abs(denom) < 1e-9) return p1;
+      var t = d1 / denom;
+      return [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t];
+    }
+    for (var i = 0; i < poly.length; i++) {
+      var cur = poly[i];
+      var nxt = poly[(i + 1) % poly.length];
+      var cIn = inside(cur[0], cur[1]);
+      var nIn = inside(nxt[0], nxt[1]);
+      if (cIn && nIn) {
+        out.push(nxt);
+      } else if (cIn && !nIn) {
+        out.push(intersect(cur, nxt));
+      } else if (!cIn && nIn) {
+        out.push(intersect(cur, nxt));
+        out.push(nxt);
+      }
+    }
+    return out;
+  }
+
+  function computeProvincePolygons() {
+    for (var i = 0; i < provinces.length; i++) {
+      var p = provinces[i];
+      var poly = TURKEY_OUTLINE.map(function (pt) { return [pt[0], pt[1]]; });
+
+      var others = [];
+      for (var j = 0; j < provinces.length; j++) {
+        if (i === j) continue;
+        var dx = (provinces[j].nx - p.nx) * 1.35;
+        var dy = (provinces[j].ny - p.ny);
+        others.push({ idx: j, d2: dx * dx + dy * dy });
+      }
+      others.sort(function (a, b) { return a.d2 - b.d2; });
+
+      for (var k = 0; k < Math.min(18, others.length); k++) {
+        var o = provinces[others[k].idx];
+        var mx = (p.nx + o.nx) * 0.5;
+        var my = (p.ny + o.ny) * 0.5;
+        var vx = o.nx - p.nx;
+        var vy = o.ny - p.ny;
+        // Dik doğru uçları
+        poly = clipPolyHalfPlane(poly, mx - vy, my + vx, mx + vy, my - vx, p.nx, p.ny);
+        if (poly.length < 3) break;
+      }
+      p.polygon = poly;
+    }
   }
 
   function buildProvinces() {
@@ -107,13 +182,13 @@
         maxHp: 100,
         shield: 0,
         folkPower: 0,
-        soldiers: 0,
+        soldiers: 1,
         flash: 0,
-        neighbors: []
+        neighbors: [],
+        polygon: []
       };
     });
 
-    // Yakın komşuluk ağını otomatik kur (gerçek sınır komşuluğu)
     for (var i = 0; i < provinces.length; i++) {
       var dists = [];
       for (var j = 0; j < provinces.length; j++) {
@@ -135,6 +210,8 @@
         }
       }
     }
+
+    computeProvincePolygons();
   }
   buildProvinces();
 
@@ -184,7 +261,6 @@
     }, 2800);
   }
 
-  // Kalabalıkta okunan birleşik bildirim kuyruğu
   function pushMergedEvent(key, labelText, color) {
     var now = Date.now();
     if (eventLog.length > 0 && eventLog[0].key === key && (now - eventLog[0].ts) < 6000) {
@@ -214,24 +290,20 @@
     if (nameBalloons.length > 3) nameBalloons.length = 3;
   }
 
-  // Akıllı yorum ayrıştırıcı: "34 yaşındayım" veya "Aydın abi" gibi cümle içi ifadeleri eler
   function parseCityFromComment(rawText) {
     var text = String(rawText || '').trim();
     if (!text) return null;
     var lower = normTr(text);
 
-    // Yanlış eşleşme filtreleri
     if (/\b\d{1,2}\s*(yas|yaş|yasindayim|yaşındayım|kilo|boy|cm|tl|lira)\b/.test(lower)) return null;
     if (/\b(aydin|batman|van|bolu|mus|agri|kars|ordu|rize|sinop)\s+(abi|abla|kardes|kardeş|dayi|dayı|reis|hocam|selam)\b/.test(lower)) return null;
 
-    // 1) Saf plaka veya "34'ten selamlar", "06 ankara" gibi baştaki plaka
     var numMatch = lower.match(/^(?:0?([1-9]|[1-7][0-9]|8[01]))(?:\b|['’]?(?:ten|tan|den|dan|li|lu|lü|lı))/);
     if (numMatch) {
       var pNum = parseInt(numMatch[1], 10);
       if (pNum >= 1 && pNum <= 81) return pNum;
     }
 
-    // 2) Bilinen takma adlar ve şehir adları
     var words = lower.replace(/[^a-z0-9\s]/g, ' ').split(/\s+/);
     if (words.length <= 4) {
       for (var aKey in ALIASES) {
@@ -293,6 +365,7 @@
     targetProv.ownerPlate = newOwnerPlate;
     targetProv.color = plateColor(newOwnerPlate);
     targetProv.hp = 100;
+    targetProv.soldiers = Math.max(1, targetProv.soldiers + 1);
     targetProv.flash = 1;
 
     if (commanderName) {
@@ -309,16 +382,16 @@
     }
   }
 
-  function fireWeaponFromProvince(attackerOwnerPlate, weaponType, commanderName, giftLabel) {
+  function fireWeaponFromProvince(attackerOwnerPlate, weaponType, commanderName) {
     if (roundOver) return;
     var homeProv = provinces[attackerOwnerPlate - 1];
     if (!homeProv) return;
 
-    // İli işgal edilmişse hediye önce kendi ilini ayaklanmayla geri alır
     if (homeProv.ownerPlate !== attackerOwnerPlate) {
       homeProv.ownerPlate = attackerOwnerPlate;
-      homeProv.color = homeProv.color = plateColor(attackerOwnerPlate);
+      homeProv.color = plateColor(attackerOwnerPlate);
       homeProv.hp = 100;
+      homeProv.soldiers += 3;
       homeProv.shield = Math.max(homeProv.shield, 35);
       homeProv.flash = 1;
       playFx(320, 780, 0.2, 'sine');
@@ -328,27 +401,27 @@
       return;
     }
 
-    // Kalkan hediyesi
     if (weaponType === 'shield') {
       var myOwned = provinces.filter(function (p) { return p.ownerPlate === attackerOwnerPlate; });
       for (var s = 0; s < myOwned.length; s++) {
         myOwned[s].shield = Math.min(100, myOwned[s].shield + 45);
         myOwned[s].hp = Math.min(100, myOwned[s].hp + 25);
+        myOwned[s].soldiers += 1;
         myOwned[s].flash = 0.8;
       }
       playFx(480, 880, 0.18, 'sine');
       var shMsg = '🛡️ ' + commanderName + ' • ' + homeProv.name + ' imparatorluğuna kalkan açtı!';
       pushMergedEvent('shield_' + attackerOwnerPlate, shMsg, '#38bdf8');
-      showStrikeWindow('🛡️ İL KALKANI', commanderName, homeProv.name + ' sınırlarına +45 Kalkan!');
+      showStrikeWindow('🛡️ İL KALKANI', commanderName, homeProv.name + ' sınırlarına +45 Kalkan ve +1 Asker!');
       return;
     }
 
     var specs = {
-      rose: { title: '🌹 TOPÇU ATEŞİ', icon: '💥', hits: 1, dmg: 65, radius: 1 },
-      rosa: { title: '💣 HAVAN SALVOSU', icon: '💣', hits: 2, dmg: 85, radius: 1 },
-      doughnut: { title: '🚀 BALİSTİK FÜZE', icon: '🚀', hits: 2, dmg: 120, radius: 2 },
-      singing: { title: '✈️ HAVA FİLOSU', icon: '✈️', hits: 4, dmg: 110, radius: 2 },
-      sparkle: { title: '☢️ NÜKLEER DARBE', icon: '☢️', hits: 6, dmg: 180, radius: 3 }
+      rose: { title: '🌹 TOPÇU ATEŞİ', icon: '💥', hits: 1, dmg: 65 },
+      rosa: { title: '💣 HAVAN SALVOSU', icon: '💣', hits: 2, dmg: 85 },
+      doughnut: { title: '🚀 BALİSTİK FÜZE', icon: '🚀', hits: 2, dmg: 120 },
+      singing: { title: '✈️ HAVA FİLOSU', icon: '✈️', hits: 4, dmg: 110 },
+      sparkle: { title: '☢️ NÜKLEER DARBE', icon: '☢️', hits: 6, dmg: 180 }
     };
     var cfg = specs[weaponType] || specs.rose;
 
@@ -395,13 +468,13 @@
     addMapBalloon(plate, nickname, isAutoAssign ? '(Oto)' : '');
     pushMergedEvent(
       'join_' + plate,
-      '🪖 ' + prov.plate + ' ' + prov.name + ' iline asker katıldı',
+      '🪖 ' + prov.plate + ' ' + prov.name + ' (' + prov.soldiers + ' asker)',
       prov.color
     );
 
     if (prov.folkPower >= 100) {
       prov.folkPower = 0;
-      fireWeaponFromProvince(plate, 'rose', nickname + ' (Halk Gücü)', 'Halk Gücü');
+      fireWeaponFromProvince(plate, 'rose', nickname + ' (Halk Gücü)');
     }
   }
 
@@ -416,14 +489,14 @@
       return;
     }
 
-    // Yorum atan kişinin zaten kayıtlı ili varsa halk gücünü artır
     if (userHomePlate[uKey]) {
       var myP = provinces[userHomePlate[uKey] - 1];
       if (myP) {
+        myP.soldiers += 1;
         myP.folkPower = Math.min(100, myP.folkPower + 18);
         if (myP.folkPower >= 100) {
           myP.folkPower = 0;
-          fireWeaponFromProvince(myP.plate, 'rose', name, 'Halk Hücumu');
+          fireWeaponFromProvince(myP.plate, 'rose', name);
         }
       }
     }
@@ -435,9 +508,8 @@
     var uKey = String(userId || name).toLowerCase();
     var plate = userHomePlate[uKey];
 
-    // Plaka yazmadan beğenen/hediye atan izleyici boş bir ile atanır
     if (!plate) {
-      var emptyList = provinces.filter(function (p) { return p.soldiers === 0; });
+      var emptyList = provinces.filter(function (p) { return p.soldiers <= 1; });
       var pick = emptyList.length > 0
         ? emptyList[Math.floor(Math.random() * emptyList.length)]
         : provinces[Math.floor(Math.random() * provinces.length)];
@@ -452,7 +524,7 @@
 
     if (prov.folkPower >= 100) {
       prov.folkPower = 0;
-      fireWeaponFromProvince(plate, 'rose', name, 'Halk Hücumu');
+      fireWeaponFromProvince(plate, 'rose', name);
     }
   }
 
@@ -476,11 +548,12 @@
       plate = provinces[Math.floor(Math.random() * provinces.length)].plate;
       userHomePlate[uKey] = plate;
     }
+    var prov = provinces[plate - 1];
+    if (prov) prov.soldiers += Math.max(1, Number(d.count) || 1);
     var weapon = d.weapon || mapGiftToWeapon(d.giftName, d.pullPower);
-    fireWeaponFromProvince(plate, weapon, name, d.giftName || 'Hediye');
+    fireWeaponFromProvince(plate, weapon, name);
   }
 
-  // Otonom Harita Savaşı (Bot döngüsü)
   var lastBotTick = Date.now();
   function runBotBattle(now) {
     var sel = document.getElementById('mBotSpeedSelect');
@@ -558,7 +631,6 @@
     if (statusBadge) statusBadge.textContent = 'Yeni 81 İl haritası başladı';
   }
 
-  // Yönetmen & UI Butonları
   var cleanBtn = document.getElementById('mCleanBtn');
   if (cleanBtn) cleanBtn.onclick = function () { document.body.classList.toggle('clean-mode'); };
 
@@ -595,7 +667,7 @@
       var p = parseCityFromComment(c) || userHomePlate[u.toLowerCase()] || 34;
       userHomePlate[u.toLowerCase()] = p;
       var w = document.getElementById('mWeaponSelect').value;
-      fireWeaponFromProvince(p, w, u, w);
+      fireWeaponFromProvince(p, w, u);
     };
   }
 
@@ -675,7 +747,6 @@
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
 
-    // HD Deniz & Topografik Arka Plan
     var bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.52, 30, width * 0.5, height * 0.52, height * 0.72);
     bgGrad.addColorStop(0, '#0b1d3a');
     bgGrad.addColorStop(0.6, '#061024');
@@ -685,91 +756,83 @@
 
     var box = getMapBox();
 
-    // Taktik Radar Izgarası
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
-    ctx.lineWidth = 1;
-    for (var gx = box.x; gx <= box.x + box.w; gx += 28) {
-      ctx.beginPath(); ctx.moveTo(gx, box.y); ctx.lineTo(gx, box.y + box.h); ctx.stroke();
-    }
-    for (var gy = box.y; gy <= box.y + box.h; gy += 28) {
-      ctx.beginPath(); ctx.moveTo(box.x, gy); ctx.lineTo(box.x + box.w, gy); ctx.stroke();
-    }
-
-    // Sınır ve İttifak Bağlantıları
+    // 1) Gerçekçi Çokgen İl Sınır Bölgeleri (Türkiye Haritası)
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
-      var ptA = toScreen(pr.nx, pr.ny, box);
-      for (var n = 0; n < pr.neighbors.length; n++) {
-        var nbIdx = pr.neighbors[n];
-        if (nbIdx <= i) continue;
-        var nb = provinces[nbIdx];
-        var ptB = toScreen(nb.nx, nb.ny, box);
-        ctx.beginPath();
-        ctx.moveTo(ptA.x, ptA.y);
-        ctx.lineTo(ptB.x, ptB.y);
-        if (pr.ownerPlate === nb.ownerPlate) {
-          ctx.strokeStyle = pr.color;
-          ctx.globalAlpha = 0.42;
-          ctx.lineWidth = 4.5;
-        } else {
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-          ctx.globalAlpha = 1;
-          ctx.lineWidth = 1;
-        }
-        ctx.stroke();
-        ctx.globalAlpha = 1;
+      pr.flash = Math.max(0, pr.flash - 0.06);
+      if (!pr.polygon || pr.polygon.length < 3) continue;
+
+      ctx.beginPath();
+      for (var k = 0; k < pr.polygon.length; k++) {
+        var pt = toScreen(pr.polygon[k][0], pr.polygon[k][1], box);
+        if (k === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
       }
+      ctx.closePath();
+
+      ctx.save();
+      ctx.globalAlpha = pr.flash > 0.2 ? 0.85 : 0.44;
+      ctx.fillStyle = pr.flash > 0.25 ? '#ffffff' : pr.color;
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.36)';
+      ctx.lineWidth = 1.1;
+      ctx.stroke();
     }
 
-    // 81 İl Düğümleri (HD Gölge + Can/Halk Barı + Kalkan + Plaka)
-    var nodeR = Math.max(9.5, Math.min(13.5, width / 29));
+    // Türkiye dış hat vurgusu
+    ctx.beginPath();
+    for (var oIdx = 0; oIdx < TURKEY_OUTLINE.length; oIdx++) {
+      var oPt = toScreen(TURKEY_OUTLINE[oIdx][0], TURKEY_OUTLINE[oIdx][1], box);
+      if (oIdx === 0) ctx.moveTo(oPt.x, oPt.y);
+      else ctx.lineTo(oPt.x, oPt.y);
+    }
+    ctx.closePath();
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 2) İl Merkezleri + Plaka + Canlı Asker Sayısı
+    var nodeR = Math.max(8.5, Math.min(11.5, width / 33));
     for (var j = 0; j < provinces.length; j++) {
       var prov = provinces[j];
       var pos = toScreen(prov.nx, prov.ny, box);
-      prov.flash = Math.max(0, prov.flash - 0.06);
 
-      // Dış parlama
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, nodeR + 2.5, 0, Math.PI * 2);
-      ctx.fillStyle = prov.flash > 0.1 ? '#ffffff' : 'rgba(2, 6, 23, 0.85)';
-      ctx.fill();
-
-      // Ana il gövdesi
       ctx.beginPath();
       ctx.arc(pos.x, pos.y, nodeR, 0, Math.PI * 2);
       ctx.fillStyle = prov.flash > 0.25 ? '#ffffff' : prov.color;
       ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 1.3;
+      ctx.strokeStyle = '#ffffff';
       ctx.stroke();
 
-      // Kalkan halkası
       if (prov.shield > 0) {
         ctx.beginPath();
-        ctx.arc(pos.x, pos.y, nodeR + 4, 0, Math.PI * 2);
+        ctx.arc(pos.x, pos.y, nodeR + 3.5, 0, Math.PI * 2);
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2;
         ctx.stroke();
       }
 
-      // Halk gücü dolum çubuğu (il altında)
-      if (prov.folkPower > 0) {
-        var bw = nodeR * 1.9;
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-        ctx.fillRect(pos.x - bw * 0.5, pos.y + nodeR + 2, bw, 3);
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(pos.x - bw * 0.5, pos.y + nodeR + 2, bw * (prov.folkPower / 100), 3);
-      }
-
       // Plaka numarası
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 8.5px system-ui, sans-serif';
+      ctx.font = '900 8px system-ui, sans-serif';
       ctx.fillStyle = '#040812';
       ctx.fillText(String(prov.plate), pos.x, pos.y + 0.5);
+
+      // Asker sayısı rozeti (il altında)
+      var badgeLabel = '🪖' + prov.soldiers;
+      ctx.font = '800 7.5px system-ui, sans-serif';
+      var bw = ctx.measureText(badgeLabel).width + 6;
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.88)';
+      ctx.fillRect(pos.x - bw * 0.5, pos.y + nodeR + 1, bw, 9.5);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText(badgeLabel, pos.x, pos.y + nodeR + 6);
     }
 
-    // Uçan Mermiler / Füzeler / Hava Filosu
+    // 3) Uçan Mermiler / Füzeler / Hava Filosu
     for (var m = projectiles.length - 1; m >= 0; m--) {
       var pj = projectiles[m];
       pj.frame += 1;
@@ -824,7 +887,7 @@
       }
     }
 
-    // Patlama halkaları
+    // 4) Patlama halkaları
     for (var ex = explosions.length - 1; ex >= 0; ex--) {
       var ep = explosions[ex];
       ep.r += (ep.maxR - ep.r) * 0.25;
@@ -840,7 +903,7 @@
       ctx.restore();
     }
 
-    // Haritada aynı anda en fazla 3 isim balonu
+    // 5) Haritada en fazla 3 isim balonu
     for (var b = nameBalloons.length - 1; b >= 0; b--) {
       var bl = nameBalloons[b];
       bl.life -= 1;
@@ -860,7 +923,7 @@
       ctx.restore();
     }
 
-    // Zafer Ekranı
+    // 6) Zafer Ekranı
     if (roundOver && winnerBanner) {
       var zw = Math.min(width - 24, 330);
       var zx = (width - zw) * 0.5;
