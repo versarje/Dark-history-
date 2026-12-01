@@ -3,7 +3,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #050a16;
+  background: #040916;
   font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   color: #f8fafc;
 }
@@ -75,7 +75,7 @@ canvas {
   top: 46px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(92vw, 336px);
+  width: min(92vw, 340px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -131,39 +131,19 @@ canvas {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.weapon-strip {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 7px;
-  background: rgba(15, 23, 42, 0.84);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(250, 204, 21, 0.4);
-  border-radius: 10px;
-  padding: 5px 6px;
-  font-size: 8.8px;
-  font-weight: 800;
-  color: #fef08a;
-}
 
-.events-dock {
-  position: fixed;
-  bottom: 14px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(92vw, 336px);
-  background: rgba(15, 23, 42, 0.88);
+/* Hediye bölümü yerine eklenen Canlı Savaş Akışı (Max 3 satır alt alta) */
+.events-box {
+  width: 100%;
+  background: rgba(15, 23, 42, 0.86);
   backdrop-filter: blur(12px);
   border: 1px solid rgba(125, 211, 252, 0.35);
-  border-radius: 12px;
-  padding: 7px 10px;
-  z-index: 9300;
-  pointer-events: none;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  border-radius: 11px;
+  padding: 6px 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
 }
 .events-title {
-  font-size: 9px;
+  font-size: 8.8px;
   font-weight: 900;
   color: #fbbf24;
   margin-bottom: 3px;
@@ -172,11 +152,13 @@ canvas {
   display: flex;
   flex-direction: column;
   gap: 2.5px;
-  font-size: 9.5px;
+  font-size: 9.2px;
+  max-height: 62px;
+  overflow: hidden;
 }
 .event-item {
-  padding: 2.5px 6px;
-  border-radius: 6px;
+  padding: 2px 6px;
+  border-radius: 5px;
   background: rgba(2, 6, 23, 0.72);
   border-left: 3px solid #38bdf8;
   white-space: nowrap;
@@ -186,7 +168,7 @@ canvas {
 
 .strike-popup {
   position: fixed;
-  top: 50%;
+  top: 66%;
   left: 50%;
   transform: translate(-50%, -50%) scale(0.86);
   width: min(86vw, 286px);
@@ -224,8 +206,7 @@ canvas {
 body.clean-mode #mStatusBadge,
 body.clean-mode #mCleanBtn,
 body.clean-mode #mSoundBtn,
-body.clean-mode .top-actions .btn-mini,
-body.clean-mode .events-dock {
+body.clean-mode .top-actions .btn-mini {
   display: none;
 }
 
