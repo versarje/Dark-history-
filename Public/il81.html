@@ -3,104 +3,99 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>81 İl Savaş Oyunu — Gerçek GeoJSON Harita</title>
+  <title>81 İl Memleket Savaşı</title>
   <link rel="stylesheet" href="il81.css" />
 </head>
 <body>
-  <div class="top-bar">
-    <div class="badge" id="mStatusBadge">81 İl Haritası Hazır</div>
-    <div class="top-actions">
-      <a class="btn-mini" href="index.html">🪢 Halat</a>
-      <a class="btn-mini" href="kale.html">🏰 Kale</a>
-      <button type="button" class="btn-mini" id="mCleanBtn">🎬 Temiz</button>
-      <button type="button" class="btn-mini" id="mSoundBtn">🔊 Ses</button>
-      <button
-        type="button"
-        class="btn-panel"
-        onclick="var d=document.getElementById('mDrawer'); if(d){ d.classList.toggle('open'); }"
-      >Yönetmen</button>
-    </div>
-  </div>
+  <canvas id="mapCanvas"></canvas>
 
-  <!-- Merkez Üst HUD: 1. Süre -> 2. Liderlikler -> 3. Canlı Savaş Akışı (Max 3 Satır) -->
-  <div class="hud-top-area">
+  <div class="hud">
+    <div class="top-bar">
+      <div class="status-badge" id="mStatusBadge">81 İl Haritası Hazır</div>
+      <div class="top-actions">
+        <button class="mini-btn" id="mCleanBtn" title="Temiz Mod">🎬 Temiz</button>
+        <button class="mini-btn" id="mSoundBtn" title="Ses">🔊 Ses</button>
+        <button class="mini-btn warn" id="mResetBtn" title="Yeni Tur">🔄 Sıfırla</button>
+      </div>
+    </div>
+
     <div class="timer-pill" id="mTimerPill">⏱ 05:00 • 81 İL MEMLEKET SAVAŞI</div>
 
     <div class="ranks-grid">
       <div class="rank-card">
         <div class="rank-title">👑 EN BÜYÜK İMPARATORLUKLAR</div>
         <div class="rank-list" id="mTopEmpires">
-          <div class="rank-row">1. 34 İstanbul (1 il)</div>
+          <div class="rank-row">Sıralama bekleniyor...</div>
         </div>
       </div>
       <div class="rank-card">
-        <div class="rank-title">🎖️ EN İYİ KOMUTANLAR</div>
+        <div class="rank-title">⚔️ EN İYİ KOMUTANLAR</div>
         <div class="rank-list" id="mTopCommanders">
           <div class="rank-row">Henüz fetih yok...</div>
         </div>
       </div>
     </div>
 
-    <!-- Hediye şeridi yerine Canlı Savaş Akışı (Max 3 satır alt alta) -->
+    <!-- Canlı Savaş Akışı + Silinmeyen Sabit Yazı -->
     <div class="events-box" id="mEventsBox">
       <div class="events-title">⚡ CANLI SAVAŞ AKIŞI</div>
       <div class="events-list" id="mEventsList">
-        <div class="event-item">Plaka (34, 06, 51) veya şehir adı yazarak katılın!</div>
+        <div class="event-item">Savaş akışı bekleniyor...</div>
+      </div>
+      <div class="events-pinned" id="mPinnedHint">
+        💬 Şehrine asker yollamak için plakanı ya da adını yaz!
+      </div>
+    </div>
+
+    <!-- Canlı Savaş Akışı Tarzında Rozet Paneli + Silinmeyen Bilgi Satırı -->
+    <div class="events-box badge-panel" id="mBadgePanel">
+      <div class="events-title">🏅 ANLIK ROZET PANELİ</div>
+      <div class="events-list" id="mBadgeList">
+        <div class="event-item">Henüz rozet tetiklenmedi...</div>
+      </div>
+      <div class="events-pinned" id="mBadgePinnedRule">
+        ℹ️ Her yorum 1 asker ekler! Şehrine asker yollamak için plakanı ya da adını yaz.
+      </div>
+    </div>
+
+    <!-- Özel Saldırı / Darbe Penceresi -->
+    <div class="strike-popup" id="mStrikePopup">
+      <div class="strike-badge" id="mStrikeBadge">⚔️ SALDIRI</div>
+      <div class="strike-user" id="mStrikeUser">Komutan</div>
+      <div class="strike-detail" id="mStrikeDetail">Hedef hat vuruldu</div>
+    </div>
+
+    <!-- Test / Bağlantı Kontrol Barı -->
+    <div class="controls-drawer" id="mControlsDrawer">
+      <div class="ctrl-row">
+        <input type="text" id="mUsernameInput" placeholder="@tiktok_kullanici" />
+        <button id="mConnectBtn">Bağlan</button>
+        <select id="mBotSpeedSelect" title="Bot Hızı">
+          <option value="1300" selected>Bot: Normal</option>
+          <option value="700">Bot: Hızlı</option>
+          <option value="2400">Bot: Yavaş</option>
+          <option value="0">Bot: Kapalı</option>
+        </select>
+      </div>
+      <div class="ctrl-row">
+        <input type="text" id="mSimUser" placeholder="Ad (Örn: Ali)" />
+        <input type="text" id="mSimCity" placeholder="İl/Plaka (Örn: 34)" />
+        <button id="mSimJoinBtn">+1 Asker</button>
+        <button id="mSimLikeBtn">❤️ Destek</button>
+      </div>
+      <div class="ctrl-row">
+        <select id="mWeaponSelect">
+          <option value="rose">🌹 Topçu Ateşi</option>
+          <option value="rosa">💣 Havan Salvosu</option>
+          <option value="doughnut">🚀 Balistik Füze</option>
+          <option value="singing">✈️ Hava Filosu</option>
+          <option value="sparkle">☢️ Nükleer Darbe</option>
+          <option value="shield">🛡️ İl Kalkanı</option>
+        </select>
+        <button id="mFireWeaponBtn">Ateşle</button>
       </div>
     </div>
   </div>
-
-  <!-- Açılır-Kapanır Süper Silah & Fetih Bildirimi -->
-  <div class="strike-popup" id="mStrikePopup">
-    <div class="strike-badge" id="mStrikeBadge">🚀 BALİSTİK FÜZE</div>
-    <div class="strike-user" id="mStrikeUser">Komutan</div>
-    <div class="strike-detail" id="mStrikeDetail">34 İstanbul → 41 Kocaeli fethedildi!</div>
-  </div>
-
-  <!-- Yönetmen Paneli -->
-  <div class="drawer" id="mDrawer">
-    <label>TikTok Kullanıcı Adı (@ olmadan):</label>
-    <div class="row">
-      <input type="text" id="mUsernameInput" placeholder="ornek_hesap" />
-      <button type="button" id="mConnectBtn">Bağla</button>
-    </div>
-
-    <label>Otonom Harita Savaş Hızı (Bot):</label>
-    <div class="row">
-      <select id="mBotSpeedSelect">
-        <option value="0">Kapalı</option>
-        <option value="2600">Yavaş</option>
-        <option value="1300" selected>Orta</option>
-        <option value="550">Hızlı</option>
-      </select>
-      <button type="button" id="mResetBtn" style="background:#7c3aed;">🔄 Yeni Harita</button>
-    </div>
-
-    <label>Deneme Katılımı (İsim + Plaka/Şehir):</label>
-    <div class="row">
-      <input type="text" id="mSimUser" placeholder="İsim (Örn: Kaan)" />
-      <input type="text" id="mSimCity" placeholder="34 veya Niğde" />
-    </div>
-    <div class="row">
-      <button type="button" id="mSimJoinBtn" style="background:#059669;">🪖 İle Katıl</button>
-      <button type="button" id="mSimLikeBtn" style="background:#0284c7;">❤️ Halk Gücü (+5)</button>
-    </div>
-
-    <label>Süper Silah Testi (Hediye Eşleşmesi):</label>
-    <div class="row">
-      <select id="mWeaponSelect">
-        <option value="rose">🌹 Rose — Topçu Ateşi</option>
-        <option value="rosa">💣 Rosa — Havan Salvosu</option>
-        <option value="doughnut" selected>🍩 Doughnut — Balistik Füze</option>
-        <option value="singing">🎤 Singing Magic — Hava Filosu</option>
-        <option value="sparkle">✨ Sparkle Dance — Nükleer Darbe</option>
-        <option value="shield">🛡️ Palm of Peace — İl Kalkanı</option>
-      </select>
-      <button type="button" id="mFireWeaponBtn" style="background:#dc2626;">🔥 Ateşle</button>
-    </div>
-  </div>
-
-  <canvas id="mapCanvas"></canvas>
 
   <script src="/socket.io/socket.io.js"></script>
   <script src="il81.js"></script>
