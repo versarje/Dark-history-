@@ -64,7 +64,6 @@
     'antakya': 31, 'hatay': 31
   };
 
-  // Gerçek 81 İl GeoJSON Kaynak Listesi
   var GEOJSON_SOURCES = [
     'https://raw.githubusercontent.com/cihadturhan/tr-geojson/master/geo/tr-cities-utf8.json',
     'https://raw.githubusercontent.com/alpers/Turkey-Maps-GeoJSON/master/tr-cities-utf8.json',
@@ -163,7 +162,6 @@
   }
   buildProvinces();
 
-  // Gerçek 81 İl GeoJSON verisini yükle ve coğrafi sınırları uygula
   function applyGeoJsonData(geo) {
     if (!geo || !Array.isArray(geo.features)) return false;
 
@@ -215,8 +213,7 @@
         : (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []);
 
       var normRings = [];
-      var sumX = 0, sumY = 0, totalPts = 0;
-      var largestRingArea = -1;
+      var largestRingPts = -1;
       var bestCx = target.nx, bestCy = target.ny;
 
       polys.forEach(function (poly) {
@@ -233,14 +230,11 @@
         }
         if (ringNorm.length >= 3) {
           normRings.push(ringNorm);
-          if (ringNorm.length > largestRingArea) {
-            largestRingArea = ringNorm.length;
+          if (ringNorm.length > largestRingPts) {
+            largestRingPts = ringNorm.length;
             bestCx = rSumX / ringNorm.length;
             bestCy = rSumY / ringNorm.length;
           }
-          sumX += rSumX;
-          sumY += rSumY;
-          totalPts += ringNorm.length;
         }
       });
 
@@ -324,7 +318,6 @@
     }, 2800);
   }
 
-  // Canlı Savaş Akışı: Aynı anda maksimum 3 satır alt alta gösterir
   function pushMergedEvent(key, labelText, color) {
     var now = Date.now();
     if (eventLog.length > 0 && eventLog[0].key === key && (now - eventLog[0].ts) < 6000) {
@@ -362,27 +355,27 @@
       x: x,
       y: y,
       r: 3,
-      maxR: isNuke ? 46 : (isMajor ? 26 : 14),
+      maxR: isNuke ? 42 : (isMajor ? 24 : 13),
       isNuke: isNuke,
-      life: isNuke ? 32 : 18,
-      maxLife: isNuke ? 32 : 18
+      life: isNuke ? 30 : 18,
+      maxLife: isNuke ? 30 : 18
     });
 
-    var pCount = isNuke ? 28 : (isMajor ? 15 : 7);
+    var pCount = isNuke ? 26 : (isMajor ? 14 : 7);
     for (var i = 0; i < pCount; i++) {
       var ang = Math.random() * Math.PI * 2;
-      var spd = (isNuke ? 2.2 : 1.1) + Math.random() * (isMajor ? 3.6 : 1.9);
+      var spd = (isNuke ? 2.0 : 1.0) + Math.random() * (isMajor ? 3.2 : 1.8);
       var isSmoke = i % 3 === 0;
       particles.push({
         x: x,
         y: y,
         vx: Math.cos(ang) * spd,
         vy: Math.sin(ang) * spd - (isSmoke ? 0.8 : 0.2),
-        size: isSmoke ? (4 + Math.random() * 4) : (2 + Math.random() * 2.5),
+        size: isSmoke ? (3.5 + Math.random() * 3.5) : (1.8 + Math.random() * 2.2),
         color: isSmoke ? '#cbd5e1' : (isNuke ? '#fef08a' : (i % 2 === 0 ? '#fb923c' : '#fde047')),
         isSmoke: isSmoke,
-        life: isSmoke ? 28 : 18,
-        maxLife: isSmoke ? 28 : 18
+        life: isSmoke ? 26 : 18,
+        maxLife: isSmoke ? 26 : 18
       });
     }
   }
@@ -521,11 +514,11 @@
     }
 
     var specs = {
-      rose: { title: '🌹 TOPÇU ATEŞİ', hits: 1, dmg: 65, arc: 22, color: '#fbbf24' },
-      rosa: { title: '💣 HAVAN SALVOSU', hits: 2, dmg: 85, arc: 40, color: '#fb923c' },
-      doughnut: { title: '🚀 BALİSTİK FÜZE', hits: 2, dmg: 120, arc: 60, color: '#f97316' },
-      singing: { title: '✈️ HAVA FİLOSU', hits: 4, dmg: 110, arc: 18, color: '#38bdf8' },
-      sparkle: { title: '☢️ NÜKLEER DARBE', hits: 6, dmg: 180, arc: 80, color: '#fef08a' }
+      rose: { title: '🌹 TOPÇU ATEŞİ', hits: 1, dmg: 65, arc: 20, color: '#fbbf24' },
+      rosa: { title: '💣 HAVAN SALVOSU', hits: 2, dmg: 85, arc: 36, color: '#fb923c' },
+      doughnut: { title: '🚀 BALİSTİK FÜZE', hits: 2, dmg: 120, arc: 52, color: '#f97316' },
+      singing: { title: '✈️ HAVA FİLOSU', hits: 4, dmg: 110, arc: 16, color: '#38bdf8' },
+      sparkle: { title: '☢️ NÜKLEER DARBE', hits: 6, dmg: 180, arc: 68, color: '#fef08a' }
     };
     var cfg = specs[weaponType] || specs.rose;
 
@@ -681,7 +674,7 @@
       attackerPlate: rndProv.ownerPlate,
       dmg: 45,
       weaponType: 'rose',
-      arc: 18,
+      arc: 16,
       color: '#fbbf24',
       commander: '',
       isMajor: false,
@@ -811,11 +804,13 @@
     }
   }
 
+  // Canlı Savaş Akışı'nın hemen altında, alt yorum alanını kaplamayan kompakt harita kutusu
   function getMapBox() {
-    var topY = 235;
-    var bottomY = height - 24;
-    var mapW = Math.min(width - 14, 344);
-    var mapH = Math.max(190, bottomY - topY);
+    var topY = 252;
+    var mapW = Math.min(width - 28, 316);
+    var desiredH = Math.round(mapW * 0.54);
+    var maxAllowedH = Math.max(140, height - topY - 210);
+    var mapH = Math.min(desiredH, maxAllowedH);
     var mapX = (width - mapW) * 0.5;
     return { x: mapX, y: topY, w: mapW, h: mapH };
   }
@@ -823,9 +818,9 @@
   function toScreen3D(nx, ny, z, box) {
     var px = nx - 0.5;
     var py = ny - 0.5;
-    var persp = 1 - py * 0.1;
+    var persp = 1 - py * 0.08;
     var sx = box.x + (0.5 + px * persp) * box.w;
-    var sy = box.y + (0.5 + py * 0.88) * box.h - (z || 0);
+    var sy = box.y + (0.5 + py * 0.92) * box.h - (z || 0);
     return { x: sx, y: sy };
   }
 
@@ -877,7 +872,7 @@
 
     var box = getMapBox();
 
-    // 1) 3D Kabartma Alt Gölge Katmanı (Tüm 81 İl için)
+    // 1) 3D Kabartma Alt Gölge Katmanı
     ctx.save();
     ctx.fillStyle = '#0b1930';
     for (var sIdx = 0; sIdx < provinces.length; sIdx++) {
@@ -887,7 +882,7 @@
         var sRing = sp.rings[sr];
         ctx.beginPath();
         for (var sk = 0; sk < sRing.length; sk++) {
-          var sPt = toScreen3D(sRing[sk][0], sRing[sk][1], -9, box);
+          var sPt = toScreen3D(sRing[sk][0], sRing[sk][1], -7, box);
           if (sk === 0) ctx.moveTo(sPt.x, sPt.y);
           else ctx.lineTo(sPt.x, sPt.y);
         }
@@ -903,7 +898,7 @@
       pr.flash = Math.max(0, pr.flash - 0.06);
       if (!pr.rings) continue;
 
-      var elev = pr.flash > 0.15 ? 3 : 0;
+      var elev = pr.flash > 0.15 ? 2.5 : 0;
       for (var r = 0; r < pr.rings.length; r++) {
         var ring = pr.rings[r];
         ctx.beginPath();
@@ -918,7 +913,7 @@
         ctx.fill();
 
         ctx.strokeStyle = pr.shield > 0 ? '#38bdf8' : 'rgba(15, 23, 42, 0.88)';
-        ctx.lineWidth = pr.shield > 0 ? 2 : 1.05;
+        ctx.lineWidth = pr.shield > 0 ? 1.8 : 0.95;
         ctx.stroke();
       }
     }
@@ -931,18 +926,18 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      ctx.font = '900 7.6px system-ui, sans-serif';
-      ctx.lineWidth = 2.4;
+      ctx.font = '900 6.8px system-ui, sans-serif';
+      ctx.lineWidth = 2.1;
       ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
-      ctx.strokeText(String(prov.plate), pos.x, pos.y - 3);
+      ctx.strokeText(String(prov.plate), pos.x, pos.y - 2.4);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(String(prov.plate), pos.x, pos.y - 3);
+      ctx.fillText(String(prov.plate), pos.x, pos.y - 2.4);
 
-      ctx.font = '800 6.5px system-ui, sans-serif';
-      ctx.lineWidth = 2;
-      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 4.5);
+      ctx.font = '800 5.8px system-ui, sans-serif';
+      ctx.lineWidth = 1.8;
+      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 3.8);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 4.5);
+      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 3.8);
     }
 
     // 4) Balistik Yaylar ve Mermiler
@@ -956,7 +951,7 @@
 
       ctx.save();
       ctx.strokeStyle = pj.isMajor ? 'rgba(251, 146, 60, 0.65)' : 'rgba(248, 250, 252, 0.4)';
-      ctx.lineWidth = pj.isMajor ? 2.8 : 1.5;
+      ctx.lineWidth = pj.isMajor ? 2.5 : 1.4;
       ctx.beginPath();
       var steps = 12;
       for (var st = 0; st <= steps; st++) {
@@ -972,11 +967,11 @@
       var cy = pFrom.y + (pTo.y - pFrom.y) * t - Math.sin(t * Math.PI) * pj.arc;
 
       ctx.beginPath();
-      ctx.arc(cx, cy, pj.isMajor ? 4.5 : 2.8, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pj.isMajor ? 4 : 2.5, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(cx, cy, pj.isMajor ? 8 : 4.5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pj.isMajor ? 7 : 4, 0, Math.PI * 2);
       ctx.fillStyle = pj.color;
       ctx.globalAlpha = 0.65;
       ctx.fill();
@@ -1008,7 +1003,7 @@
             }
           }
           if (pj.isMajor) {
-            shake = Math.min(16, shake + 7);
+            shake = Math.min(14, shake + 6);
             playFx(160, 48, 0.2, 'sawtooth');
           }
         }
@@ -1026,17 +1021,17 @@
       ctx.save();
       ctx.globalAlpha = alpha;
       ctx.strokeStyle = ep.isNuke ? '#fef08a' : '#fb923c';
-      ctx.lineWidth = ep.isNuke ? 4 : 2.5;
+      ctx.lineWidth = ep.isNuke ? 3.5 : 2.2;
       ctx.beginPath();
       ctx.arc(ep.x, ep.y, ep.r, 0, Math.PI * 2);
       ctx.stroke();
 
       if (ep.isNuke) {
-        var beamGrad = ctx.createLinearGradient(ep.x, ep.y - 110, ep.x, ep.y);
+        var beamGrad = ctx.createLinearGradient(ep.x, ep.y - 95, ep.x, ep.y);
         beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0)');
         beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0.75)');
         ctx.fillStyle = beamGrad;
-        ctx.fillRect(ep.x - 9, ep.y - 110, 18, 110);
+        ctx.fillRect(ep.x - 8, ep.y - 95, 16, 95);
       }
       ctx.restore();
     }
@@ -1069,34 +1064,34 @@
       var bPos = toScreen3D(bp.nx, bp.ny, 4, box);
       ctx.save();
       ctx.globalAlpha = Math.min(1, bl.life / 25);
-      ctx.font = '800 9px system-ui, sans-serif';
+      ctx.font = '800 8.5px system-ui, sans-serif';
       var tw = ctx.measureText(bl.text).width + 10;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-      ctx.fillRect(bPos.x - tw * 0.5, bPos.y - 22, tw, 13);
+      ctx.fillRect(bPos.x - tw * 0.5, bPos.y - 20, tw, 12);
       ctx.fillStyle = '#fde047';
       ctx.textAlign = 'center';
-      ctx.fillText(bl.text, bPos.x, bPos.y - 15.5);
+      ctx.fillText(bl.text, bPos.x, bPos.y - 14);
       ctx.restore();
     }
 
     // 8) Zafer Ekranı
     if (roundOver && winnerBanner) {
-      var zw = Math.min(width - 24, 330);
+      var zw = Math.min(width - 24, 320);
       var zx = (width - zw) * 0.5;
-      var zy = height * 0.5 - 48;
+      var zy = box.y + box.h * 0.5 - 44;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.96)';
-      ctx.fillRect(zx, zy, zw, 96);
+      ctx.fillRect(zx, zy, zw, 90);
       ctx.strokeStyle = '#fbbf24';
       ctx.lineWidth = 2;
-      ctx.strokeRect(zx, zy, zw, 96);
+      ctx.strokeRect(zx, zy, zw, 90);
       ctx.textAlign = 'center';
-      ctx.font = '900 13.5px system-ui, sans-serif';
+      ctx.font = '900 13px system-ui, sans-serif';
       ctx.fillStyle = '#fde047';
-      ctx.fillText(winnerBanner, width * 0.5, zy + 32);
+      ctx.fillText(winnerBanner, width * 0.5, zy + 30);
       var secNext = Math.max(0, Math.ceil((autoResetAt - now) / 1000));
-      ctx.font = '700 11.5px system-ui, sans-serif';
+      ctx.font = '700 11px system-ui, sans-serif';
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillText('Yeni 81 İl savaşı ' + secNext + ' sn içinde...', width * 0.5, zy + 64);
+      ctx.fillText('Yeni 81 İl savaşı ' + secNext + ' sn içinde...', width * 0.5, zy + 60);
     }
 
     ctx.restore();
