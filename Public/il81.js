@@ -16,34 +16,35 @@
   var width = window.innerWidth || 360;
   var height = window.innerHeight || 640;
 
+  // Daha dengeli aralıklarla 81 il merkezi (x: 0..1, y: 0..1)
   var PROVINCES_RAW = [
-    [1, 'Adana', 0.48, 0.78], [2, 'Adıyaman', 0.63, 0.69], [3, 'Afyonkarahisar', 0.25, 0.54],
-    [4, 'Ağrı', 0.90, 0.42], [5, 'Amasya', 0.50, 0.26], [6, 'Ankara', 0.36, 0.42],
-    [7, 'Antalya', 0.26, 0.78], [8, 'Artvin', 0.82, 0.17], [9, 'Aydın', 0.11, 0.68],
+    [1, 'Adana', 0.49, 0.77], [2, 'Adıyaman', 0.64, 0.68], [3, 'Afyon', 0.25, 0.54],
+    [4, 'Ağrı', 0.89, 0.43], [5, 'Amasya', 0.50, 0.27], [6, 'Ankara', 0.36, 0.42],
+    [7, 'Antalya', 0.26, 0.79], [8, 'Artvin', 0.82, 0.18], [9, 'Aydın', 0.11, 0.68],
     [10, 'Balıkesir', 0.12, 0.39], [11, 'Bilecik', 0.23, 0.34], [12, 'Bingöl', 0.76, 0.51],
-    [13, 'Bitlis', 0.84, 0.56], [14, 'Bolu', 0.31, 0.28], [15, 'Burdur', 0.22, 0.71],
-    [16, 'Bursa', 0.19, 0.34], [17, 'Çanakkale', 0.06, 0.35], [18, 'Çankırı', 0.41, 0.31],
+    [13, 'Bitlis', 0.84, 0.56], [14, 'Bolu', 0.31, 0.29], [15, 'Burdur', 0.22, 0.71],
+    [16, 'Bursa', 0.18, 0.35], [17, 'Çanakkale', 0.06, 0.36], [18, 'Çankırı', 0.41, 0.31],
     [19, 'Çorum', 0.46, 0.32], [20, 'Denizli', 0.18, 0.67], [21, 'Diyarbakır', 0.74, 0.64],
-    [22, 'Edirne', 0.04, 0.16], [23, 'Elazığ', 0.69, 0.56], [24, 'Erzincan', 0.70, 0.43],
-    [25, 'Erzurum', 0.80, 0.37], [26, 'Eskişehir', 0.27, 0.42], [27, 'Gaziantep', 0.58, 0.79],
-    [28, 'Giresun', 0.65, 0.26], [29, 'Gümüşhane', 0.70, 0.30], [30, 'Hakkari', 0.95, 0.67],
-    [31, 'Hatay', 0.52, 0.89], [32, 'Isparta', 0.26, 0.67], [33, 'Mersin', 0.41, 0.82],
-    [34, 'İstanbul', 0.17, 0.21], [35, 'İzmir', 0.08, 0.58], [36, 'Kars', 0.89, 0.27],
-    [37, 'Kastamonu', 0.41, 0.19], [38, 'Kayseri', 0.50, 0.56], [39, 'Kırklareli', 0.08, 0.13],
-    [40, 'Kırşehir', 0.43, 0.48], [41, 'Kocaeli', 0.22, 0.24], [42, 'Konya', 0.36, 0.64],
+    [22, 'Edirne', 0.05, 0.17], [23, 'Elazığ', 0.69, 0.56], [24, 'Erzincan', 0.70, 0.43],
+    [25, 'Erzurum', 0.80, 0.36], [26, 'Eskişehir', 0.27, 0.43], [27, 'Gaziantep', 0.59, 0.79],
+    [28, 'Giresun', 0.65, 0.26], [29, 'Gümüşhane', 0.70, 0.30], [30, 'Hakkari', 0.94, 0.67],
+    [31, 'Hatay', 0.53, 0.90], [32, 'Isparta', 0.26, 0.67], [33, 'Mersin', 0.40, 0.82],
+    [34, 'İstanbul', 0.16, 0.21], [35, 'İzmir', 0.08, 0.58], [36, 'Kars', 0.89, 0.26],
+    [37, 'Kastamonu', 0.41, 0.20], [38, 'Kayseri', 0.50, 0.56], [39, 'Kırklareli', 0.08, 0.13],
+    [40, 'Kırşehir', 0.43, 0.48], [41, 'Kocaeli', 0.21, 0.24], [42, 'Konya', 0.36, 0.64],
     [43, 'Kütahya', 0.20, 0.45], [44, 'Malatya', 0.62, 0.59], [45, 'Manisa', 0.12, 0.52],
-    [46, 'Kahramanmaraş', 0.56, 0.69], [47, 'Mardin', 0.78, 0.73], [48, 'Muğla', 0.13, 0.77],
-    [49, 'Muş', 0.81, 0.50], [50, 'Nevşehir', 0.45, 0.54], [51, 'Niğde', 0.45, 0.64],
+    [46, 'Maraş', 0.56, 0.69], [47, 'Mardin', 0.78, 0.73], [48, 'Muğla', 0.13, 0.78],
+    [49, 'Muş', 0.81, 0.50], [50, 'Nevşehir', 0.45, 0.54], [51, 'Niğde', 0.45, 0.65],
     [52, 'Ordu', 0.60, 0.24], [53, 'Rize', 0.77, 0.21], [54, 'Sakarya', 0.25, 0.25],
-    [55, 'Samsun', 0.53, 0.20], [56, 'Siirt', 0.84, 0.64], [57, 'Sinop', 0.47, 0.15],
-    [58, 'Sivas', 0.58, 0.44], [59, 'Tekirdağ', 0.09, 0.21], [60, 'Tokat', 0.55, 0.31],
-    [61, 'Trabzon', 0.73, 0.23], [62, 'Tunceli', 0.71, 0.49], [63, 'Şanlıurfa', 0.67, 0.76],
-    [64, 'Uşak', 0.18, 0.55], [65, 'Van', 0.92, 0.55], [66, 'Yozgat', 0.47, 0.42],
-    [67, 'Zonguldak', 0.32, 0.20], [68, 'Aksaray', 0.41, 0.56], [69, 'Bayburt', 0.74, 0.32],
+    [55, 'Samsun', 0.53, 0.21], [56, 'Siirt', 0.84, 0.64], [57, 'Sinop', 0.47, 0.16],
+    [58, 'Sivas', 0.58, 0.44], [59, 'Tekirdağ', 0.09, 0.21], [60, 'Tokat', 0.55, 0.32],
+    [61, 'Trabzon', 0.73, 0.23], [62, 'Tunceli', 0.71, 0.49], [63, 'Urfa', 0.67, 0.76],
+    [64, 'Uşak', 0.18, 0.55], [65, 'Van', 0.91, 0.55], [66, 'Yozgat', 0.47, 0.42],
+    [67, 'Zonguldak', 0.32, 0.21], [68, 'Aksaray', 0.41, 0.56], [69, 'Bayburt', 0.74, 0.32],
     [70, 'Karaman', 0.37, 0.75], [71, 'Kırıkkale', 0.40, 0.41], [72, 'Batman', 0.79, 0.64],
-    [73, 'Şırnak', 0.86, 0.69], [74, 'Bartın', 0.35, 0.17], [75, 'Ardahan', 0.87, 0.19],
-    [76, 'Iğdır', 0.95, 0.34], [77, 'Yalova', 0.18, 0.27], [78, 'Karabük', 0.36, 0.22],
-    [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.28, 0.24]
+    [73, 'Şırnak', 0.86, 0.69], [74, 'Bartın', 0.35, 0.18], [75, 'Ardahan', 0.87, 0.19],
+    [76, 'Iğdır', 0.94, 0.35], [77, 'Yalova', 0.18, 0.28], [78, 'Karabük', 0.36, 0.23],
+    [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.28, 0.25]
   ];
 
   var TURKEY_OUTLINE = [
@@ -96,9 +97,10 @@
       .trim();
   }
 
+  // Canlı, doygun imparatorluk renkleri
   function plateColor(plate) {
-    var hue = (plate * 47) % 360;
-    return 'hsl(' + hue + ', 76%, 52%)';
+    var hue = (plate * 53) % 360;
+    return 'hsl(' + hue + ', 72%, 48%)';
   }
 
   function clipPolyHalfPlane(poly, ax, ay, bx, by, mx, my) {
@@ -149,7 +151,7 @@
         others.push({ idx: j, d2: dx * dx + dy * dy });
       }
       others.sort(function (a, b) { return a.d2 - b.d2; });
-      for (var k = 0; k < Math.min(18, others.length); k++) {
+      for (var k = 0; k < Math.min(20, others.length); k++) {
         var o = provinces[others[k].idx];
         var mx = (p.nx + o.nx) * 0.5;
         var my = (p.ny + o.ny) * 0.5;
@@ -280,7 +282,7 @@
     nameBalloons.unshift({
       plate: plate,
       text: nickname + (tag ? ' ' + tag : ''),
-      life: 110
+      life: 105
     });
     if (nameBalloons.length > 3) nameBalloons.length = 3;
   }
@@ -293,27 +295,27 @@
       x: x,
       y: y,
       r: 3,
-      maxR: isNuke ? 48 : (isMajor ? 28 : 15),
+      maxR: isNuke ? 46 : (isMajor ? 26 : 14),
       isNuke: isNuke,
-      life: isNuke ? 34 : 20,
-      maxLife: isNuke ? 34 : 20
+      life: isNuke ? 32 : 18,
+      maxLife: isNuke ? 32 : 18
     });
 
-    var pCount = isNuke ? 34 : (isMajor ? 18 : 8);
+    var pCount = isNuke ? 30 : (isMajor ? 16 : 7);
     for (var i = 0; i < pCount; i++) {
       var ang = Math.random() * Math.PI * 2;
-      var spd = (isNuke ? 2.4 : 1.2) + Math.random() * (isMajor ? 4.2 : 2.2);
+      var spd = (isNuke ? 2.2 : 1.1) + Math.random() * (isMajor ? 3.8 : 2.0);
       var isSmoke = i % 3 === 0;
       particles.push({
         x: x,
         y: y,
         vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - (isSmoke ? 0.9 : 0.2),
-        size: isSmoke ? (5 + Math.random() * 5) : (2 + Math.random() * 3),
-        color: isSmoke ? '#94a3b8' : (isNuke ? '#fef08a' : (i % 2 === 0 ? '#fb923c' : '#fde047')),
+        vy: Math.sin(ang) * spd - (isSmoke ? 0.8 : 0.2),
+        size: isSmoke ? (4.5 + Math.random() * 4.5) : (2 + Math.random() * 2.5),
+        color: isSmoke ? '#cbd5e1' : (isNuke ? '#fef08a' : (i % 2 === 0 ? '#fb923c' : '#fde047')),
         isSmoke: isSmoke,
-        life: isSmoke ? 32 : 22,
-        maxLife: isSmoke ? 32 : 22
+        life: isSmoke ? 30 : 20,
+        maxLife: isSmoke ? 30 : 20
       });
     }
   }
@@ -444,11 +446,11 @@
     }
 
     var specs = {
-      rose: { title: '🌹 TOPÇU ATEŞİ', hits: 1, dmg: 65, arc: 24, color: '#fbbf24' },
-      rosa: { title: '💣 HAVAN SALVOSU', hits: 2, dmg: 85, arc: 42, color: '#fb923c' },
-      doughnut: { title: '🚀 BALİSTİK FÜZE', hits: 2, dmg: 120, arc: 64, color: '#f97316' },
+      rose: { title: '🌹 TOPÇU ATEŞİ', hits: 1, dmg: 65, arc: 22, color: '#fbbf24' },
+      rosa: { title: '💣 HAVAN SALVOSU', hits: 2, dmg: 85, arc: 40, color: '#fb923c' },
+      doughnut: { title: '🚀 BALİSTİK FÜZE', hits: 2, dmg: 120, arc: 60, color: '#f97316' },
       singing: { title: '✈️ HAVA FİLOSU', hits: 4, dmg: 110, arc: 18, color: '#38bdf8' },
-      sparkle: { title: '☢️ NÜKLEER DARBE', hits: 6, dmg: 180, arc: 85, color: '#fef08a' }
+      sparkle: { title: '☢️ NÜKLEER DARBE', hits: 6, dmg: 180, arc: 80, color: '#fef08a' }
     };
     var cfg = specs[weaponType] || specs.rose;
 
@@ -726,20 +728,20 @@
   }
 
   function getMapBox() {
-    var topY = 194;
+    var topY = 198;
     var bottomY = height - 92;
-    var mapW = width - 18;
-    var mapH = Math.max(180, bottomY - topY);
-    return { x: 9, y: topY, w: mapW, h: mapH };
+    var mapW = width - 16;
+    var mapH = Math.max(185, bottomY - topY);
+    return { x: 8, y: topY, w: mapW, h: mapH };
   }
 
-  // Hafif 3D perspektif ve yükseklik (z: 0 = zemin, pozitif = yukarı kabartma)
+  // İzometrik / 3D perspektif dönüşümü
   function toScreen3D(nx, ny, z, box) {
     var px = nx - 0.5;
     var py = ny - 0.5;
-    var persp = 1 - py * 0.08;
+    var persp = 1 - py * 0.14;
     var sx = box.x + (0.5 + px * persp) * box.w;
-    var sy = box.y + (0.5 + py * 0.94) * box.h - (z || 0);
+    var sy = box.y + (0.5 + py * 0.88) * box.h - (z || 0);
     return { x: sx, y: sy };
   }
 
@@ -782,7 +784,6 @@
       ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
     }
 
-    // Derin Okyanus & Atmosfer Arka Planı
     var bgGrad = ctx.createLinearGradient(0, 0, 0, height);
     bgGrad.addColorStop(0, '#071733');
     bgGrad.addColorStop(0.55, '#040d1e');
@@ -791,31 +792,28 @@
     ctx.fillRect(-20, -20, width + 40, height + 40);
 
     var box = getMapBox();
-    var reliefDepth = 10;
+    var reliefDepth = 16;
 
-    // 1) 3D Ekstrüzyon Taban Duvarı (Türkiye'nin alt kalınlığı)
-    ctx.save();
-    ctx.beginPath();
-    for (var bIdx = 0; bIdx < TURKEY_OUTLINE.length; bIdx++) {
-      var bPt = toScreen3D(TURKEY_OUTLINE[bIdx][0], TURKEY_OUTLINE[bIdx][1], -reliefDepth, box);
-      if (bIdx === 0) ctx.moveTo(bPt.x, bPt.y);
-      else ctx.lineTo(bPt.x, bPt.y);
+    // 1) Çok Katmanlı 3D Kabartma Taban Gövdesi
+    for (var layer = reliefDepth; layer >= 2; layer -= 2) {
+      ctx.beginPath();
+      for (var bIdx = 0; bIdx < TURKEY_OUTLINE.length; bIdx++) {
+        var bPt = toScreen3D(TURKEY_OUTLINE[bIdx][0], TURKEY_OUTLINE[bIdx][1], -layer, box);
+        if (bIdx === 0) ctx.moveTo(bPt.x, bPt.y);
+        else ctx.lineTo(bPt.x, bPt.y);
+      }
+      ctx.closePath();
+      ctx.fillStyle = layer === reliefDepth ? '#09162b' : '#132a4a';
+      ctx.fill();
     }
-    ctx.closePath();
-    ctx.fillStyle = '#0f223d';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.restore();
 
-    // 2) 3D Kabartmalı İl Poligonları
+    // 2) İl Bölgeleri (Daire yığını yerine doğrudan poligon rengi + net sınır)
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
       pr.flash = Math.max(0, pr.flash - 0.06);
       if (!pr.polygon || pr.polygon.length < 3) continue;
 
-      var elev = pr.flash > 0.15 ? 4 : 0;
+      var elev = pr.flash > 0.15 ? 3 : 0;
       ctx.beginPath();
       for (var k = 0; k < pr.polygon.length; k++) {
         var pt = toScreen3D(pr.polygon[k][0], pr.polygon[k][1], elev, box);
@@ -824,24 +822,21 @@
       }
       ctx.closePath();
 
-      // 3D üst ışık gradyanı
-      var pCenter = toScreen3D(pr.nx, pr.ny, elev, box);
-      var tileGrad = ctx.createRadialGradient(pCenter.x - 4, pCenter.y - 4, 1, pCenter.x, pCenter.y, 26);
-      tileGrad.addColorStop(0, pr.flash > 0.25 ? '#ffffff' : pr.color);
-      tileGrad.addColorStop(1, 'rgba(15, 23, 42, 0.58)');
-
-      ctx.save();
-      ctx.globalAlpha = pr.flash > 0.2 ? 0.92 : 0.66;
-      ctx.fillStyle = tileGrad;
+      ctx.fillStyle = pr.flash > 0.25 ? '#ffffff' : pr.color;
       ctx.fill();
-      ctx.restore();
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
-      ctx.lineWidth = 1.1;
+      ctx.strokeStyle = 'rgba(9, 14, 26, 0.72)';
+      ctx.lineWidth = 1.25;
       ctx.stroke();
+
+      if (pr.shield > 0) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
 
-    // 3D dış hat kenar çizgisi
+    // Dış 3D kenar çizgisi
     ctx.beginPath();
     for (var oIdx = 0; oIdx < TURKEY_OUTLINE.length; oIdx++) {
       var oPt = toScreen3D(TURKEY_OUTLINE[oIdx][0], TURKEY_OUTLINE[oIdx][1], 0, box);
@@ -849,55 +844,35 @@
       else ctx.lineTo(oPt.x, oPt.y);
     }
     ctx.closePath();
-    ctx.strokeStyle = '#7dd3fc';
-    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = 2;
     ctx.stroke();
 
-    // 3) İl Merkezleri + Plaka + Canlı Asker Sayısı
-    var nodeR = Math.max(8, Math.min(11, width / 34));
+    // 3) İl İçinde Temiz Plaka + Asker Sayısı (Dairesiz, çakışmayı azaltan sade yazı)
     for (var j = 0; j < provinces.length; j++) {
       var prov = provinces[j];
-      var pos = toScreen3D(prov.nx, prov.ny, 2, box);
-
-      // Gölge
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y + 2.5, nodeR, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
-      ctx.fill();
-
-      // Düğme
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y, nodeR, 0, Math.PI * 2);
-      ctx.fillStyle = prov.flash > 0.25 ? '#ffffff' : prov.color;
-      ctx.fill();
-      ctx.lineWidth = 1.4;
-      ctx.strokeStyle = '#ffffff';
-      ctx.stroke();
-
-      if (prov.shield > 0) {
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, nodeR + 3.5, 0, Math.PI * 2);
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-      }
+      var pos = toScreen3D(prov.nx, prov.ny, 1, box);
 
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.font = '900 8px system-ui, sans-serif';
-      ctx.fillStyle = '#040812';
-      ctx.fillText(String(prov.plate), pos.x, pos.y + 0.5);
 
-      var badgeLabel = '🪖' + prov.soldiers;
-      ctx.font = '800 7.2px system-ui, sans-serif';
-      var bw = ctx.measureText(badgeLabel).width + 6;
-      ctx.fillStyle = 'rgba(2, 6, 23, 0.9)';
-      ctx.fillRect(pos.x - bw * 0.5, pos.y + nodeR + 1, bw, 9.2);
+      // Plaka numarası (konturlu okunaklı yazı)
+      ctx.font = '900 8.5px system-ui, sans-serif';
+      ctx.lineWidth = 2.6;
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+      ctx.strokeText(String(prov.plate), pos.x, pos.y - 3);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(String(prov.plate), pos.x, pos.y - 3);
+
+      // Asker sayısı
+      ctx.font = '800 7px system-ui, sans-serif';
+      ctx.lineWidth = 2.2;
+      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 5.5);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(badgeLabel, pos.x, pos.y + nodeR + 5.8);
+      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 5.5);
     }
 
-    // 4) Gerçekçi Balistik Yaylar, Duman İzleri ve Füzeler
+    // 4) Gerçekçi Balistik Yaylar ve Mermiler
     for (var m = projectiles.length - 1; m >= 0; m--) {
       var pj = projectiles[m];
       pj.frame += 1;
@@ -906,10 +881,9 @@
       var pFrom = toScreen3D(pj.sx, pj.sy, 2, box);
       var pTo = toScreen3D(pj.tx, pj.ty, 2, box);
 
-      // Balistik yörünge yayı & duman izi
       ctx.save();
-      ctx.strokeStyle = pj.isMajor ? 'rgba(251, 146, 60, 0.45)' : 'rgba(226, 232, 240, 0.35)';
-      ctx.lineWidth = pj.isMajor ? 3 : 1.5;
+      ctx.strokeStyle = pj.isMajor ? 'rgba(251, 146, 60, 0.55)' : 'rgba(248, 250, 252, 0.35)';
+      ctx.lineWidth = pj.isMajor ? 2.8 : 1.5;
       ctx.beginPath();
       var steps = 12;
       for (var st = 0; st <= steps; st++) {
@@ -920,19 +894,16 @@
         else ctx.lineTo(bx, by);
       }
       ctx.stroke();
-      ctx.restore();
 
       var cx = pFrom.x + (pTo.x - pFrom.x) * t;
       var cy = pFrom.y + (pTo.y - pFrom.y) * t - Math.sin(t * Math.PI) * pj.arc;
 
-      // Mermi / Füze gövdesi
-      ctx.save();
       ctx.beginPath();
-      ctx.arc(cx, cy, pj.isMajor ? 5 : 3, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pj.isMajor ? 4.5 : 2.8, 0, Math.PI * 2);
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(cx, cy, pj.isMajor ? 8 : 5, 0, Math.PI * 2);
+      ctx.arc(cx, cy, pj.isMajor ? 8 : 4.5, 0, Math.PI * 2);
       ctx.fillStyle = pj.color;
       ctx.globalAlpha = 0.65;
       ctx.fill();
@@ -971,7 +942,7 @@
       }
     }
 
-    // 5) Şok Dalgası Halkaları & Nükleer Işık Sütunu
+    // 5) Şok Dalgası & Nükleer Işık Sütunu
     for (var ex = explosions.length - 1; ex >= 0; ex--) {
       var ep = explosions[ex];
       ep.r += (ep.maxR - ep.r) * 0.24;
@@ -988,16 +959,16 @@
       ctx.stroke();
 
       if (ep.isNuke) {
-        var beamGrad = ctx.createLinearGradient(ep.x, ep.y - 120, ep.x, ep.y);
+        var beamGrad = ctx.createLinearGradient(ep.x, ep.y - 110, ep.x, ep.y);
         beamGrad.addColorStop(0, 'rgba(254, 240, 138, 0)');
         beamGrad.addColorStop(1, 'rgba(254, 240, 138, 0.75)');
         ctx.fillStyle = beamGrad;
-        ctx.fillRect(ep.x - 10, ep.y - 120, 20, 120);
+        ctx.fillRect(ep.x - 9, ep.y - 110, 18, 110);
       }
       ctx.restore();
     }
 
-    // 6) Kıvılcım ve Duman Parçacıkları
+    // 6) Parçacıklar
     for (var ptIdx = particles.length - 1; ptIdx >= 0; ptIdx--) {
       var ptObj = particles[ptIdx];
       ptObj.x += ptObj.vx;
@@ -1015,7 +986,7 @@
       ctx.restore();
     }
 
-    // 7) Haritada en fazla 3 isim balonu
+    // 7) En fazla 3 isim balonu
     for (var b = nameBalloons.length - 1; b >= 0; b--) {
       var bl = nameBalloons[b];
       bl.life -= 1;
@@ -1028,10 +999,10 @@
       ctx.font = '800 9px system-ui, sans-serif';
       var tw = ctx.measureText(bl.text).width + 10;
       ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-      ctx.fillRect(bPos.x - tw * 0.5, bPos.y - nodeR - 18, tw, 13);
+      ctx.fillRect(bPos.x - tw * 0.5, bPos.y - 22, tw, 13);
       ctx.fillStyle = '#fde047';
       ctx.textAlign = 'center';
-      ctx.fillText(bl.text, bPos.x, bPos.y - nodeR - 11.5);
+      ctx.fillText(bl.text, bPos.x, bPos.y - 15.5);
       ctx.restore();
     }
 
