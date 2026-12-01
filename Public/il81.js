@@ -16,8 +16,9 @@
   var width = window.innerWidth || 360;
   var height = window.innerHeight || 640;
 
+  // 81 İl Plaka, Ad ve Yedek Merkez Koordinatları
   var PROVINCES_RAW = [
-    [1, 'Adana', 0.49, 0.77], [2, 'Adıyaman', 0.64, 0.68], [3, 'Afyon', 0.25, 0.54],
+    [1, 'Adana', 0.49, 0.77], [2, 'Adıyaman', 0.64, 0.68], [3, 'Afyonkarahisar', 0.25, 0.54],
     [4, 'Ağrı', 0.89, 0.44], [5, 'Amasya', 0.50, 0.27], [6, 'Ankara', 0.36, 0.43],
     [7, 'Antalya', 0.26, 0.79], [8, 'Artvin', 0.82, 0.18], [9, 'Aydın', 0.11, 0.68],
     [10, 'Balıkesir', 0.12, 0.39], [11, 'Bilecik', 0.23, 0.34], [12, 'Bingöl', 0.76, 0.51],
@@ -32,34 +33,24 @@
     [37, 'Kastamonu', 0.41, 0.20], [38, 'Kayseri', 0.50, 0.56], [39, 'Kırklareli', 0.08, 0.13],
     [40, 'Kırşehir', 0.43, 0.48], [41, 'Kocaeli', 0.21, 0.24], [42, 'Konya', 0.36, 0.64],
     [43, 'Kütahya', 0.20, 0.45], [44, 'Malatya', 0.62, 0.59], [45, 'Manisa', 0.12, 0.52],
-    [46, 'Maraş', 0.56, 0.69], [47, 'Mardin', 0.78, 0.73], [48, 'Muğla', 0.13, 0.78],
+    [46, 'Kahramanmaraş', 0.56, 0.69], [47, 'Mardin', 0.78, 0.73], [48, 'Muğla', 0.13, 0.78],
     [49, 'Muş', 0.81, 0.50], [50, 'Nevşehir', 0.45, 0.54], [51, 'Niğde', 0.45, 0.65],
-    [52, 'Ordu', 0.60, 0.24], [53, 'Rize', 0.77, 0.21], [54, 'Sakarya', 0.235, 0.26],
+    [52, 'Ordu', 0.60, 0.24], [53, 'Rize', 0.77, 0.21], [54, 'Sakarya', 0.24, 0.26],
     [55, 'Samsun', 0.53, 0.21], [56, 'Siirt', 0.84, 0.64], [57, 'Sinop', 0.47, 0.16],
     [58, 'Sivas', 0.58, 0.44], [59, 'Tekirdağ', 0.09, 0.21], [60, 'Tokat', 0.55, 0.32],
-    [61, 'Trabzon', 0.73, 0.23], [62, 'Tunceli', 0.71, 0.49], [63, 'Urfa', 0.67, 0.76],
+    [61, 'Trabzon', 0.73, 0.23], [62, 'Tunceli', 0.71, 0.49], [63, 'Şanlıurfa', 0.67, 0.76],
     [64, 'Uşak', 0.18, 0.55], [65, 'Van', 0.91, 0.56], [66, 'Yozgat', 0.47, 0.42],
     [67, 'Zonguldak', 0.32, 0.21], [68, 'Aksaray', 0.41, 0.56], [69, 'Bayburt', 0.74, 0.33],
     [70, 'Karaman', 0.37, 0.75], [71, 'Kırıkkale', 0.40, 0.41], [72, 'Batman', 0.79, 0.64],
     [73, 'Şırnak', 0.86, 0.69], [74, 'Bartın', 0.35, 0.18], [75, 'Ardahan', 0.87, 0.19],
     [76, 'Iğdır', 0.94, 0.35], [77, 'Yalova', 0.18, 0.28], [78, 'Karabük', 0.36, 0.23],
-    [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.285, 0.245]
-  ];
-
-  var TURKEY_OUTLINE = [
-    [0.02, 0.17], [0.05, 0.10], [0.11, 0.10], [0.14, 0.16], [0.10, 0.23],
-    [0.06, 0.24], [0.04, 0.38], [0.05, 0.52], [0.04, 0.66], [0.09, 0.78],
-    [0.16, 0.83], [0.24, 0.86], [0.34, 0.85], [0.45, 0.87], [0.51, 0.94],
-    [0.55, 0.91], [0.54, 0.83], [0.62, 0.82], [0.74, 0.80], [0.85, 0.76],
-    [0.95, 0.73], [0.99, 0.65], [0.97, 0.50], [0.99, 0.34], [0.93, 0.22],
-    [0.86, 0.14], [0.76, 0.17], [0.65, 0.21], [0.54, 0.16], [0.45, 0.12],
-    [0.34, 0.15], [0.24, 0.20], [0.17, 0.18]
+    [79, 'Kilis', 0.56, 0.83], [80, 'Osmaniye', 0.52, 0.78], [81, 'Düzce', 0.28, 0.25]
   ];
 
   var PALETTE = [
     '#e11d48', '#2563eb', '#16a34a', '#d97706', '#9333ea',
     '#0891b2', '#db2777', '#65a30d', '#ea580c', '#4f46e5',
-    '#0d9488', '#c026d3'
+    '#0d9488', '#c026d3', '#dc2626', '#0284c7', '#15803d'
   ];
 
   var ALIASES = {
@@ -73,7 +64,15 @@
     'antakya': 31, 'hatay': 31
   };
 
+  // Gerçek 81 İl GeoJSON Kaynak Listesi
+  var GEOJSON_SOURCES = [
+    'https://raw.githubusercontent.com/cihadturhan/tr-geojson/master/geo/tr-cities-utf8.json',
+    'https://raw.githubusercontent.com/alpers/Turkey-Maps-GeoJSON/master/tr-cities-utf8.json',
+    'https://cdn.jsdelivr.net/gh/cihadturhan/tr-geojson@master/geo/tr-cities-utf8.json'
+  ];
+
   var provinces = [];
+  var geoLoaded = false;
   var userHomePlate = {};
   var commanderScores = {};
   var eventLog = [];
@@ -99,6 +98,7 @@
       .replace(/ş/g, 's')
       .replace(/ö/g, 'o')
       .replace(/ç/g, 'c')
+      .replace(/[^a-z0-9]/g, '')
       .trim();
   }
 
@@ -106,65 +106,15 @@
     return PALETTE[plate % PALETTE.length];
   }
 
-  function clipPolyHalfPlane(poly, ax, ay, bx, by, mx, my) {
-    var out = [];
-    var nx = -(by - ay);
-    var ny = (bx - ax);
-    if (nx * (mx - ax) + ny * (my - ay) < 0) {
-      nx = -nx;
-      ny = -ny;
+  function buildFallbackHex(cx, cy) {
+    var rx = 0.032;
+    var ry = 0.044;
+    var pts = [];
+    for (var a = 0; a < 6; a++) {
+      var ang = (Math.PI / 3) * a + Math.PI / 6;
+      pts.push([cx + Math.cos(ang) * rx, cy + Math.sin(ang) * ry]);
     }
-    function inside(px, py) {
-      return (px - mx) * nx + (py - my) * ny >= -1e-7;
-    }
-    function intersect(p1, p2) {
-      var d1 = (p1[0] - mx) * nx + (p1[1] - my) * ny;
-      var d2 = (p2[0] - mx) * nx + (p2[1] - my) * ny;
-      var denom = d1 - d2;
-      if (Math.abs(denom) < 1e-9) return p1;
-      var t = d1 / denom;
-      return [p1[0] + (p2[0] - p1[0]) * t, p1[1] + (p2[1] - p1[1]) * t];
-    }
-    for (var i = 0; i < poly.length; i++) {
-      var cur = poly[i];
-      var nxt = poly[(i + 1) % poly.length];
-      var cIn = inside(cur[0], cur[1]);
-      var nIn = inside(nxt[0], nxt[1]);
-      if (cIn && nIn) {
-        out.push(nxt);
-      } else if (cIn && !nIn) {
-        out.push(intersect(cur, nxt));
-      } else if (!cIn && nIn) {
-        out.push(intersect(cur, nxt));
-        out.push(nxt);
-      }
-    }
-    return out;
-  }
-
-  function computeProvincePolygons() {
-    for (var i = 0; i < provinces.length; i++) {
-      var p = provinces[i];
-      var poly = TURKEY_OUTLINE.map(function (pt) { return [pt[0], pt[1]]; });
-      var others = [];
-      for (var j = 0; j < provinces.length; j++) {
-        if (i === j) continue;
-        var dx = (provinces[j].nx - p.nx) * 1.35;
-        var dy = (provinces[j].ny - p.ny);
-        others.push({ idx: j, d2: dx * dx + dy * dy });
-      }
-      others.sort(function (a, b) { return a.d2 - b.d2; });
-      for (var k = 0; k < Math.min(20, others.length); k++) {
-        var o = provinces[others[k].idx];
-        var mx = (p.nx + o.nx) * 0.5;
-        var my = (p.ny + o.ny) * 0.5;
-        var vx = o.nx - p.nx;
-        var vy = o.ny - p.ny;
-        poly = clipPolyHalfPlane(poly, mx - vy, my + vx, mx + vy, my - vx, p.nx, p.ny);
-        if (poly.length < 3) break;
-      }
-      p.polygon = poly;
-    }
+    return [pts];
   }
 
   function buildProvinces() {
@@ -185,7 +135,7 @@
         soldiers: 1,
         flash: 0,
         neighbors: [],
-        polygon: []
+        rings: buildFallbackHex(item[2], item[3])
       };
     });
 
@@ -210,10 +160,123 @@
         }
       }
     }
-
-    computeProvincePolygons();
   }
   buildProvinces();
+
+  // Gerçek 81 İl GeoJSON verisini yükle ve coğrafi sınırları uygula
+  function applyGeoJsonData(geo) {
+    if (!geo || !Array.isArray(geo.features)) return false;
+
+    var minLon = 999, maxLon = -999, minLat = 999, maxLat = -999;
+    geo.features.forEach(function (f) {
+      if (!f || !f.geometry) return;
+      var polys = f.geometry.type === 'Polygon'
+        ? [f.geometry.coordinates]
+        : (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []);
+      polys.forEach(function (poly) {
+        poly.forEach(function (ring) {
+          ring.forEach(function (pt) {
+            if (pt[0] < minLon) minLon = pt[0];
+            if (pt[0] > maxLon) maxLon = pt[0];
+            if (pt[1] < minLat) minLat = pt[1];
+            if (pt[1] > maxLat) maxLat = pt[1];
+          });
+        });
+      });
+    });
+
+    if (maxLon <= minLon || maxLat <= minLat) return false;
+    var spanLon = maxLon - minLon;
+    var spanLat = maxLat - minLat;
+
+    var matched = 0;
+    geo.features.forEach(function (f) {
+      var props = f.properties || {};
+      var rawName = props.name || props.NAME_1 || props.il_adi || props.province || '';
+      var rawPlate = Number(props.number || props.plate || props.plaka || props.id || 0);
+      var nName = normTr(rawName);
+
+      var target = null;
+      if (rawPlate >= 1 && rawPlate <= 81) {
+        target = provinces[rawPlate - 1];
+      }
+      if (!target && nName) {
+        for (var i = 0; i < provinces.length; i++) {
+          if (provinces[i].norm === nName || nName.indexOf(provinces[i].norm) !== -1 || provinces[i].norm.indexOf(nName) !== -1) {
+            target = provinces[i];
+            break;
+          }
+        }
+      }
+      if (!target || !f.geometry) return;
+
+      var polys = f.geometry.type === 'Polygon'
+        ? [f.geometry.coordinates]
+        : (f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []);
+
+      var normRings = [];
+      var sumX = 0, sumY = 0, totalPts = 0;
+      var largestRingArea = -1;
+      var bestCx = target.nx, bestCy = target.ny;
+
+      polys.forEach(function (poly) {
+        if (!poly || !poly[0]) return;
+        var outer = poly[0];
+        var ringNorm = [];
+        var rSumX = 0, rSumY = 0;
+        for (var k = 0; k < outer.length; k++) {
+          var nx = (outer[k][0] - minLon) / spanLon;
+          var ny = 1 - (outer[k][1] - minLat) / spanLat;
+          ringNorm.push([nx, ny]);
+          rSumX += nx;
+          rSumY += ny;
+        }
+        if (ringNorm.length >= 3) {
+          normRings.push(ringNorm);
+          if (ringNorm.length > largestRingArea) {
+            largestRingArea = ringNorm.length;
+            bestCx = rSumX / ringNorm.length;
+            bestCy = rSumY / ringNorm.length;
+          }
+          sumX += rSumX;
+          sumY += rSumY;
+          totalPts += ringNorm.length;
+        }
+      });
+
+      if (normRings.length > 0) {
+        target.rings = normRings;
+        target.nx = bestCx;
+        target.ny = bestCy;
+        matched++;
+      }
+    });
+
+    if (matched >= 70) {
+      geoLoaded = true;
+      if (statusBadge) statusBadge.textContent = '81 İl Gerçek GeoJSON Aktif';
+      return true;
+    }
+    return false;
+  }
+
+  function loadRealTurkeyGeoJson(idx) {
+    if (idx >= GEOJSON_SOURCES.length) return;
+    fetch(GEOJSON_SOURCES[idx])
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        if (!applyGeoJsonData(data)) {
+          loadRealTurkeyGeoJson(idx + 1);
+        }
+      })
+      .catch(function () {
+        loadRealTurkeyGeoJson(idx + 1);
+      });
+  }
+  loadRealTurkeyGeoJson(0);
 
   function resize() {
     if (!canvas || !ctx) return;
@@ -261,6 +324,7 @@
     }, 2800);
   }
 
+  // Canlı Savaş Akışı: Aynı anda maksimum 3 satır alt alta gösterir
   function pushMergedEvent(key, labelText, color) {
     var now = Date.now();
     if (eventLog.length > 0 && eventLog[0].key === key && (now - eventLog[0].ts) < 6000) {
@@ -268,7 +332,7 @@
       eventLog[0].ts = now;
     } else {
       eventLog.unshift({ key: key, text: labelText, count: 1, color: color || '#38bdf8', ts: now });
-      if (eventLog.length > 5) eventLog.length = 5;
+      if (eventLog.length > 3) eventLog.length = 3;
     }
     if (!eventsListEl) return;
     eventsListEl.innerHTML = eventLog.slice(0, 3).map(function (ev) {
@@ -326,7 +390,15 @@
   function parseCityFromComment(rawText) {
     var text = String(rawText || '').trim();
     if (!text) return null;
-    var lower = normTr(text);
+    var lower = String(text)
+      .toLocaleLowerCase('tr-TR')
+      .replace(/ı/g, 'i')
+      .replace(/ğ/g, 'g')
+      .replace(/ü/g, 'u')
+      .replace(/ş/g, 's')
+      .replace(/ö/g, 'o')
+      .replace(/ç/g, 'c')
+      .trim();
 
     if (/\b\d{1,2}\s*(yas|yaş|yasindayim|yaşındayım|kilo|boy|cm|tl|lira)\b/.test(lower)) return null;
     if (/\b(aydin|batman|van|bolu|mus|agri|kars|ordu|rize|sinop)\s+(abi|abla|kardes|kardeş|dayi|dayı|reis|hocam|selam)\b/.test(lower)) return null;
@@ -653,7 +725,15 @@
   }
 
   function resetGame() {
-    buildProvinces();
+    for (var i = 0; i < provinces.length; i++) {
+      provinces[i].ownerPlate = provinces[i].plate;
+      provinces[i].color = plateColor(provinces[i].plate);
+      provinces[i].hp = 100;
+      provinces[i].shield = 0;
+      provinces[i].folkPower = 0;
+      provinces[i].soldiers = 1;
+      provinces[i].flash = 0;
+    }
     commanderScores = {};
     projectiles = [];
     explosions = [];
@@ -664,8 +744,9 @@
     winnerBanner = '';
     autoResetAt = 0;
     roundEndAt = Date.now() + roundSec * 1000;
+    if (eventsListEl) eventsListEl.innerHTML = '<div class="event-item">Yeni 81 İl savaşı başladı!</div>';
     if (strikePopup) strikePopup.classList.remove('show');
-    if (statusBadge) statusBadge.textContent = 'Yeni 81 İl haritası başladı';
+    if (statusBadge) statusBadge.textContent = geoLoaded ? '81 İl Gerçek GeoJSON Aktif' : 'Yeni 81 İl haritası başladı';
   }
 
   var cleanBtn = document.getElementById('mCleanBtn');
@@ -731,10 +812,10 @@
   }
 
   function getMapBox() {
-    var topY = 198;
-    var bottomY = height - 96;
-    var mapW = Math.min(width - 16, 336);
-    var mapH = Math.max(185, bottomY - topY);
+    var topY = 235;
+    var bottomY = height - 24;
+    var mapW = Math.min(width - 14, 344);
+    var mapH = Math.max(190, bottomY - topY);
     var mapX = (width - mapW) * 0.5;
     return { x: mapX, y: topY, w: mapW, h: mapH };
   }
@@ -742,9 +823,9 @@
   function toScreen3D(nx, ny, z, box) {
     var px = nx - 0.5;
     var py = ny - 0.5;
-    var persp = 1 - py * 0.12;
+    var persp = 1 - py * 0.1;
     var sx = box.x + (0.5 + px * persp) * box.w;
-    var sy = box.y + (0.5 + py * 0.9) * box.h - (z || 0);
+    var sy = box.y + (0.5 + py * 0.88) * box.h - (z || 0);
     return { x: sx, y: sy };
   }
 
@@ -795,61 +876,52 @@
     ctx.fillRect(-20, -20, width + 40, height + 40);
 
     var box = getMapBox();
-    var reliefDepth = 14;
 
-    // 1) 3D Kabartma Taban Gövdesi
-    for (var layer = reliefDepth; layer >= 2; layer -= 2) {
-      ctx.beginPath();
-      for (var bIdx = 0; bIdx < TURKEY_OUTLINE.length; bIdx++) {
-        var bPt = toScreen3D(TURKEY_OUTLINE[bIdx][0], TURKEY_OUTLINE[bIdx][1], -layer, box);
-        if (bIdx === 0) ctx.moveTo(bPt.x, bPt.y);
-        else ctx.lineTo(bPt.x, bPt.y);
+    // 1) 3D Kabartma Alt Gölge Katmanı (Tüm 81 İl için)
+    ctx.save();
+    ctx.fillStyle = '#0b1930';
+    for (var sIdx = 0; sIdx < provinces.length; sIdx++) {
+      var sp = provinces[sIdx];
+      if (!sp.rings) continue;
+      for (var sr = 0; sr < sp.rings.length; sr++) {
+        var sRing = sp.rings[sr];
+        ctx.beginPath();
+        for (var sk = 0; sk < sRing.length; sk++) {
+          var sPt = toScreen3D(sRing[sk][0], sRing[sk][1], -9, box);
+          if (sk === 0) ctx.moveTo(sPt.x, sPt.y);
+          else ctx.lineTo(sPt.x, sPt.y);
+        }
+        ctx.closePath();
+        ctx.fill();
       }
-      ctx.closePath();
-      ctx.fillStyle = layer === reliefDepth ? '#09162b' : '#132a4a';
-      ctx.fill();
     }
+    ctx.restore();
 
-    // 2) Tam Opak Renkli İl Bölgeleri
+    // 2) Gerçek 81 İl GeoJSON Sınır Poligonları
     for (var i = 0; i < provinces.length; i++) {
       var pr = provinces[i];
       pr.flash = Math.max(0, pr.flash - 0.06);
-      if (!pr.polygon || pr.polygon.length < 3) continue;
+      if (!pr.rings) continue;
 
       var elev = pr.flash > 0.15 ? 3 : 0;
-      ctx.beginPath();
-      for (var k = 0; k < pr.polygon.length; k++) {
-        var pt = toScreen3D(pr.polygon[k][0], pr.polygon[k][1], elev, box);
-        if (k === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
-      }
-      ctx.closePath();
+      for (var r = 0; r < pr.rings.length; r++) {
+        var ring = pr.rings[r];
+        ctx.beginPath();
+        for (var k = 0; k < ring.length; k++) {
+          var pt = toScreen3D(ring[k][0], ring[k][1], elev, box);
+          if (k === 0) ctx.moveTo(pt.x, pt.y);
+          else ctx.lineTo(pt.x, pt.y);
+        }
+        ctx.closePath();
 
-      ctx.fillStyle = pr.flash > 0.25 ? '#ffffff' : pr.color;
-      ctx.fill();
+        ctx.fillStyle = pr.flash > 0.25 ? '#ffffff' : pr.color;
+        ctx.fill();
 
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.85)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      if (pr.shield > 0) {
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = pr.shield > 0 ? '#38bdf8' : 'rgba(15, 23, 42, 0.88)';
+        ctx.lineWidth = pr.shield > 0 ? 2 : 1.05;
         ctx.stroke();
       }
     }
-
-    // Dış 3D kenar çizgisi
-    ctx.beginPath();
-    for (var oIdx = 0; oIdx < TURKEY_OUTLINE.length; oIdx++) {
-      var oPt = toScreen3D(TURKEY_OUTLINE[oIdx][0], TURKEY_OUTLINE[oIdx][1], 0, box);
-      if (oIdx === 0) ctx.moveTo(oPt.x, oPt.y);
-      else ctx.lineTo(oPt.x, oPt.y);
-    }
-    ctx.closePath();
-    ctx.strokeStyle = '#e2e8f0';
-    ctx.lineWidth = 2;
-    ctx.stroke();
 
     // 3) İl İçinde Temiz Plaka + Asker Sayısı
     for (var j = 0; j < provinces.length; j++) {
@@ -859,18 +931,18 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      ctx.font = '900 8px system-ui, sans-serif';
+      ctx.font = '900 7.6px system-ui, sans-serif';
       ctx.lineWidth = 2.4;
-      ctx.strokeStyle = 'rgba(2, 6, 23, 0.9)';
+      ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
       ctx.strokeText(String(prov.plate), pos.x, pos.y - 3);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(String(prov.plate), pos.x, pos.y - 3);
 
-      ctx.font = '800 6.8px system-ui, sans-serif';
+      ctx.font = '800 6.5px system-ui, sans-serif';
       ctx.lineWidth = 2;
-      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 4.8);
+      ctx.strokeText('🪖' + prov.soldiers, pos.x, pos.y + 4.5);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 4.8);
+      ctx.fillText('🪖' + prov.soldiers, pos.x, pos.y + 4.5);
     }
 
     // 4) Balistik Yaylar ve Mermiler
