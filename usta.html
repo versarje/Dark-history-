@@ -652,15 +652,6 @@
   </div>
 
   <script>
-
-    // =========================================================================
-    // PAYLAŞIMLI JSON ENDPOINT (KURULUMSUZ ORTAK DÜKKÂN / BOŞ-DOLU SENKRON)
-    // İstersen alttaki SHARED_API_URL kısmına kendi JSONBin / npoint / proxy URL'ini
-    // yazabilirsin. Boş bırakılırsa:
-    //  - Aynı tarayıcı sekmelerinde BroadcastChannel + localStorage anlık senkron
-    //  - Farklı cihaz/ağlarda yerel sunucu veya paylaşımlı JSON endpoint üzerinden
-    //    her 3 saniyede otomatik yoklama (polling) ile dolu/boş saat güncellemesi yapar.
-    // =========================================================================
     const SHARED_API_URL = "https://api.jsonbin.io/v3/b/6b1849169ae09061bba0ba07";
     const SHARED_API_HEADERS = {
       "Content-Type": "application/json",
@@ -670,98 +661,6 @@
     const syncChannel = typeof BroadcastChannel !== "undefined"
       ? new BroadcastChannel("kose_ustura_live_sync_v1")
       : null;
-
-    let lastBookingsSig = JSON.stringify(bookings);
-    let lastConfigSig = JSON.stringify(cfg);
-
-    function broadcastLocalSync(type, payload) {
-      if (syncChannel) {
-        syncChannel.postMessage({ type, payload, ts: Date.now() });
-      }
-    }
-
-    async function pushRemoteState() {
-      if (!SHARED_API_URL) return;
-      try {
-        await fetch(SHARED_API_URL, {
-          method: "PUT",
-          headers: SHARED_API_HEADERS,
-          body: JSON.stringify({
-            bookings,
-            config: cfg,
-            updatedAt: Date.now()
-          })
-        });
-      } catch (e) {}
-    }
-
-    async function pullRemoteState() {
-      if (!SHARED_API_URL) return;
-      try {
-        const endpoint = SHARED_API_URL.includes("jsonbin.io")
-          ? SHARED_API_URL.replace(/\/?$/, "/latest")
-          : SHARED_API_URL;
-        const res = await fetch(endpoint, {
-          headers: SHARED_API_HEADERS,
-          cache: "no-store"
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        const root = data && data.record ? data.record : data;
-
-        if (root && Array.isArray(root.bookings)) {
-          const bSig = JSON.stringify(root.bookings);
-          if (bSig !== lastBookingsSig) {
-            lastBookingsSig = bSig;
-            bookings = root.bookings;
-            try { localStorage.setItem(BOOKINGS_KEY, bSig); } catch (e) {}
-            renderOps();
-          }
-        }
-
-        if (root && root.config && typeof root.config === "object") {
-          const nextCfg = {
-            ...JSON.parse(JSON.stringify(defaultConfig)),
-            ...root.config,
-            perks: normalizeList(root.config.perks, defaultConfig.perks),
-            barbers: normalizeList(root.config.barbers, defaultConfig.barbers),
-            services: normalizeList(root.config.services, defaultConfig.services),
-            days: normalizeList(root.config.days, defaultConfig.days),
-            slots: normalizeList(root.config.slots, defaultConfig.slots)
-          };
-          const cSig = JSON.stringify(nextCfg);
-          if (cSig !== lastConfigSig) {
-            lastConfigSig = cSig;
-            cfg = nextCfg;
-            try { localStorage.setItem(CONFIG_KEY, cSig); } catch (e) {}
-            populateBrandInputs();
-            renderAll();
-          }
-        }
-      } catch (e) {}
-    }
-
-    function startSharedSync() {
-      if (syncChannel) {
-        syncChannel.onmessage = (ev) => {
-          const msg = ev.data || {};
-          if (msg.type === "bookings" && Array.isArray(msg.payload)) {
-            bookings = msg.payload;
-            lastBookingsSig = JSON.stringify(bookings);
-            renderOps();
-          } else if (msg.type === "config" && msg.payload) {
-            cfg = msg.payload;
-            lastConfigSig = JSON.stringify(cfg);
-            populateBrandInputs();
-            renderAll();
-          }
-        };
-      }
-      if (SHARED_API_URL) {
-        pullRemoteState();
-        setInterval(pullRemoteState, POLL_INTERVAL_MS);
-      }
-    }
 
     const BOOKINGS_KEY = "kose_ustura_bookings_v1";
     const CONFIG_KEY = "kose_ustura_customer_config_v1";
@@ -845,7 +744,7 @@
       try {
         localStorage.setItem(CONFIG_KEY, lastConfigSig);
       } catch (e) {}
-      broadcastLocalSync("config", cfg);
+      if (syncChannel) syncChannel.postMessage({ type: "config", payload: cfg, ts: Date.now() });
       pushRemoteState();
       renderAll();
     }
@@ -869,7 +768,7 @@
       try {
         localStorage.setItem(BOOKINGS_KEY, lastBookingsSig);
       } catch (e) {}
-      broadcastLocalSync("bookings", list);
+      if (syncChannel) syncChannel.postMessage({ type: "bookings", payload: list, ts: Date.now() });
       pushRemoteState();
     }
 
@@ -891,6 +790,90 @@
     };
 
     const $ = (id) => document.getElementById(id);
+
+    let lastBookingsSig = JSON.stringify(bookings);
+    let lastConfigSig = JSON.stringify(cfg);
+
+    async function pushRemoteState() {
+      if (!SHARED_API_URL) return;
+      try {
+        await fetch(SHARED_API_URL, {
+          method: "PUT",
+          headers: SHARED_API_HEADERS,
+          body: JSON.stringify({
+            bookings,
+            config: cfg,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function pullRemoteState() {
+      if (!SHARED_API_URL) return;
+      try {
+        const endpoint = SHARED_API_URL.replace(/\/?$/, "/latest");
+        const res = await fetch(endpoint, {
+          headers: SHARED_API_HEADERS,
+          cache: "no-store"
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const root = data && data.record ? data.record : data;
+
+        if (root && Array.isArray(root.bookings)) {
+          const bSig = JSON.stringify(root.bookings);
+          if (bSig !== lastBookingsSig) {
+            lastBookingsSig = bSig;
+            bookings = root.bookings;
+            try { localStorage.setItem(BOOKINGS_KEY, bSig); } catch (e) {}
+            renderOps();
+          }
+        }
+
+        if (root && root.config && typeof root.config === "object") {
+          const nextCfg = {
+            ...JSON.parse(JSON.stringify(defaultConfig)),
+            ...root.config,
+            perks: normalizeList(root.config.perks, defaultConfig.perks),
+            barbers: normalizeList(root.config.barbers, defaultConfig.barbers),
+            services: normalizeList(root.config.services, defaultConfig.services),
+            days: normalizeList(root.config.days, defaultConfig.days),
+            slots: normalizeList(root.config.slots, defaultConfig.slots)
+          };
+          const cSig = JSON.stringify(nextCfg);
+          if (cSig !== lastConfigSig) {
+            lastConfigSig = cSig;
+            cfg = nextCfg;
+            try { localStorage.setItem(CONFIG_KEY, cSig); } catch (e) {}
+            populateBrandInputs();
+            renderAll();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function startSharedSync() {
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === "bookings" && Array.isArray(msg.payload)) {
+            bookings = msg.payload;
+            lastBookingsSig = JSON.stringify(bookings);
+            renderOps();
+          } else if (msg.type === "config" && msg.payload) {
+            cfg = msg.payload;
+            lastConfigSig = JSON.stringify(cfg);
+            populateBrandInputs();
+            renderAll();
+          }
+        };
+      }
+      if (SHARED_API_URL) {
+        pullRemoteState();
+        setInterval(pullRemoteState, POLL_INTERVAL_MS);
+      }
+    }
 
     function syncActiveFilters() {
       if (!cfg.barbers.some((b) => b.id === state.barberId)) {
