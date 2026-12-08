@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KÖŞE &amp; USTURA — Usta &amp; Salon Yönetim Paneli</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #050507;
+      --surface: rgba(16, 16, 21, 0.88);
+      --gold-1: #f6e2a8;
+      --gold-2: #d4af37;
+      --gold-grad: linear-gradient(135deg, #f8e5b2 0%, #d4af37 50%, #a37b1d 100%);
+      --gold-border: rgba(212, 175, 55, 0.3);
+      --gold-border-strong: rgba(246, 226, 168, 0.75);
+      --text: #faf8f5;
+      --muted: #9e9aa6;
+      --wa: #25d366;
+      --wa-soft: rgba(37, 211, 102, 0.12);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.12);
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.18), transparent 60%),
+        radial-gradient(circle at 90% 20%, rgba(212, 175, 55, 0.07), transparent 40%);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 24px 16px 84px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .admin-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 20px;
+      background: var(--surface);
+      border: 1px solid var(--gold-border);
+      border-radius: 999px;
+      margin-bottom: 24px;
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .crest {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--gold-grad);
+      color: #090806;
+      display: grid;
+      place-items: center;
+      font-family: "Cormorant Garamond", serif;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .brand-title {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: var(--gold-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .role-badge {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #090806;
+      background: var(--gold-grad);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    /* Mode Switcher */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .mode-btn {
+      background: var(--surface);
+      border: 1px solid var(--gold-border);
+      color: var(--muted);
+      border-radius: 14px;
+      padding: 14px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: linear-gradient(145deg, rgba(212, 175, 55, 0.2), rgba(16, 16, 21, 0.95));
+      border-color: var(--gold-border-strong);
+      color: var(--gold-1);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    @media (max-width: 640px) {
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--gold-border);
+      border-radius: 16px;
+      padding: 18px 20px;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--gold-1);
+      line-height: 1;
+    }
+
+    .luxe-card {
+      background: var(--surface);
+      border: 1px solid var(--gold-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .filter-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .pill-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+
+    .filter-btn:hover {
+      border-color: var(--gold-border);
+      color: var(--text);
+    }
+
+    .filter-btn.active {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: var(--gold-border-strong);
+      color: var(--gold-1);
+    }
+
+    .booking-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 10px;
+    }
+
+    .booking-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .b-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .time-box {
+      min-width: 72px;
+      text-align: center;
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(212, 175, 55, 0.12);
+      border: 1px solid var(--gold-border);
+      color: var(--gold-1);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .b-details strong {
+      display: block;
+      font-size: 15px;
+      color: var(--text);
+    }
+
+    .b-details span {
+      display: block;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .b-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wa-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--wa-soft);
+      border: 1px solid rgba(37, 211, 102, 0.35);
+      color: var(--wa);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .cancel-btn {
+      background: transparent;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: var(--danger);
+      padding: 8px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cancel-btn:hover {
+      background: var(--danger-soft);
+    }
+
+    .manual-grid {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr auto;
+      gap: 10px;
+      align-items: end;
+    }
+
+    @media (max-width: 720px) {
+      .manual-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .m-field label {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .m-field input,
+    .m-field select {
+      width: 100%;
+      background: #09090c;
+      border: 1px solid var(--gold-border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .m-field input:focus,
+    .m-field select:focus {
+      border-color: var(--gold-1);
+    }
+
+    .gold-btn {
+      background: var(--gold-grad);
+      color: #090806;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .sec-label {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--gold-1);
+      margin-bottom: 14px;
+      display: block;
+    }
+
+    /* Customer Screen Configurator */
+    .cfg-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .cfg-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .cfg-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 720px) {
+      .cfg-grid-2,
+      .cfg-grid-3,
+      .cfg-grid-4 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .entity-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .entity-row:last-child {
+      margin-bottom: 0;
+    }
+
+    .chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .chip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: rgba(212, 175, 55, 0.1);
+      border: 1px solid var(--gold-border);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--gold-1);
+    }
+
+    .chip-del {
+      background: none;
+      border: none;
+      color: var(--danger);
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .save-notice {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--wa);
+      min-height: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <nav class="admin-nav">
+      <div class="brand-lockup">
+        <div class="crest" id="adminCrest">K&amp;U</div>
+        <span class="brand-title" id="adminBrand">Köşe &amp; Ustura</span>
+      </div>
+      <span class="role-badge">Usta &amp; Salon Yönetim Paneli</span>
+    </nav>
+
+    <div class="mode-tabs">
+      <button type="button" class="mode-btn active" data-mode="ops">1. Günlük Randevu &amp; Koltuk Takibi</button>
+      <button type="button" class="mode-btn" data-mode="editor">2. Müşteri Ekranını Düzenle (Tüm Ayarlar)</button>
+    </div>
+
+    <!-- MOD 1: GÜNLÜK RANDEVU & KOLTUK TAKİBİ -->
+    <div class="tab-panel active" id="panel-ops">
+      <section class="stats-grid" id="statsGrid"></section>
+
+      <section class="luxe-card">
+        <div class="filter-top">
+          <div class="pill-group" id="barberFilter"></div>
+          <div class="pill-group" id="dayFilter"></div>
+        </div>
+
+        <span class="sec-label" id="listHeading">Seçili Gün Randevu Akışı</span>
+        <div id="bookingList"></div>
+      </section>
+
+      <section class="luxe-card">
+        <span class="sec-label">Hızlı Koltuk Ekle / Saat Kapat (Dükkân İçi Kayıt)</span>
+        <div class="manual-grid">
+          <div class="m-field">
+            <label for="mName">Müşteri Adı veya Not</label>
+            <input type="text" id="mName" placeholder="Örn: Selim Koç veya Mola" />
+          </div>
+          <div class="m-field">
+            <label for="mTime">Saat</label>
+            <select id="mTime"></select>
+          </div>
+          <div class="m-field">
+            <label for="mService">Hizmet</label>
+            <select id="mService"></select>
+          </div>
+          <button type="button" class="gold-btn" id="addManualBtn">+ Koltuğa Ekle</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- MOD 2: MÜŞTERİ EKRANINDAKİ HER ŞEYİ DÜZENLEME -->
+    <div class="tab-panel" id="panel-editor">
+      <!-- Marka, Başlık ve WhatsApp -->
+      <section class="luxe-card">
+        <span class="sec-label">Marka, Hero Metinleri &amp; WhatsApp Ayarları</span>
+        <div class="cfg-grid-3">
+          <div class="m-field">
+            <label for="cfgShopName">Salon / Marka Adı</label>
+            <input type="text" id="cfgShopName" />
+          </div>
+          <div class="m-field">
+            <label for="cfgCrest">Logo Kısaltması (Arma)</label>
+            <input type="text" id="cfgCrest" maxlength="4" />
+          </div>
+          <div class="m-field">
+            <label for="cfgWaPhone">WhatsApp Randevu Numarası</label>
+            <input type="text" id="cfgWaPhone" />
+          </div>
+        </div>
+
+        <div class="cfg-grid-2">
+          <div class="m-field">
+            <label for="cfgKicker">Üst Etiket (Kicker)</label>
+            <input type="text" id="cfgKicker" />
+          </div>
+          <div class="m-field">
+            <label for="cfgMapUrl">Harita / Konum Linki</label>
+            <input type="text" id="cfgMapUrl" />
+          </div>
+        </div>
+
+        <div class="cfg-grid-3">
+          <div class="m-field">
+            <label for="cfgHeadPrefix">Başlık Ön Kısım</label>
+            <input type="text" id="cfgHeadPrefix" />
+          </div>
+          <div class="m-field">
+            <label for="cfgHeadEm">Başlık Vurgulu Kelime (Altın)</label>
+            <input type="text" id="cfgHeadEm" />
+          </div>
+          <div class="m-field">
+            <label for="cfgHeadSuffix">Başlık Son Kısım</label>
+            <input type="text" id="cfgHeadSuffix" />
+          </div>
+        </div>
+
+        <div class="cfg-grid-2">
+          <div class="m-field">
+            <label for="cfgSubtitle">Açıklama Metni</label>
+            <input type="text" id="cfgSubtitle" />
+          </div>
+          <div class="m-field">
+            <label for="cfgPerks">Öne Çıkan Rozetler (Virgülle Ayır)</label>
+            <input type="text" id="cfgPerks" />
+          </div>
+        </div>
+
+        <div class="action-bar">
+          <button type="button" class="gold-btn" id="saveBrandBtn">Marka &amp; Metinleri Kaydet</button>
+          <button type="button" class="cancel-btn" id="resetDefaultBtn">Varsayılan Ayarlara Dön</button>
+        </div>
+        <div class="save-notice" id="brandNotice"></div>
+      </section>
+
+      <!-- Ustalar -->
+      <section class="luxe-card">
+        <span class="sec-label">Ustalar / Koltuklar</span>
+        <div class="cfg-grid-4">
+          <div class="m-field">
+            <label for="bNameInput">Usta Adı</label>
+            <input type="text" id="bNameInput" placeholder="Örn: Hakan Usta" />
+          </div>
+          <div class="m-field">
+            <label for="bTierInput">Unvan / Seviye</label>
+            <input type="text" id="bTierInput" placeholder="Örn: Master" />
+          </div>
+          <div class="m-field">
+            <label for="bRoleInput">Uzmanlık</label>
+            <input type="text" id="bRoleInput" placeholder="Örn: Fade & Sakal" />
+          </div>
+          <button type="button" class="gold-btn" id="addBarberBtn">+ Usta Ekle</button>
+        </div>
+        <div id="cfgBarberList"></div>
+      </section>
+
+      <!-- Hizmetler -->
+      <section class="luxe-card">
+        <span class="sec-label">Hizmetler, Süreler &amp; Fiyatlar</span>
+        <div class="cfg-grid-4">
+          <div class="m-field">
+            <label for="sNameInput">Hizmet Adı</label>
+            <input type="text" id="sNameInput" placeholder="Örn: Sakal Traşı" />
+          </div>
+          <div class="m-field">
+            <label for="sDurInput">Süre</label>
+            <input type="text" id="sDurInput" placeholder="Örn: 25 dk" />
+          </div>
+          <div class="m-field">
+            <label for="sPriceInput">Fiyat</label>
+            <input type="text" id="sPriceInput" placeholder="Örn: 350 ₺" />
+          </div>
+          <button type="button" class="gold-btn" id="addServiceBtn">+ Hizmet Ekle</button>
+        </div>
+        <div id="cfgServiceList"></div>
+      </section>
+
+      <!-- Günler ve Saatler -->
+      <section class="luxe-card">
+        <span class="sec-label">Çalışma Günleri &amp; Randevu Saatleri</span>
+        <div class="cfg-grid-3">
+          <div class="m-field">
+            <label for="dLabelInput">Gün Adı</label>
+            <input type="text" id="dLabelInput" placeholder="Örn: Cumartesi" />
+          </div>
+          <div class="m-field">
+            <label for="dDateInput">Tarih Etiketi</label>
+            <input type="text" id="dDateInput" placeholder="Örn: 12 Ara" />
+          </div>
+          <button type="button" class="gold-btn" id="addDayBtn">+ Gün Ekle</button>
+        </div>
+        <div class="chips-wrap" id="cfgDayChips"></div>
+
+        <div class="cfg-grid-2" style="margin-top:18px;">
+          <div class="m-field">
+            <label for="slotInput">Yeni Saat Dilimi (SS:DD)</label>
+            <input type="text" id="slotInput" placeholder="Örn: 21:30" />
+          </div>
+          <div class="m-field">
+            <label>&nbsp;</label>
+            <button type="button" class="gold-btn" id="addSlotBtn">+ Saat Ekle</button>
+          </div>
+        </div>
+        <div class="chips-wrap" id="cfgSlotChips"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+
+    // =========================================================================
+    // PAYLAŞIMLI JSON ENDPOINT (KURULUMSUZ ORTAK DÜKKÂN / BOŞ-DOLU SENKRON)
+    // İstersen alttaki SHARED_API_URL kısmına kendi JSONBin / npoint / proxy URL'ini
+    // yazabilirsin. Boş bırakılırsa:
+    //  - Aynı tarayıcı sekmelerinde BroadcastChannel + localStorage anlık senkron
+    //  - Farklı cihaz/ağlarda yerel sunucu veya paylaşımlı JSON endpoint üzerinden
+    //    her 3 saniyede otomatik yoklama (polling) ile dolu/boş saat güncellemesi yapar.
+    // =========================================================================
+    const SHARED_API_URL = "https://api.jsonbin.io/v3/b/6b1849169ae09061bba0ba07";
+    const SHARED_API_HEADERS = {
+      "Content-Type": "application/json",
+      "X-Master-Key": "$2a$10$qV6fSGGQaCXs5iytLsbyeOLFa9UTWbqeiFD48iG/zN4YuGVGLUl0a"
+    };
+    const POLL_INTERVAL_MS = 5000;
+    const syncChannel = typeof BroadcastChannel !== "undefined"
+      ? new BroadcastChannel("kose_ustura_live_sync_v1")
+      : null;
+
+    let lastBookingsSig = JSON.stringify(bookings);
+    let lastConfigSig = JSON.stringify(cfg);
+
+    function broadcastLocalSync(type, payload) {
+      if (syncChannel) {
+        syncChannel.postMessage({ type, payload, ts: Date.now() });
+      }
+    }
+
+    async function pushRemoteState() {
+      if (!SHARED_API_URL) return;
+      try {
+        await fetch(SHARED_API_URL, {
+          method: "PUT",
+          headers: SHARED_API_HEADERS,
+          body: JSON.stringify({
+            bookings,
+            config: cfg,
+            updatedAt: Date.now()
+          })
+        });
+      } catch (e) {}
+    }
+
+    async function pullRemoteState() {
+      if (!SHARED_API_URL) return;
+      try {
+        const endpoint = SHARED_API_URL.includes("jsonbin.io")
+          ? SHARED_API_URL.replace(/\/?$/, "/latest")
+          : SHARED_API_URL;
+        const res = await fetch(endpoint, {
+          headers: SHARED_API_HEADERS,
+          cache: "no-store"
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const root = data && data.record ? data.record : data;
+
+        if (root && Array.isArray(root.bookings)) {
+          const bSig = JSON.stringify(root.bookings);
+          if (bSig !== lastBookingsSig) {
+            lastBookingsSig = bSig;
+            bookings = root.bookings;
+            try { localStorage.setItem(BOOKINGS_KEY, bSig); } catch (e) {}
+            renderOps();
+          }
+        }
+
+        if (root && root.config && typeof root.config === "object") {
+          const nextCfg = {
+            ...JSON.parse(JSON.stringify(defaultConfig)),
+            ...root.config,
+            perks: normalizeList(root.config.perks, defaultConfig.perks),
+            barbers: normalizeList(root.config.barbers, defaultConfig.barbers),
+            services: normalizeList(root.config.services, defaultConfig.services),
+            days: normalizeList(root.config.days, defaultConfig.days),
+            slots: normalizeList(root.config.slots, defaultConfig.slots)
+          };
+          const cSig = JSON.stringify(nextCfg);
+          if (cSig !== lastConfigSig) {
+            lastConfigSig = cSig;
+            cfg = nextCfg;
+            try { localStorage.setItem(CONFIG_KEY, cSig); } catch (e) {}
+            populateBrandInputs();
+            renderAll();
+          }
+        }
+      } catch (e) {}
+    }
+
+    function startSharedSync() {
+      if (syncChannel) {
+        syncChannel.onmessage = (ev) => {
+          const msg = ev.data || {};
+          if (msg.type === "bookings" && Array.isArray(msg.payload)) {
+            bookings = msg.payload;
+            lastBookingsSig = JSON.stringify(bookings);
+            renderOps();
+          } else if (msg.type === "config" && msg.payload) {
+            cfg = msg.payload;
+            lastConfigSig = JSON.stringify(cfg);
+            populateBrandInputs();
+            renderAll();
+          }
+        };
+      }
+      if (SHARED_API_URL) {
+        pullRemoteState();
+        setInterval(pullRemoteState, POLL_INTERVAL_MS);
+      }
+    }
+
+    const BOOKINGS_KEY = "kose_ustura_bookings_v1";
+    const CONFIG_KEY = "kose_ustura_customer_config_v1";
+
+    const defaultConfig = {
+      shopName: "Köşe & Ustura",
+      crest: "K&U",
+      kicker: "Private Grooming Lounge • Kayseri",
+      headlinePrefix: "Sıra Beklemeden ",
+      headlineEm: "Özel Koltuğunu",
+      headlineSuffix: " Ayır.",
+      subtitle: "Ustanı, hizmetini ve saatini seç; randevun anında oluşturulsun ve WhatsApp üzerinden otomatik hatırlatılsın.",
+      perks: [
+        "✦ Master Stylist Koltukları",
+        "✦ Sıcak Havlu & Espresso İkramı",
+        "✦ 24s & 2s Önce WhatsApp Hatırlatma"
+      ],
+      waPhone: "05345123851",
+      mapUrl: "https://maps.google.com/?q=Kayseri",
+      barbers: [
+        { id: "kerem", tier: "Founder", name: "Kerem Usta", role: "Signature Fade & Stil" },
+        { id: "emre", tier: "Master", name: "Emre Usta", role: "Bespoke Makas & Sakal" },
+        { id: "kaan", tier: "Senior", name: "Kaan Usta", role: "VIP Bakım & Cilt" }
+      ],
+      services: [
+        { id: "cut", name: "Saç Kesimi", duration: "30 dk", price: "450 ₺" },
+        { id: "combo", name: "Saç & Sakal", duration: "45 dk", price: "650 ₺" },
+        { id: "beard", name: "Sakal Düzeltme", duration: "20 dk", price: "300 ₺" },
+        { id: "wash", name: "Yıkama & Fön", duration: "15 dk", price: "200 ₺" },
+        { id: "full", name: "Saç + Sakal + Yıkama", duration: "60 dk", price: "800 ₺" },
+        { id: "kids", name: "Çocuk Saç Kesimi", duration: "25 dk", price: "350 ₺" }
+      ],
+      days: [
+        { id: "d1", label: "Bugün", date: "8 Ara" },
+        { id: "d2", label: "Yarın", date: "9 Ara" },
+        { id: "d3", label: "Perşembe", date: "10 Ara" },
+        { id: "d4", label: "Cuma", date: "11 Ara" }
+      ],
+      slots: ["10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:30", "21:00"]
+    };
+
+    const defaultBookings = [
+      { id: "b1", barberId: "kerem", dayId: "d1", time: "12:00", customerName: "Burak Demir", customerPhone: "0532 410 22 11", serviceName: "Saç & Sakal", price: "650 ₺", status: "confirmed" },
+      { id: "b2", barberId: "kerem", dayId: "d1", time: "16:30", customerName: "Caner Yılmaz", customerPhone: "0541 882 19 04", serviceName: "Saç Kesimi", price: "450 ₺", status: "confirmed" },
+      { id: "b3", barberId: "emre", dayId: "d1", time: "13:30", customerName: "Oğuzhan Arslan", customerPhone: "0505 312 77 90", serviceName: "Saç + Sakal + Yıkama", price: "800 ₺", status: "confirmed" },
+      { id: "b4", barberId: "kaan", dayId: "d1", time: "10:30", customerName: "Mert Aydın", customerPhone: "0533 901 44 55", serviceName: "Sakal Düzeltme", price: "300 ₺", status: "confirmed" }
+    ];
+
+    function normalizeList(val, fallback) {
+      if (!val) return fallback;
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (typeof val === "object") return Object.values(val).filter(Boolean);
+      return fallback;
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(CONFIG_KEY);
+        if (!raw) {
+          localStorage.setItem(CONFIG_KEY, JSON.stringify(defaultConfig));
+          return JSON.parse(JSON.stringify(defaultConfig));
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          ...JSON.parse(JSON.stringify(defaultConfig)),
+          ...parsed,
+          perks: normalizeList(parsed.perks, defaultConfig.perks),
+          barbers: normalizeList(parsed.barbers, defaultConfig.barbers),
+          services: normalizeList(parsed.services, defaultConfig.services),
+          days: normalizeList(parsed.days, defaultConfig.days),
+          slots: normalizeList(parsed.slots, defaultConfig.slots)
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultConfig));
+      }
+    }
+
+    function saveConfig(nextCfg) {
+      cfg = nextCfg;
+      lastConfigSig = JSON.stringify(cfg);
+      try {
+        localStorage.setItem(CONFIG_KEY, lastConfigSig);
+      } catch (e) {}
+      broadcastLocalSync("config", cfg);
+      pushRemoteState();
+      renderAll();
+    }
+
+    function loadBookings() {
+      try {
+        const raw = localStorage.getItem(BOOKINGS_KEY);
+        if (!raw) {
+          localStorage.setItem(BOOKINGS_KEY, JSON.stringify(defaultBookings));
+          return [...defaultBookings];
+        }
+        return normalizeList(JSON.parse(raw), [...defaultBookings]);
+      } catch (e) {
+        return [...defaultBookings];
+      }
+    }
+
+    function saveBookings(list) {
+      bookings = list;
+      lastBookingsSig = JSON.stringify(list);
+      try {
+        localStorage.setItem(BOOKINGS_KEY, lastBookingsSig);
+      } catch (e) {}
+      broadcastLocalSync("bookings", list);
+      pushRemoteState();
+    }
+
+    function formatWaIntl(phone) {
+      const digits = (phone || "").replace(/\D/g, "");
+      if (!digits) return "905345123851";
+      if (digits.startsWith("90")) return digits;
+      if (digits.startsWith("0")) return "9" + digits;
+      return "90" + digits;
+    }
+
+    let cfg = loadConfig();
+    let bookings = loadBookings();
+
+    const state = {
+      mode: "ops",
+      barberId: cfg.barbers[0]?.id || "kerem",
+      dayId: cfg.days[0]?.id || "d1"
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function syncActiveFilters() {
+      if (!cfg.barbers.some((b) => b.id === state.barberId)) {
+        state.barberId = cfg.barbers[0]?.id || "";
+      }
+      if (!cfg.days.some((d) => d.id === state.dayId)) {
+        state.dayId = cfg.days[0]?.id || "";
+      }
+      $("adminCrest").textContent = cfg.crest || "K&U";
+      $("adminBrand").textContent = cfg.shopName || "Köşe & Ustura";
+      document.title = `${cfg.shopName} — Usta & Salon Yönetim Paneli`;
+    }
+
+    function renderModeTabs() {
+      document.querySelectorAll(".mode-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mode === state.mode);
+      });
+      $("panel-ops").classList.toggle("active", state.mode === "ops");
+      $("panel-editor").classList.toggle("active", state.mode === "editor");
+    }
+
+    function renderStats() {
+      const activeDayBookings = bookings.filter((b) => b.dayId === state.dayId && b.status !== "cancelled");
+      const barberBookings = activeDayBookings.filter((b) => b.barberId === state.barberId);
+      const totalSlots = (cfg.slots || []).length;
+      const freeCount = Math.max(0, totalSlots - barberBookings.length);
+
+      $("statsGrid").innerHTML = `
+        <div class="stat-card">
+          <span class="stat-label">Seçili Usta Dolu Koltuk</span>
+          <div class="stat-val">${barberBookings.length} / ${totalSlots}</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Müsait Boş Saat</span>
+          <div class="stat-val">${freeCount} Slot</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Salon Günlük Toplam</span>
+          <div class="stat-val">${activeDayBookings.length} Randevu</div>
+        </div>
+      `;
+    }
+
+    function renderFilters() {
+      $("barberFilter").innerHTML = (cfg.barbers || [])
+        .map((b) => `<button type="button" class="filter-btn ${b.id === state.barberId ? "active" : ""}" data-b="${b.id}">${b.name}</button>`)
+        .join("");
+
+      $("barberFilter").querySelectorAll("[data-b]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.barberId = btn.dataset.b;
+          renderOps();
+        });
+      });
+
+      $("dayFilter").innerHTML = (cfg.days || [])
+        .map((d) => `<button type="button" class="filter-btn ${d.id === state.dayId ? "active" : ""}" data-d="${d.id}">${d.label} (${d.date})</button>`)
+        .join("");
+
+      $("dayFilter").querySelectorAll("[data-d]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.dayId = btn.dataset.d;
+          renderOps();
+        });
+      });
+    }
+
+    function renderList() {
+      const barber = cfg.barbers.find((b) => b.id === state.barberId) || { name: "Usta" };
+      const day = cfg.days.find((d) => d.id === state.dayId) || { label: "Bugün", date: "" };
+      $("listHeading").textContent = `${barber.name} — ${day.label} (${day.date}) Randevu Akışı`;
+
+      const filtered = bookings
+        .filter((b) => b.barberId === state.barberId && b.dayId === state.dayId && b.status !== "cancelled")
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      if (!filtered.length) {
+        $("bookingList").innerHTML = `
+          <div class="booking-item">
+            <div class="b-details">
+              <strong>Bu gün için henüz kayıtlı randevu yok</strong>
+              <span>Tüm saatler müşteri randevusuna açık görünüyor.</span>
+            </div>
+          </div>`;
+        return;
+      }
+
+      $("bookingList").innerHTML = filtered
+        .map((item) => {
+          const targetIntl = formatWaIntl(item.customerPhone || cfg.waPhone);
+          const reminderText =
+            `Selam ${item.customerName}, ${cfg.shopName} (${barber.name}) için ${day.label} saat ${item.time} randevunuzu hatırlatmak isteriz. Konum: ${cfg.mapUrl}`;
+          const waHref = `https://wa.me/${targetIntl}?text=${encodeURIComponent(reminderText)}`;
+
+          return `
+            <div class="booking-item">
+              <div class="b-left">
+                <div class="time-box">${item.time}</div>
+                <div class="b-details">
+                  <strong>${item.customerName}</strong>
+                  <span>${item.serviceName} (${item.price}) • Tel: ${item.customerPhone || "Belirtilmedi"}</span>
+                </div>
+              </div>
+              <div class="b-actions">
+                <a class="wa-btn" href="${waHref}" target="_blank" rel="noopener noreferrer">WhatsApp Hatırlat</a>
+                <button type="button" class="cancel-btn" data-del="${item.id}">İptal Et / Boşalt</button>
+              </div>
+            </div>`;
+        })
+        .join("");
+
+      $("bookingList").querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          saveBookings(bookings.filter((b) => b.id !== btn.dataset.del));
+          renderOps();
+        });
+      });
+    }
+
+    function renderManualSelectors() {
+      const taken = bookings
+        .filter((b) => b.barberId === state.barberId && b.dayId === state.dayId && b.status !== "cancelled")
+        .map((b) => b.time);
+
+      const available = (cfg.slots || []).filter((s) => !taken.includes(s));
+      $("mTime").innerHTML = available.length
+        ? available.map((t) => `<option value="${t}">${t}</option>`).join("")
+        : `<option value="">Dolu</option>`;
+
+      const manualServices = [...(cfg.services || []), { id: "block", name: "Saat Kapalı / Mola", price: "0 ₺" }];
+      $("mService").innerHTML = manualServices
+        .map((s, idx) => `<option value="${idx}">${s.name} (${s.price})</option>`)
+        .join("");
+    }
+
+    $("addManualBtn").addEventListener("click", () => {
+      const name = $("mName").value.trim() || "Dükkân İçi Müşteri";
+      const time = $("mTime").value;
+      if (!time) return;
+
+      const manualServices = [...(cfg.services || []), { id: "block", name: "Saat Kapalı / Mola", price: "0 ₺" }];
+      const srv = manualServices[Number($("mService").value)] || manualServices[0];
+
+      saveBookings([
+        ...bookings,
+        {
+          id: "m_" + Date.now(),
+          barberId: state.barberId,
+          dayId: state.dayId,
+          time,
+          customerName: name,
+          customerPhone: cfg.waPhone || "05345123851",
+          serviceName: srv.name,
+          price: srv.price,
+          status: "confirmed"
+        }
+      ]);
+      $("mName").value = "";
+      renderOps();
+    });
+
+    /* EDITOR RENDERING */
+    function populateBrandInputs() {
+      $("cfgShopName").value = cfg.shopName || "";
+      $("cfgCrest").value = cfg.crest || "";
+      $("cfgWaPhone").value = cfg.waPhone || "";
+      $("cfgKicker").value = cfg.kicker || "";
+      $("cfgMapUrl").value = cfg.mapUrl || "";
+      $("cfgHeadPrefix").value = cfg.headlinePrefix || "";
+      $("cfgHeadEm").value = cfg.headlineEm || "";
+      $("cfgHeadSuffix").value = cfg.headlineSuffix || "";
+      $("cfgSubtitle").value = cfg.subtitle || "";
+      $("cfgPerks").value = (cfg.perks || []).join(", ");
+    }
+
+    function renderEditorLists() {
+      $("cfgBarberList").innerHTML = (cfg.barbers || [])
+        .map(
+          (b, idx) => `
+          <div class="entity-row">
+            <div><strong>${b.name}</strong> <span style="color:var(--muted);">(${b.tier || "Stylist"} • ${b.role || ""})</span></div>
+            <button type="button" class="cancel-btn" data-del-b="${idx}">Sil</button>
+          </div>`
+        )
+        .join("");
+
+      $("cfgBarberList").querySelectorAll("[data-del-b]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (cfg.barbers.length <= 1) return;
+          const nextBarbers = cfg.barbers.filter((_, i) => i !== Number(btn.dataset.delB));
+          saveConfig({ ...cfg, barbers: nextBarbers });
+        });
+      });
+
+      $("cfgServiceList").innerHTML = (cfg.services || [])
+        .map(
+          (s, idx) => `
+          <div class="entity-row">
+            <div><strong>${s.name}</strong> <span style="color:var(--gold-1);">(${s.duration} • ${s.price})</span></div>
+            <button type="button" class="cancel-btn" data-del-s="${idx}">Sil</button>
+          </div>`
+        )
+        .join("");
+
+      $("cfgServiceList").querySelectorAll("[data-del-s]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (cfg.services.length <= 1) return;
+          const nextServices = cfg.services.filter((_, i) => i !== Number(btn.dataset.delS));
+          saveConfig({ ...cfg, services: nextServices });
+        });
+      });
+
+      $("cfgDayChips").innerHTML = (cfg.days || [])
+        .map(
+          (d, idx) => `
+          <span class="chip-item">
+            ${d.label} (${d.date})
+            <button type="button" class="chip-del" data-del-d="${idx}" title="Günü Sil">×</button>
+          </span>`
+        )
+        .join("");
+
+      $("cfgDayChips").querySelectorAll("[data-del-d]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (cfg.days.length <= 1) return;
+          const nextDays = cfg.days.filter((_, i) => i !== Number(btn.dataset.delD));
+          saveConfig({ ...cfg, days: nextDays });
+        });
+      });
+
+      $("cfgSlotChips").innerHTML = (cfg.slots || [])
+        .map(
+          (t, idx) => `
+          <span class="chip-item">
+            ${t}
+            <button type="button" class="chip-del" data-del-t="${idx}" title="Saati Sil">×</button>
+          </span>`
+        )
+        .join("");
+
+      $("cfgSlotChips").querySelectorAll("[data-del-t]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (cfg.slots.length <= 1) return;
+          const nextSlots = cfg.slots.filter((_, i) => i !== Number(btn.dataset.delT));
+          saveConfig({ ...cfg, slots: nextSlots });
+        });
+      });
+    }
+
+    $("saveBrandBtn").addEventListener("click", () => {
+      const perksArr = $("cfgPerks")
+        .value.split(",")
+        .map((x) => x.trim())
+        .filter(Boolean);
+
+      saveConfig({
+        ...cfg,
+        shopName: $("cfgShopName").value.trim() || defaultConfig.shopName,
+        crest: $("cfgCrest").value.trim() || defaultConfig.crest,
+        waPhone: $("cfgWaPhone").value.trim() || defaultConfig.waPhone,
+        kicker: $("cfgKicker").value.trim() || defaultConfig.kicker,
+        mapUrl: $("cfgMapUrl").value.trim() || defaultConfig.mapUrl,
+        headlinePrefix: $("cfgHeadPrefix").value,
+        headlineEm: $("cfgHeadEm").value || defaultConfig.headlineEm,
+        headlineSuffix: $("cfgHeadSuffix").value,
+        subtitle: $("cfgSubtitle").value.trim() || defaultConfig.subtitle,
+        perks: perksArr.length ? perksArr : defaultConfig.perks
+      });
+      $("brandNotice").textContent = "✓ Müşteri ekranı ayarları kaydedildi ve anında güncellendi.";
+    });
+
+    $("resetDefaultBtn").addEventListener("click", () => {
+      saveConfig(JSON.parse(JSON.stringify(defaultConfig)));
+      populateBrandInputs();
+      $("brandNotice").textContent = "✓ Varsayılan ayarlara geri dönüldü.";
+    });
+
+    $("addBarberBtn").addEventListener("click", () => {
+      const name = $("bNameInput").value.trim();
+      if (!name) return;
+      const tier = $("bTierInput").value.trim() || "Stylist";
+      const role = $("bRoleInput").value.trim() || "Saç & Sakal";
+      const id = name.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + Date.now().toString().slice(-3);
+      saveConfig({ ...cfg, barbers: [...cfg.barbers, { id, tier, name, role }] });
+      $("bNameInput").value = "";
+      $("bTierInput").value = "";
+      $("bRoleInput").value = "";
+    });
+
+    $("addServiceBtn").addEventListener("click", () => {
+      const name = $("sNameInput").value.trim();
+      if (!name) return;
+      const duration = $("sDurInput").value.trim() || "30 dk";
+      const price = $("sPriceInput").value.trim() || "400 ₺";
+      const id = "srv_" + Date.now();
+      saveConfig({ ...cfg, services: [...cfg.services, { id, name, duration, price }] });
+      $("sNameInput").value = "";
+      $("sDurInput").value = "";
+      $("sPriceInput").value = "";
+    });
+
+    $("addDayBtn").addEventListener("click", () => {
+      const label = $("dLabelInput").value.trim();
+      if (!label) return;
+      const date = $("dDateInput").value.trim() || "";
+      const id = "d_" + Date.now();
+      saveConfig({ ...cfg, days: [...cfg.days, { id, label, date }] });
+      $("dLabelInput").value = "";
+      $("dDateInput").value = "";
+    });
+
+    $("addSlotBtn").addEventListener("click", () => {
+      const slotVal = $("slotInput").value.trim();
+      if (!slotVal) return;
+      const nextSlots = Array.from(new Set([...(cfg.slots || []), slotVal])).sort();
+      saveConfig({ ...cfg, slots: nextSlots });
+      $("slotInput").value = "";
+    });
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.mode = btn.dataset.mode;
+        renderModeTabs();
+        if (state.mode === "editor") populateBrandInputs();
+      });
+    });
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === BOOKINGS_KEY) {
+        bookings = loadBookings();
+        renderOps();
+      }
+      if (e.key === CONFIG_KEY) {
+        cfg = loadConfig();
+        renderAll();
+      }
+    });
+
+    function renderOps() {
+      syncActiveFilters();
+      renderStats();
+      renderFilters();
+      renderList();
+      renderManualSelectors();
+    }
+
+    function renderAll() {
+      syncActiveFilters();
+      renderModeTabs();
+      renderOps();
+      renderEditorLists();
+    }
+
+    populateBrandInputs();
+    renderAll();
+    startSharedSync();
+  </script>
+</body>
+</html>
