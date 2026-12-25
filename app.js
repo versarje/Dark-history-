@@ -9,7 +9,7 @@ import {
 import { auth, db, $, sanitizeUser, sanitizeSlug, escapeHtml, userToEmail, MY_DEVICE_ID } from "./config.js";
 
 // ==================== SÜPER ADMİN AYARI ====================
-const SUPER_ADMIN_USERNAME = "versarje"; // <-- BURAYA KENDİ KULLANICI ADINI (KÜÇÜK HARF) YAZ
+const SUPER_ADMIN_USERNAME = "admin"; // <-- BURAYA KENDİ KULLANICI ADINI (KÜÇÜK HARF) YAZ
 
 let currentUser = null;
 let currentUsername = "";
@@ -97,7 +97,7 @@ $("authForm").onsubmit = async (e) => {
   const email = userToEmail(uname);
   try {
     if (authMode === "register") {
-      const realEmail = $("authEmail").value.trim();
+      const realEmail = $("authEmail").value.trim().toLowerCase();
       if (!realEmail || !realEmail.includes("@")) { $("authErr").textContent = "Geçerli bir e-posta adresi gir."; return; }
       if ((await get(ref(db, `usernames/${uname}`))).exists()) { $("authErr").textContent = "Bu kullanıcı adı zaten alınmış."; return; }
       const nick = $("authNick").value.trim().slice(0, 20) || uname;
@@ -119,33 +119,37 @@ $("btnLogout").onclick = () => signOut(auth);
 
 const urlParams = new URLSearchParams(window.location.search);
 onAuthStateChanged(auth, async (user) => {
-  const targetRoom = sanitizeSlug(urlParams.get("room"));
-  if (!user) {
-    if (targetRoom) {
-      const mSnap = await get(ref(db, `rooms/${targetRoom}/meta`));
-      if (mSnap.exists() && mSnap.val().allowGuest && !mSnap.val().globalBanned) {
-        isGuest = true;
-        currentUsername = "misafir_" + Math.floor(100 + Math.random() * 899);
-        currentUser = { uid: currentUsername };
-        userProfile = { username: currentUsername, nick: currentUsername, color: "#90caf9", avatar: "" };
-        enterRoom(targetRoom); return;
+  try {
+    const targetRoom = sanitizeSlug(urlParams.get("room"));
+    if (!user) {
+      if (targetRoom) {
+        const mSnap = await get(ref(db, `rooms/${targetRoom}/meta`));
+        if (mSnap.exists() && mSnap.val().allowGuest && !mSnap.val().globalBanned) {
+          isGuest = true;
+          currentUsername = "misafir_" + Math.floor(100 + Math.random() * 899);
+          currentUser = { uid: currentUsername };
+          userProfile = { username: currentUsername, nick: currentUsername, color: "#90caf9", avatar: "" };
+          enterRoom(targetRoom); return;
+        }
       }
+      cleanupRoomListeners(); showView("view-landing"); return;
     }
-    cleanupRoomListeners(); showView("view-landing"); return;
-  }
-  isGuest = false; currentUser = user; currentUsername = user.email.split("@")[0];
-  const pSnap = await get(ref(db, `users/${currentUsername}`));
-  userProfile = pSnap.exists() ? pSnap.val() : { username: currentUsername, nick: currentUsername, color: "#ff7043" };
+    isGuest = false; currentUser = user; currentUsername = user.email.split("@")[0];
+    const pSnap = await get(ref(db, `users/${currentUsername}`));
+    userProfile = pSnap.exists() ? pSnap.val() : { username: currentUsername, nick: currentUsername, color: "#ff7043" };
 
-  // Genel Ban Kontrolü
-  if (userProfile.globalBanned && currentUsername !== SUPER_ADMIN_USERNAME) {
-    alert("Hesabınız genel yönetici tarafından yasaklanmıştır.");
-    await signOut(auth);
-    return;
-  }
+    // Genel Ban Kontrolü
+    if (userProfile.globalBanned && currentUsername !== SUPER_ADMIN_USERNAME) {
+      alert("Hesabınız genel yönetici tarafından yasaklanmıştır.");
+      await signOut(auth);
+      return;
+    }
 
-  if (!pSnap.exists()) await set(ref(db, `users/${currentUsername}`), userProfile);
-  if (targetRoom) enterRoom(targetRoom); else goDashboard();
+    if (!pSnap.exists()) await set(ref(db, `users/${currentUsername}`), userProfile);
+    if (targetRoom) enterRoom(targetRoom); else goDashboard();
+  } catch (err) {
+    alert("Giriş hatası: " + err.message);
+  }
 });
 
 // DASHBOARD
@@ -202,7 +206,7 @@ window.goDashboard = async () => {
     const orderSnap = await get(ref(db, "settings/discoverOrder"));
     if (orderSnap.exists()) pinnedOrder = Object.values(orderSnap.val());
   } catch (e) {
-    console.warn("discoverOrder okunamadı (Firebase izni gerekebilir):", e);
+    console.warn("discoverOrder okunamadı:", e);
   }
 
   const pubMap = {};
@@ -229,7 +233,7 @@ window.goDashboard = async () => {
       dList.appendChild(item);
     });
   }
-
+};
 
 // ==================== GENEL YÖNETİCİ (SÜPER ADMIN) PANELİ ====================
 window.openAdminPanel = async () => {
@@ -241,60 +245,72 @@ window.openAdminPanel = async () => {
 async function renderAdmDiscover() {
   const box = $("admDiscoverList");
   if (!box) return;
-  const snap = await get(ref(db, "settings/discoverOrder"));
-  const list = snap.exists() ? Object.values(snap.val()) : [];
-  if (!list.length) {
-    box.innerHTML = `<div class="empty">Sıralı liste boş. Şifresiz tüm kanallar otomatik listeleniyor.</div>`;
-    return;
-  }
-  box.innerHTML = list.map((slug, i) => `
-    <div class="list-row">
-      <span><b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}</span>
-      <div style="display:flex; gap:4px;">
-        <button class="btn btn-sec btn-sm" onclick="moveDiscover(${i}, -1)" ${i === 0 ? "disabled" : ""}>↑</button>
-        <button class="btn btn-sec btn-sm" onclick="moveDiscover(${i}, 1)" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
-        <button class="btn btn-danger btn-sm" onclick="removeDiscover(${i})">Sil</button>
+  try {
+    const snap = await get(ref(db, "settings/discoverOrder"));
+    const list = snap.exists() ? Object.values(snap.val()) : [];
+    if (!list.length) {
+      box.innerHTML = `<div class="empty">Sıralı liste boş. Şifresiz tüm kanallar otomatik listeleniyor.</div>`;
+      return;
+    }
+    box.innerHTML = list.map((slug, i) => `
+      <div class="list-row">
+        <span><b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}</span>
+        <div style="display:flex; gap:4px;">
+          <button class="btn btn-sec btn-sm" onclick="moveDiscover(${i}, -1)" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="btn btn-sec btn-sm" onclick="moveDiscover(${i}, 1)" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="btn btn-danger btn-sm" onclick="removeDiscover(${i})">Sil</button>
+        </div>
       </div>
-    </div>
-  `).join("");
+    `).join("");
+  } catch (e) {
+    box.innerHTML = `<div class="empty">Okuma hatası: ${escapeHtml(e.message)}</div>`;
+  }
 }
 
 if ($("btnAdmDiscAdd")) {
   $("btnAdmDiscAdd").onclick = async () => {
-    const slug = sanitizeSlug($("admDiscSlug").value);
-    if (!slug) return;
-    const snap = await get(ref(db, "settings/discoverOrder"));
-    const list = snap.exists() ? Object.values(snap.val()) : [];
-    if (!list.includes(slug)) {
-      list.push(slug);
-      await set(ref(db, "settings/discoverOrder"), list);
-    }
-    $("admDiscSlug").value = "";
-    renderAdmDiscover();
+    try {
+      const slug = sanitizeSlug($("admDiscSlug").value);
+      if (!slug) return;
+      const snap = await get(ref(db, "settings/discoverOrder"));
+      const list = snap.exists() ? Object.values(snap.val()) : [];
+      if (!list.includes(slug)) {
+        list.push(slug);
+        await set(ref(db, "settings/discoverOrder"), list);
+      }
+      $("admDiscSlug").value = "";
+      renderAdmDiscover();
+    } catch (e) { alert("Ekleme hatası: " + e.message); }
   };
 }
 if ($("btnAdmDiscClear")) {
   $("btnAdmDiscClear").onclick = async () => {
     if (!confirm("Keşfet sıralama listesi tamamen temizlensin mi?")) return;
-    await remove(ref(db, "settings/discoverOrder"));
-    renderAdmDiscover();
+    try {
+      await remove(ref(db, "settings/discoverOrder"));
+      renderAdmDiscover();
+    } catch (e) { alert("Temizleme hatası: " + e.message); }
   };
 }
 window.moveDiscover = async (idx, dir) => {
-  const snap = await get(ref(db, "settings/discoverOrder"));
-  const list = snap.exists() ? Object.values(snap.val()) : [];
-  const target = idx + dir;
-  if (target < 0 || target >= list.length) return;
-  [list[idx], list[target]] = [list[target], list[idx]];
-  await set(ref(db, "settings/discoverOrder"), list);
-  renderAdmDiscover();
+  try {
+    const snap = await get(ref(db, "settings/discoverOrder"));
+    const list = snap.exists() ? Object.values(snap.val()) : [];
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    [list[idx], list[target]] = [list[target], list[idx]];
+    await set(ref(db, "settings/discoverOrder"), list);
+    renderAdmDiscover();
+  } catch (e) { alert("Sıralama hatası: " + e.message); }
 };
 window.removeDiscover = async (idx) => {
-  const snap = await get(ref(db, "settings/discoverOrder"));
-  const list = snap.exists() ? Object.values(snap.val()) : [];
-  list.splice(idx, 1);
-  await set(ref(db, "settings/discoverOrder"), list);
-  renderAdmDiscover();
+  try {
+    const snap = await get(ref(db, "settings/discoverOrder"));
+    const list = snap.exists() ? Object.values(snap.val()) : [];
+    list.splice(idx, 1);
+    await set(ref(db, "settings/discoverOrder"), list);
+    renderAdmDiscover();
+  } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
 async function renderAdmChannels() {
@@ -324,21 +340,27 @@ async function renderAdmChannels() {
 }
 
 window.admToggleRoomBan = async (slug, banState) => {
-  await update(ref(db, `rooms/${slug}/meta`), { globalBanned: banState });
-  renderAdmChannels();
+  try {
+    await update(ref(db, `rooms/${slug}/meta`), { globalBanned: banState });
+    renderAdmChannels();
+  } catch (e) { alert("İşlem hatası: " + e.message); }
 };
 window.admClearRoomMsgs = async (slug) => {
   if (!confirm(`#${slug} kanalındaki tüm mesajlar silinsin mi?`)) return;
-  await remove(ref(db, `rooms/${slug}/messages`));
-  alert("Mesajlar temizlendi.");
+  try {
+    await remove(ref(db, `rooms/${slug}/messages`));
+    alert("Mesajlar temizlendi.");
+  } catch (e) { alert("Silme hatası: " + e.message); }
 };
 window.admDeleteRoom = async (slug) => {
   if (!confirm(`#${slug} kanalı ve tüm mesajları kalıcı olarak silinsin mi?`)) return;
-  const mSnap = await get(ref(db, `rooms/${slug}/meta`));
-  const owner = mSnap.val()?.ownerUser;
-  await remove(ref(db, `rooms/${slug}`));
-  if (owner) await remove(ref(db, `users/${owner}/ownedRooms/${slug}`));
-  renderAdmChannels();
+  try {
+    const mSnap = await get(ref(db, `rooms/${slug}/meta`));
+    const owner = mSnap.val()?.ownerUser;
+    await remove(ref(db, `rooms/${slug}`));
+    if (owner) await remove(ref(db, `users/${owner}/ownedRooms/${slug}`));
+    renderAdmChannels();
+  } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
 async function renderAdmUsers() {
@@ -369,14 +391,18 @@ async function renderAdmUsers() {
 }
 
 window.admToggleUserBan = async (uname, banState) => {
-  await update(ref(db, `users/${uname}`), { globalBanned: banState });
-  renderAdmUsers();
+  try {
+    await update(ref(db, `users/${uname}`), { globalBanned: banState });
+    renderAdmUsers();
+  } catch (e) { alert("İşlem hatası: " + e.message); }
 };
 window.admDeleteUser = async (uname) => {
   if (!confirm(`@${uname} kullanıcısı kalıcı olarak silinsin mi?`)) return;
-  await remove(ref(db, `users/${uname}`));
-  await remove(ref(db, `usernames/${uname}`));
-  renderAdmUsers();
+  try {
+    await remove(ref(db, `users/${uname}`));
+    await remove(ref(db, `usernames/${uname}`));
+    renderAdmUsers();
+  } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
 // DM & ARKADAŞLAR
