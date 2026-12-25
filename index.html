@@ -15,8 +15,8 @@
     <button class="btn btn-primary btn-sm" id="btnUndoDelete">Geri Al</button>
   </div>
 
-  <!-- 1. ANA SAYFA (TÜM ÖZELLİKLER LİSTESİ + GİRİŞ) -->
-   <section id="view-landing" class="view active">
+  <!-- 1. ANA SAYFA (SADE & PREMİUM + E-POSTA ALANLI KAYIT) -->
+  <section id="view-landing" class="view active">
     <div class="topbar">
       <div class="brand">MiniChatango</div>
       <div class="nav-btns">
@@ -86,7 +86,6 @@
       </div>
     </div>
   </section>
- 
 
   <!-- 2. DASHBOARD -->
   <section id="view-dashboard" class="view">
@@ -116,7 +115,7 @@
     </div>
   </section>
 
-  <!-- 3. DM, ARKADAŞLAR, PROFİL, YÖNETİM, SOHBET -->
+  <!-- 3. DM & ARKADAŞLAR -->
   <section id="view-dm" class="view">
     <div class="topbar"><div class="brand" onclick="goDashboard()">← Panele Dön</div><button class="btn btn-primary btn-sm" id="btnNewDM">+ Yeni Mesaj</button></div>
     <div class="container" style="max-width:640px;"><div class="card"><h2 style="margin:0 0 12px;font-size:16px;">💌 Özel Mesajlarım</h2><div id="dmThreadsList"></div></div></div>
@@ -124,53 +123,211 @@
 
   <section id="view-friends" class="view">
     <div class="topbar"><div class="brand" onclick="goDashboard()">← Panele Dön</div></div>
-    <div class="container" style="max-width:560px;"><div class="card"><h2 style="margin:0 0 10px;font-size:16px;">👥 Arkadaşlarım</h2><div style="display:flex;gap:6px;margin-bottom:12px;"><input id="friendAddUser" type="text" placeholder="Kullanıcı adı" /><button class="btn btn-primary btn-sm" id="btnAddFriend">Takip Et</button></div><div id="friendsList"></div></div></div>
+    <div class="container" style="max-width:560px;">
+      <div class="card">
+        <h2 style="margin:0 0 10px;font-size:16px;">👥 Arkadaşlarım</h2>
+        <div style="display:flex;gap:6px;">
+          <input id="friendAddUser" type="text" placeholder="Örn: mehmet_06" />
+          <button class="btn btn-primary btn-sm" id="btnAddFriend">Takip Et</button>
+        </div>
+        <p class="hint" style="margin-bottom:12px;">Takip ettiğin kişilerin hangi odada çevrimiçi olduğunu görebilir ve tek tıkla yanlarına gidebilirsin.</p>
+        <div id="friendsList"></div>
+      </div>
+    </div>
   </section>
 
+  <!-- 4. PROFİL YÖNETİMİ -->
   <section id="view-profile" class="view">
     <div class="topbar"><div class="brand" onclick="goDashboard()">← Panele Dön</div></div>
-    <div class="container" style="max-width:500px;">
+    <div class="container" style="max-width:520px;">
       <div class="card">
-        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;"><div id="profAvatarPreview"></div><div><h2 style="margin:0;font-size:17px;">@<span id="profUsernameShow"></span></h2></div></div>
-        <div class="row-2"><div class="field"><label>Nick</label><input id="profNick" type="text" maxlength="20" /></div><div class="field"><label>Nick Rengi</label><input id="profColor" type="color" /></div></div>
-        <div class="field"><label>Avatar URL</label><input id="profAvatar" type="url" /></div>
-        <div class="row-2"><div class="field"><label>Balon</label><select id="profBubbleStyle"><option value="default">Standart</option><option value="grad">Gradyan</option></select></div><div class="field"><label>Çerçeve</label><input id="profBubbleBorder" type="color" /></div></div>
-        <label class="check-row"><input id="profDND" type="checkbox" /> <span>🔕 Rahatsız Etme (DND)</span></label>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;">
+          <div id="profAvatarPreview"></div>
+          <div>
+            <h2 style="margin:0;font-size:17px;">@<span id="profUsernameShow"></span></h2>
+            <p class="hint" style="margin:2px 0 0;">Bu kullanıcı adı sabittir; giriş, DM ve yetki işlemlerinde kullanılır.</p>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Görünen İsim (Nick)</label>
+            <input id="profNick" type="text" maxlength="20" placeholder="Örn: Ahmet" />
+            <p class="hint">Sohbette mesajlarının üzerinde görünecek isim.</p>
+          </div>
+          <div class="field">
+            <label>Nick Rengi</label>
+            <input id="profColor" type="color" />
+            <p class="hint">İsminin sohbet ekranındaki yazı rengi.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Avatar (Profil Fotoğrafı) URL</label>
+          <input id="profAvatar" type="url" placeholder="Örn: https://site.com/profil.jpg" />
+          <p class="hint">Doğrudan resim linki yapıştır. Boş bırakırsan baş harfinden otomatik avatar oluşur.</p>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Mesaj Balonu Stili</label>
+            <select id="profBubbleStyle">
+              <option value="default">Standart (Düz)</option>
+              <option value="grad">Hafif Gradyan</option>
+            </select>
+            <p class="hint">Kendi mesaj kutularının arka plan görünümü.</p>
+          </div>
+          <div class="field">
+            <label>Mesaj Çerçeve Rengi</label>
+            <input id="profBubbleBorder" type="color" value="#2f2f38" />
+            <p class="hint">Attığın mesajların kenar çizgi rengi.</p>
+          </div>
+        </div>
+
+        <div class="check-wrap">
+          <label class="check-row"><input id="profDND" type="checkbox" /> <span>🔕 Rahatsız Etme (DND)</span></label>
+          <p class="hint">Açıkken yeni mesaj ve etiketleme bildirim sesleri çalmaz.</p>
+        </div>
+
         <button class="btn btn-primary" id="btnSaveProfile" style="width:100%;">Kaydet</button>
         <div class="err" id="profMsg" style="color:#a5d6a7;"></div>
       </div>
+
       <div class="card" style="border-color:rgba(245,158,11,0.45);">
         <h3 style="margin:0 0 8px;font-size:14px;">⭐ PRO: Kendi Domainini Bağla</h3>
-        <p style="font-size:11px;color:var(--muted);line-height:1.6;margin:0;">Vercel → Settings → Domains → <code>sohbet.seninsiten.com</code> ekle ve DNS paneline <b>CNAME: sohbet → cname.vercel-dns.com</b> kaydı gir.</p>
+        <p class="hint" style="margin:0;">
+          Vercel → <b>Settings → Domains</b> kısmına <code>sohbet.seninsiten.com</code> yazıp ekle. Ardından domain DNS panelinde <b>Tür: CNAME</b>, <b>Ad: sohbet</b>, <b>Değer: cname.vercel-dns.com</b> kaydını oluştur.
+        </p>
       </div>
     </div>
   </section>
 
+  <!-- 5. KANAL & YÖNETİM PANELİ -->
   <section id="view-manage" class="view">
-    <div class="topbar"><div class="brand" onclick="goDashboard()">← Kanallarıma Dön</div><button class="btn btn-primary btn-sm" id="btnManageEnterChat">Odaya Gir</button></div>
+    <div class="topbar">
+      <div class="brand" onclick="goDashboard()">← Kanallarıma Dön</div>
+      <button class="btn btn-primary btn-sm" id="btnManageEnterChat">Odaya Gir</button>
+    </div>
     <div class="container" style="max-width:680px;">
       <div class="card">
         <h2 style="margin:0 0 12px;font-size:17px;">Kanal Ayarları: <span id="mngRoomTitle" style="color:var(--accent);"></span></h2>
-        <div class="row-2"><div class="field"><label>Başlık</label><input id="mngTitle" type="text" /></div><div class="field"><label>Şifre</label><input id="mngPassword" type="text" /></div></div>
-        <div class="field"><label>Kayan Duyuru Çubuğu (Ticker)</label><input id="mngTicker" type="text" /></div>
-        <label class="check-row"><input id="mngAllowGuest" type="checkbox" /> <span>Misafir girişine izin ver</span></label>
-        <label class="check-row"><input id="mngRookieGuard" type="checkbox" /> <span>Çaylak koruması (İlk 5 dk link yok)</span></label>
-        <label class="check-row"><input id="mngBlockLinks" type="checkbox" /> <span>Link paylaşımını engelle</span></label>
-        <div class="row-2"><div class="field"><label>Açılış Saati</label><input id="mngOpenTime" type="time" /></div><div class="field"><label>Kapanış Saati</label><input id="mngCloseTime" type="time" /></div></div>
-        <div class="field"><label>Yasaklı Kelimeler (virgülle)</label><input id="mngBadWords" type="text" /></div>
-        <div class="field"><label>Hızlı Şablonlar</label><textarea id="mngTemplates" rows="2"></textarea></div>
-        <div class="field"><label>FAQ Botu (!komut=cevap)</label><textarea id="mngFaq" rows="2"></textarea></div>
-        <button class="btn btn-primary" id="btnSaveChannel" style="width:100%;">Kaydet</button>
+
+        <div class="row-2">
+          <div class="field">
+            <label>Kanal Görünen Başlığı</label>
+            <input id="mngTitle" type="text" placeholder="Örn: Oyun & Muhabbet" />
+            <p class="hint">Oda üstünde ve Keşfet listesinde görünen başlık.</p>
+          </div>
+          <div class="field">
+            <label>Kanal Şifresi</label>
+            <input id="mngPassword" type="text" placeholder="Örn: 1234 (Boş = Herkese Açık)" />
+            <p class="hint">Şifre yazarsan oda gizli olur ve Keşfet'te listelenmez.</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Kayan Duyuru Çubuğu (Ticker)</label>
+          <input id="mngTicker" type="text" placeholder="Örn: Hoş geldiniz! Çekiliş 21:00'de başlıyor..." />
+          <p class="hint">Sohbet ekranının en üstünde sağdan sola kayan canlı bilgi yazısı.</p>
+        </div>
+
+        <div class="check-wrap">
+          <label class="check-row"><input id="mngAllowGuest" type="checkbox" /> <span>Misafir (üyeliksiz) girişine izin ver</span></label>
+          <p class="hint">Açıkken kullanıcılar hesap açmadan rastgele misafir adıyla odaya katılabilir.</p>
+        </div>
+
+        <div class="check-wrap">
+          <label class="check-row"><input id="mngRookieGuard" type="checkbox" /> <span>Çaylak koruması (İlk 5 dk link/görsel yok)</span></label>
+          <p class="hint">Odaya yeni girenlerin ilk 5 dakika link, YouTube kartı veya resim paylaşmasını engeller.</p>
+        </div>
+
+        <div class="check-wrap">
+          <label class="check-row"><input id="mngBlockLinks" type="checkbox" /> <span>Normal üyelerin link paylaşımını engelle</span></label>
+          <p class="hint">Sahip ve moderatörler hariç kimse mesaj içinde web adresi paylaşamaz.</p>
+        </div>
+
+        <div class="row-2" style="border-top:1px solid var(--border); padding-top:10px; margin-top:8px;">
+          <div class="field">
+            <label>Açılış Saati</label>
+            <input id="mngOpenTime" type="time" />
+            <p class="hint">Örn: 09:00 (Boş bırakırsan 7/24 açık kalır).</p>
+          </div>
+          <div class="field">
+            <label>Kapanış (Kilit) Saati</label>
+            <input id="mngCloseTime" type="time" />
+            <p class="hint">Örn: 23:00 (Bu saatler dışında normal üyeler yazamaz).</p>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Yasaklı Kelimeler</label>
+          <input id="mngBadWords" type="text" placeholder="Örn: küfür1, reklam, spamkelime" />
+          <p class="hint">Kelimeleri virgülle ayır. Bu kelimeleri içeren mesajlar gönderilmeden engellenir.</p>
+        </div>
+
+        <div class="field">
+          <label>Hızlı Şablon Mesajlar</label>
+          <textarea id="mngTemplates" rows="2" placeholder="Örn:&#10;Hoş geldiniz!&#10;Lütfen kurallara uyalım."></textarea>
+          <p class="hint">Her satıra bir mesaj yaz. Moderatörler mesaj kutusu üstünden tek tıkla gönderebilir.</p>
+        </div>
+
+        <div class="field">
+          <label>Otomatik FAQ Botu (!komut=cevap)</label>
+          <textarea id="mngFaq" rows="2" placeholder="Örn:&#10;!kurallar=Küfür ve spam yasaktır.&#10;!discord=discord.gg/ornek"></textarea>
+          <p class="hint">Her satıra <code>!komut=cevap</code> şeklinde yaz. Üyeler komutu yazınca bot otomatik yanıtlar.</p>
+        </div>
+
+        <button class="btn btn-primary" id="btnSaveChannel" style="width:100%;">Tüm Ayarları Kaydet</button>
         <div class="err" id="mngMsg" style="color:#a5d6a7;"></div>
       </div>
-      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">🏅 Özel Rütbeler</h3><div class="row-3"><input id="rankUser" type="text" placeholder="Kullanıcı adı" /><input id="rankLabel" type="text" placeholder="VIP" /><input id="rankColor" type="color" value="#f59e0b" /></div><button class="btn btn-sec btn-sm" style="margin-top:6px;" id="btnAddRank">Ata</button><div id="mngRankList" style="margin-top:8px;"></div></div>
-      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">🛡️ Moderatörler</h3><div style="display:flex;gap:6px;margin-bottom:8px;"><input id="mngNewModUser" type="text" placeholder="Kullanıcı adı" /><button class="btn btn-sec btn-sm" id="btnAddMod">Ekle</button></div><div id="mngModList"></div></div>
-      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">📋 Audit Log</h3><div id="mngAuditList" style="max-height:180px;overflow-y:auto;"></div></div>
-      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">🚫 Banlılar</h3><div id="mngBanList"></div></div>
-      <div class="card"><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sec btn-sm" id="btnExportTxt">⬇️ .TXT İndir</button><button class="btn btn-sec btn-sm" id="btnClearMsgs">Mesajları Temizle</button><button class="btn btn-danger btn-sm" id="btnDeleteChannel">Kanalı Sil</button></div></div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:14px;">🏅 Özel Rütbeler (Tag)</h3>
+        <div class="row-3">
+          <input id="rankUser" type="text" placeholder="Örn: ahmet_34" />
+          <input id="rankLabel" type="text" placeholder="Örn: VIP / Kral" />
+          <input id="rankColor" type="color" value="#f59e0b" />
+        </div>
+        <p class="hint" style="margin-bottom:8px;">Kullanıcı adını ve verilecek etiketi yaz. Bu renkli rozet sohbet ekranında isminin yanında görünür.</p>
+        <button class="btn btn-sec btn-sm" id="btnAddRank">Rütbe Ata</button>
+        <div id="mngRankList" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:14px;">🛡️ Moderatörler</h3>
+        <div style="display:flex;gap:6px;">
+          <input id="mngNewModUser" type="text" placeholder="Örn: mehmet_06" />
+          <button class="btn btn-sec btn-sm" id="btnAddMod">Ekle</button>
+        </div>
+        <p class="hint" style="margin-bottom:8px;">Eklediğin kişiler bu odada mesaj silebilir, mute ve ban atabilir.</p>
+        <div id="mngModList"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:14px;">📋 Audit Log (İşlem Geçmişi)</h3>
+        <p class="hint" style="margin:0 0 8px;">Bu kanalda moderatörlerin sildiği mesajlar, verdiği rütbeler, mute ve ban işlemleri burada listelenir.</p>
+        <div id="mngAuditList" style="max-height:180px;overflow-y:auto;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:14px;">🚫 Banlılar</h3>
+        <p class="hint" style="margin:0 0 8px;">Odadan uzaklaştırılan kullanıcılar ve cihaz banları buradan kaldırılabilir.</p>
+        <div id="mngBanList"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 8px;font-size:14px;">📦 Dışa Aktar & Kanal Yönetimi</h3>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">
+          <button class="btn btn-sec btn-sm" id="btnExportTxt">⬇️ .TXT İndir</button>
+          <button class="btn btn-sec btn-sm" id="btnClearMsgs">Mesajları Temizle</button>
+          <button class="btn btn-danger btn-sm" id="btnDeleteChannel">Kanalı Sil</button>
+        </div>
+        <p class="hint" style="margin:0;">Sohbet geçmişini indirebilir, mesajları sıfırlayabilir veya kanalı kalıcı olarak silebilirsin.</p>
+      </div>
     </div>
   </section>
 
+  <!-- 6. SOHBET ODASI -->
   <section id="view-chat" class="view">
     <div id="room-tabs"></div>
     <div class="chat-header">
@@ -178,7 +335,7 @@
       <div style="display:flex;gap:3px;"><button class="btn btn-sec btn-sm" onclick="toggleTheme()">🌓</button><button class="btn btn-sec btn-sm" id="btnSearchToggle">🔍</button><button class="btn btn-sec btn-sm" id="btnSound">🔊</button><button class="btn btn-sec btn-sm" id="btnUsers">👥</button><button class="btn btn-sec btn-sm" id="btnChatManage" style="display:none;">⚙️</button></div>
     </div>
     <div class="ticker-wrap" id="chatTicker"><div class="ticker-move" id="chatTickerText"></div></div>
-    <div id="search-bar"><input id="searchInput" type="text" placeholder="Ara..." /><button class="btn btn-sec btn-sm" id="btnSearchClear">✕</button></div>
+    <div id="search-bar"><input id="searchInput" type="text" placeholder="Mesaj veya @kullanıcı ara..." /><button class="btn btn-sec btn-sm" id="btnSearchClear">✕</button></div>
     <div class="chat-pinned" id="chatPinned"><span id="chatPinnedText"></span><button id="btnUnpin" class="act-btn" style="color:#fde68a;display:none;">✕</button></div>
     <div id="chat-main">
       <div id="chat-wrap">
@@ -196,9 +353,60 @@
   </section>
 
   <!-- MODALLAR -->
-  <div class="modal-bg" id="createModal"><div class="modal"><h3>Yeni Kanal</h3><div class="field"><label>Kısa Ad</label><input id="newRoomSlug" type="text" /></div><div class="field"><label>Başlık</label><input id="newRoomTitle" type="text" /></div><div class="field"><label>Şifre</label><input id="newRoomPass" type="text" /></div><div style="display:flex;gap:8px;"><button class="btn btn-sec" style="flex:1;" onclick="closeModal('createModal')">İptal</button><button class="btn btn-primary" style="flex:1;" id="btnConfirmCreate">Oluştur</button></div><div class="err" id="createErr"></div></div></div>
-  <div class="modal-bg" id="joinModal"><div class="modal"><h3>Kanala Katıl</h3><div class="field"><label>Kanal Adı</label><input id="joinSlug" type="text" /></div><div style="display:flex;gap:8px;"><button class="btn btn-sec" style="flex:1;" onclick="closeModal('joinModal')">İptal</button><button class="btn btn-primary" style="flex:1;" id="btnConfirmJoin">Gir</button></div></div></div>
-  <div class="modal-bg" id="dmChatModal"><div class="modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 id="dmChatTitle" style="margin:0;">DM</h3><button class="btn btn-sec btn-sm" onclick="closeModal('dmChatModal')">✕</button></div><div id="dmMessagesBox" style="max-height:260px;overflow-y:auto;margin-bottom:8px;"></div><form id="dmSendForm" style="display:flex;gap:6px;"><input id="dmMsgInput" type="text" placeholder="Mesaj..." /><button class="btn btn-primary btn-sm" type="submit">Gönder</button></form></div></div>
+  <div class="modal-bg" id="createModal">
+    <div class="modal">
+      <h3>Yeni Kanal Oluştur</h3>
+      <div class="field">
+        <label>Kanal Kısa Adı (Link için)</label>
+        <input id="newRoomSlug" type="text" placeholder="Örn: oyun_odasi" />
+        <p class="hint">Sadece küçük harf, rakam, tire (-) ve alt çizgi (_). Odanın adresi <code>?room=oyun_odasi</code> olur.</p>
+      </div>
+      <div class="field">
+        <label>Kanal Başlığı</label>
+        <input id="newRoomTitle" type="text" placeholder="Örn: Oyun & Muhabbet" />
+        <p class="hint">Üyelerin ve Keşfet listesinin göreceği kanal adı.</p>
+      </div>
+      <div class="field">
+        <label>Kanal Şifresi (İsteğe Bağlı)</label>
+        <input id="newRoomPass" type="text" placeholder="Örn: 1234 (Boş = Herkese Açık)" />
+        <p class="hint">Şifre koyarsan oda gizli olur ve sadece şifreyi bilenler girebilir.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sec" style="flex:1;" onclick="closeModal('createModal')">İptal</button>
+        <button class="btn btn-primary" style="flex:1;" id="btnConfirmCreate">Oluştur</button>
+      </div>
+      <div class="err" id="createErr"></div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="joinModal">
+    <div class="modal">
+      <h3>Kanala Katıl</h3>
+      <div class="field">
+        <label>Kanal Kısa Adı</label>
+        <input id="joinSlug" type="text" placeholder="Örn: genel" />
+        <p class="hint">Katılmak istediğin odanın # işaretinden sonraki kısa adını yaz.</p>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-sec" style="flex:1;" onclick="closeModal('joinModal')">İptal</button>
+        <button class="btn btn-primary" style="flex:1;" id="btnConfirmJoin">Gir</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-bg" id="dmChatModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <h3 id="dmChatTitle" style="margin:0;">DM</h3>
+        <button class="btn btn-sec btn-sm" onclick="closeModal('dmChatModal')">✕</button>
+      </div>
+      <div id="dmMessagesBox" style="max-height:260px;overflow-y:auto;margin-bottom:8px;"></div>
+      <form id="dmSendForm" style="display:flex;gap:6px;">
+        <input id="dmMsgInput" type="text" placeholder="Özel mesaj yaz..." />
+        <button class="btn btn-primary btn-sm" type="submit">Gönder</button>
+      </form>
+    </div>
+  </div>
 
   <script type="module" src="app.js"></script>
 </body>
