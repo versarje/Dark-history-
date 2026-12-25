@@ -574,4 +574,32 @@ body.light-theme .landing-nav { background: rgba(255, 255, 255, 0.85); }
 #btnCreateFirstChannel { display: none !important; }
 
 
+/* Ortak Mobil Alt Menü Görünürlük & Aktif Sekme Kontrolü */
+@media (max-width: 780px) {
+  #globalMobileNav { display: none; }
+
+  #view-dashboard.active ~ #globalMobileNav,
+  #view-dm.active ~ #globalMobileNav,
+  #view-friends.active ~ #globalMobileNav,
+  #view-profile.active ~ #globalMobileNav,
+  #view-manage.active ~ #globalMobileNav {
+    display: flex;
+  }
+
+  #view-dashboard.active ~ #globalMobileNav [data-view="view-dashboard"],
+  #view-dm.active ~ #globalMobileNav [data-view="view-dm"],
+  #view-friends.active ~ #globalMobileNav [data-view="view-friends"],
+  #view-profile.active ~ #globalMobileNav [data-view="view-profile"] {
+    color: #a5b4fc;
+    background: var(--accent-soft);
+  }
+
+  /* Alt menü içeriğin üstüne binmesin diye alt boşluk */
+  #view-dm .page-body,
+  #view-friends .page-body,
+  #view-profile .page-body,
+  #view-manage .page-body {
+    padding-bottom: 84px;
+  }
+}
 
