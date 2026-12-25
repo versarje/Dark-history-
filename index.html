@@ -152,11 +152,23 @@
       </div>
     </div>
 
-    <div class="mobile-nav">
-      <button class="btn btn-ghost btn-sm" onclick="goDashboard()">🏠</button>
-      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('btnNavDM').click()">💌</button>
-      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('btnNavFriends').click()">👥</button>
-      <button class="btn btn-ghost btn-sm" onclick="document.getElementById('btnNavProfile').click()">👤</button>
+        <div class="mobile-nav">
+      <button class="mnav-btn active" onclick="goDashboard()">
+        <span class="mnav-ico">🏠</span>
+        <span class="mnav-txt">Panel</span>
+      </button>
+      <button class="mnav-btn" onclick="document.getElementById('btnNavDM').click()">
+        <span class="mnav-ico">💌</span>
+        <span class="mnav-txt">Mesajlar</span>
+      </button>
+      <button class="mnav-btn" onclick="document.getElementById('btnNavFriends').click()">
+        <span class="mnav-ico">👥</span>
+        <span class="mnav-txt">Arkadaşlar</span>
+      </button>
+      <button class="mnav-btn" onclick="document.getElementById('btnNavProfile').click()">
+        <span class="mnav-ico">👤</span>
+        <span class="mnav-txt">Profil</span>
+      </button>
     </div>
   </section>
 
