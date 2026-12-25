@@ -245,13 +245,14 @@ window.openAdminPanel = async () => {
   await Promise.all([renderAdmDiscover(), renderAdmChannels(), renderAdmUsers()]);
 };
 
+
 async function renderAdmDiscover() {
   const box = $("admDiscoverList");
   if (!box) return;
   try {
     const snap = await get(ref(db, "settings/discoverOrder"));
-    const raw = snap.exists() ? Object.values(snap.val()) : [];
-    const list = raw.filter(Boolean);
+    const raw = snap.exists() ? snap.val() : null;
+    const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
     if (!list.length) {
       box.innerHTML = `<div class="empty">Sıralı liste boş. Şifresiz tüm kanallar otomatik listeleniyor.</div>`;
       return;
@@ -260,25 +261,28 @@ async function renderAdmDiscover() {
       <div class="list-row">
         <span><b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}</span>
         <div style="display:flex; gap:4px;">
-          <button type="button" class="btn btn-sec btn-sm disc-up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button type="button" class="btn btn-sec btn-sm disc-down" data-idx="${i}" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
-          <button type="button" class="btn btn-danger btn-sm disc-del" data-idx="${i}">Sil</button>
+          <button type="button" class="btn btn-sec btn-sm" data-act="up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="btn btn-sec btn-sm" data-act="down" data-idx="${i}" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="btn btn-danger btn-sm" data-act="del" data-idx="${i}">Sil</button>
         </div>
       </div>
     `).join("");
-
-    box.querySelectorAll(".disc-up").forEach(b => {
-      b.onclick = () => moveDiscover(Number(b.dataset.idx), -1);
-    });
-    box.querySelectorAll(".disc-down").forEach(b => {
-      b.onclick = () => moveDiscover(Number(b.dataset.idx), 1);
-    });
-    box.querySelectorAll(".disc-del").forEach(b => {
-      b.onclick = () => removeDiscover(Number(b.dataset.idx));
-    });
   } catch (e) {
     box.innerHTML = `<div class="empty">Okuma hatası: ${escapeHtml(e.message)}</div>`;
   }
+}
+
+// Butonlara doğrudan kutu üzerinden event delegation bağla (önbellek ve modül sorununu çözer)
+if ($("admDiscoverList")) {
+  $("admDiscoverList").onclick = async (e) => {
+    const btn = e.target.closest("button[data-act]");
+    if (!btn || btn.disabled) return;
+    const act = btn.dataset.act;
+    const idx = Number(btn.dataset.idx);
+    if (act === "up") await moveDiscover(idx, -1);
+    else if (act === "down") await moveDiscover(idx, 1);
+    else if (act === "del") await removeDiscover(idx);
+  };
 }
 
 if ($("btnAdmDiscAdd")) {
@@ -287,53 +291,53 @@ if ($("btnAdmDiscAdd")) {
       const slug = sanitizeSlug($("admDiscSlug").value);
       if (!slug) return;
       const snap = await get(ref(db, "settings/discoverOrder"));
-      const list = (snap.exists() ? Object.values(snap.val()) : []).filter(Boolean);
+      const raw = snap.exists() ? snap.val() : null;
+      const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
       if (!list.includes(slug)) {
         list.push(slug);
         await set(ref(db, "settings/discoverOrder"), list);
       }
       $("admDiscSlug").value = "";
-      renderAdmDiscover();
+      await renderAdmDiscover();
     } catch (e) { alert("Ekleme hatası: " + e.message); }
   };
 }
+
 if ($("btnAdmDiscClear")) {
   $("btnAdmDiscClear").onclick = async () => {
     if (!confirm("Keşfet sıralama listesi tamamen temizlensin mi?")) return;
     try {
       await remove(ref(db, "settings/discoverOrder"));
-      renderAdmDiscover();
+      await renderAdmDiscover();
     } catch (e) { alert("Temizleme hatası: " + e.message); }
   };
 }
+
 window.moveDiscover = async (idx, dir) => {
   try {
     const snap = await get(ref(db, "settings/discoverOrder"));
-    if (!snap.exists()) {
-      alert("Firebase'de discoverOrder boş!");
-      return;
-    }
-    const val = snap.val();
-    const list = (Array.isArray(val) ? val : Object.values(val)).filter(Boolean);
+    const raw = snap.exists() ? snap.val() : null;
+    const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
     const target = idx + dir;
-
-    if (list.length < 2) {
-      alert("Sıralamak için en az 2 kanal olmalı.");
-      return;
-    }
     if (target < 0 || target >= list.length) return;
-
-    const temp = list[idx];
-    list[idx] = list[target];
-    list[target] = temp;
-
+    [list[idx], list[target]] = [list[target], list[idx]];
     await set(ref(db, "settings/discoverOrder"), list);
     await renderAdmDiscover();
-    alert("Sıra güncellendi: " + list.join(" > "));
-  } catch (e) {
-    alert("Sıralama hatası: " + e.message);
-  }
+  } catch (e) { alert("Sıralama hatası: " + e.message); }
 };
+
+window.removeDiscover = async (idx) => {
+  try {
+    const snap = await get(ref(db, "settings/discoverOrder"));
+    const raw = snap.exists() ? snap.val() : null;
+    const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
+    list.splice(idx, 1);
+    if (list.length) await set(ref(db, "settings/discoverOrder"), list);
+    else await remove(ref(db, "settings/discoverOrder"));
+    await renderAdmDiscover();
+  } catch (e) { alert("Silme hatası: " + e.message); }
+};
+
 window.removeDiscover = async (idx) => {
   try {
     const snap = await get(ref(db, "settings/discoverOrder"));
