@@ -188,17 +188,26 @@ window.goDashboard = async () => {
     }
   }
 
-  // KEŞFET (Sıralı Liste + Geri Kalan Açık Kanallar)
+  // KEŞFET (Hata Korumalı & Sıralı Liste)
   const dList = $("discoverChannelsList"); dList.innerHTML = "";
-  const [allSnap, orderSnap] = await Promise.all([
-    get(ref(db, "rooms")),
-    get(ref(db, "settings/discoverOrder"))
-  ]);
-  const pinnedOrder = orderSnap.exists() ? Object.values(orderSnap.val()) : [];
+  let allSnap = null;
+  let pinnedOrder = [];
+  try {
+    allSnap = await get(ref(db, "rooms"));
+  } catch (e) {
+    dList.innerHTML = `<div class="empty">Kanallar yüklenemedi: ${escapeHtml(e.message)}</div>`;
+    return;
+  }
+  try {
+    const orderSnap = await get(ref(db, "settings/discoverOrder"));
+    if (orderSnap.exists()) pinnedOrder = Object.values(orderSnap.val());
+  } catch (e) {
+    console.warn("discoverOrder okunamadı (Firebase izni gerekebilir):", e);
+  }
+
   const pubMap = {};
   const rest = [];
-
-  if (allSnap.exists()) {
+  if (allSnap && allSnap.exists()) {
     Object.entries(allSnap.val()).forEach(([slug, r]) => {
       if (!r.meta || r.meta.password || r.meta.globalBanned) return;
       const obj = { slug, meta: r.meta, online: r.online ? Object.keys(r.online).length : 0 };
@@ -220,7 +229,7 @@ window.goDashboard = async () => {
       dList.appendChild(item);
     });
   }
-};
+
 
 // ==================== GENEL YÖNETİCİ (SÜPER ADMIN) PANELİ ====================
 window.openAdminPanel = async () => {
