@@ -309,16 +309,27 @@ if ($("btnAdmDiscClear")) {
 window.moveDiscover = async (idx, dir) => {
   try {
     const snap = await get(ref(db, "settings/discoverOrder"));
+    if (!snap.exists()) {
+      alert("Firebase'de discoverOrder boş!");
+      return;
+    }
     const val = snap.val();
-    const list = Array.isArray(val) ? [...val] : Object.values(val || {});
-    const clean = list.filter(Boolean);
+    const list = (Array.isArray(val) ? val : Object.values(val)).filter(Boolean);
     const target = idx + dir;
-    if (target < 0 || target >= clean.length) return;
-    const temp = clean[idx];
-    clean[idx] = clean[target];
-    clean[target] = temp;
-    await set(ref(db, "settings/discoverOrder"), clean);
+
+    if (list.length < 2) {
+      alert("Sıralamak için en az 2 kanal olmalı.");
+      return;
+    }
+    if (target < 0 || target >= list.length) return;
+
+    const temp = list[idx];
+    list[idx] = list[target];
+    list[target] = temp;
+
+    await set(ref(db, "settings/discoverOrder"), list);
     await renderAdmDiscover();
+    alert("Sıra güncellendi: " + list.join(" > "));
   } catch (e) {
     alert("Sıralama hatası: " + e.message);
   }
