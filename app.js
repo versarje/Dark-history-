@@ -9,7 +9,7 @@ import {
 import { auth, db, $, sanitizeUser, sanitizeSlug, escapeHtml, userToEmail, MY_DEVICE_ID } from "./config.js";
 
 // ==================== SÜPER ADMİN AYARI ====================
-const SUPER_ADMIN_USERNAME = "admin"; // <-- BURAYA KENDİ KULLANICI ADINI (KÜÇÜK HARF) YAZ
+const SUPER_ADMIN_USERNAME = "versarje"; // <-- BURAYA KENDİ KULLANICI ADINI (KÜÇÜK HARF) YAZ
 
 let currentUser = null;
 let currentUsername = "";
