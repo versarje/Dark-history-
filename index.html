@@ -8,16 +8,14 @@
     :root {
       --bg: #111114; --panel: #1b1b20; --panel-light: #26262e;
       --text: #f2f2f5; --muted: #9898a6; --accent: #ff5722; --accent-hover: #ff7043;
-      --danger: #e53935; --ok: #43a047; --border: #2f2f38;
+      --danger: #e53935; --ok: #43a047; --border: #2f2f38; --gold: #f59e0b;
     }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); min-height: 100dvh; display: flex; flex-direction: column; }
 
-    /* Görünüm Kontrolü */
     .view { display: none; flex: 1; flex-direction: column; min-height: 100dvh; }
     .view.active { display: flex; }
 
-    /* Üst Bar */
     .topbar {
       background: var(--panel); border-bottom: 1px solid var(--border);
       padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -25,29 +23,30 @@
     .brand { font-weight: 800; font-size: 18px; color: var(--accent); letter-spacing: -0.3px; cursor: pointer; }
     .nav-btns { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-    /* Butonlar & Inputlar */
     .btn {
       padding: 9px 14px; border-radius: 8px; border: none; font-weight: 600;
-      font-size: 13px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 13px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none;
     }
     .btn-primary { background: var(--accent); color: #fff; }
     .btn-primary:hover { background: var(--accent-hover); }
+    .btn-gold { background: var(--gold); color: #111; }
     .btn-sec { background: var(--panel-light); color: var(--text); border: 1px solid var(--border); }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-sm { padding: 6px 10px; font-size: 12px; }
-    input[type="text"], input[type="email"], input[type="password"], textarea {
+
+    input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea {
       width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
       background: var(--panel-light); color: var(--text); font-size: 14px; outline: none;
     }
+    input[type="color"] { width: 100%; height: 38px; border: none; background: none; cursor: pointer; }
     input:focus, textarea:focus { border-color: var(--accent); }
     label { font-size: 12px; color: var(--muted); font-weight: 600; margin-bottom: 4px; display: block; }
     .field { margin-bottom: 12px; }
-    .card {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
-    }
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
     .container { width: 100%; max-width: 900px; margin: 0 auto; padding: 20px 16px; }
 
-    /* 1. Landing / Tanıtım & Giriş */
+    /* Landing */
     .hero { display: grid; grid-template-columns: 1fr; gap: 24px; align-items: center; padding: 24px 0; }
     @media (min-width: 760px) { .hero { grid-template-columns: 1.2fr 0.8fr; } }
     .hero h1 { font-size: 30px; margin: 0 0 10px; line-height: 1.2; }
@@ -61,7 +60,7 @@
     .tab.active { background: var(--accent); color: #fff; }
     .err { color: #ff8a80; font-size: 12px; margin-top: 8px; min-height: 16px; }
 
-    /* 2. Dashboard Liste Kartları */
+    /* Dashboard */
     .section-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 12px; flex-wrap: wrap; gap: 8px; }
     .section-title h2 { margin: 0; font-size: 18px; }
     .channel-list { display: flex; flex-direction: column; gap: 10px; }
@@ -73,9 +72,10 @@
     .ch-meta p { margin: 0; font-size: 12px; color: var(--muted); }
     .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: var(--panel-light); color: var(--muted); }
     .tag.owner { background: rgba(255,87,34,0.18); color: var(--accent); }
+    .tag.pro { background: rgba(245,158,11,0.2); color: #fbbf24; }
     .empty { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 13px; background: var(--panel); border: 1px dashed var(--border); border-radius: 10px; }
 
-    /* 3. Sohbet Odası */
+    /* Sohbet Odası */
     #view-chat { height: 100dvh; overflow: hidden; }
     .chat-header {
       background: var(--panel); border-bottom: 1px solid var(--border);
@@ -90,11 +90,11 @@
     #chat-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
     #messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
     .msg {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+      background: rgba(27,27,32,0.92); border: 1px solid var(--border); border-radius: 8px;
       padding: 7px 10px; font-size: 14px; line-height: 1.4; word-break: break-word;
     }
     .msg.pm { border-color: #9c27b0; background: #231827; }
-    .msg.mine { background: #222229; }
+    .msg.mine { background: rgba(38,38,46,0.95); }
     .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; font-size: 12px; }
     .msg-user { font-weight: 700; cursor: pointer; }
     .msg-time { color: var(--muted); font-size: 11px; margin-left: 6px; }
@@ -104,6 +104,7 @@
     #composer { background: var(--panel); border-top: 1px solid var(--border); padding: 8px; display: flex; flex-direction: column; gap: 6px; }
     #pm-banner { display: none; font-size: 12px; background: #3b1c47; color: #e1bee7; padding: 4px 8px; border-radius: 6px; justify-content: space-between; align-items: center; }
     .input-row { display: flex; gap: 6px; }
+    #powered-by { text-align: center; font-size: 10px; color: var(--muted); padding: 3px; background: var(--panel); border-top: 1px solid var(--border); }
     #users-panel { width: 175px; background: var(--panel); border-left: 1px solid var(--border); padding: 8px; overflow-y: auto; display: none; flex-direction: column; gap: 6px; }
     #users-panel.open { display: flex; }
     .user-item { font-size: 13px; padding: 6px 8px; background: var(--panel-light); border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 4px; }
@@ -133,13 +134,13 @@
         <div>
           <h1>Kendi Sohbet Kanalını Saniyeler İçinde Kur.</h1>
           <p>
-            MiniChatango; web sitelerine tek satır kodla gömebileceğin, gerçek zamanlı, hızlı ve tamamen ücretsiz bir sohbet odası platformudur. Üye ol, kendi kanalını oluştur veya ziyaret ettiğin odalara tek tıkla geri dön.
+            MiniChatango; web sitelerine tek satır kodla gömebileceğin, gerçek zamanlı ve hızlı bir sohbet odası platformudur. Ücretsiz başla, istersen PRO'ya geçerek sınırsız kanal, reklamsız embed ve özel tema özelliklerini aç.
           </p>
           <div class="feat-grid">
             <div class="feat"><b>⚡ Anlık Mesajlaşma</b><span>Sayfa yenilemeden milisaniyelik iletim ve canlı kişi listesi.</span></div>
-            <div class="feat"><b>🛡️ Tam Kanal Kontrolü</b><span>Şifre, duyuru, mesaj silme ve ban tek panelde.</span></div>
+            <div class="feat"><b>🛡️ Tam Kanal Kontrolü</b><span>Şifre, duyuru, mesaj silme, yavaş mod ve ban tek panelde.</span></div>
             <div class="feat"><b>🧩 Sitene Göm (Embed)</b><span>Hazır iframe kodu ile her web sitesine ekle.</span></div>
-            <div class="feat"><b>🔒 Özel Mesaj (PM)</b><span>Odadaki herhangi bir kullanıcıyla birebir sohbet.</span></div>
+            <div class="feat"><b>⭐ PRO Özellikleri</b><span>Sınırsız kanal, özel tema rengi, 500 mesaj ve reklamsız mod.</span></div>
           </div>
         </div>
 
@@ -148,7 +149,6 @@
             <div class="tab active" id="tabLogin">Giriş Yap</div>
             <div class="tab" id="tabRegister">Üye Ol</div>
           </div>
-
           <form id="authForm">
             <div class="field" id="nickField" style="display:none;">
               <label>Kullanıcı Adın (Görünecek Nick)</label>
@@ -175,13 +175,13 @@
     <div class="topbar">
       <div class="brand" id="dashBrand">MiniChatango</div>
       <div class="nav-btns">
+        <span id="dashPlanBadge" class="tag">Ücretsiz</span>
         <button class="btn btn-sec btn-sm" id="btnNavProfile">👤 Profilim</button>
         <button class="btn btn-sec btn-sm" id="btnLogout">Çıkış</button>
       </div>
     </div>
 
     <div class="container">
-      <!-- Kanal Sahibi ise görünen alan -->
       <div id="ownerSection" style="display:none; margin-bottom: 24px;">
         <div class="section-title">
           <h2>Kanallarım (Yönetici Paneli)</h2>
@@ -190,7 +190,6 @@
         <div class="channel-list" id="ownedChannelsList"></div>
       </div>
 
-      <!-- Normal üye ise veya ziyaret geçmişi varsa görünen alan -->
       <div id="visitedSection">
         <div class="section-title">
           <h2 id="visitedHeading">Ziyaret Ettiğim Kanallar</h2>
@@ -204,7 +203,7 @@
     </div>
   </section>
 
-  <!-- ==================== 3. PROFİL SAYFASI ==================== -->
+  <!-- ==================== 3. PROFİL SAYFASI & PRO ==================== -->
   <section id="view-profile" class="view">
     <div class="topbar">
       <div class="brand" onclick="goDashboard()">← Panele Dön</div>
@@ -223,15 +222,37 @@
         </div>
         <div class="field">
           <label>Nick Rengi</label>
-          <input id="profColor" type="color" style="width:100%;height:40px;border:none;background:none;cursor:pointer;" />
+          <input id="profColor" type="color" />
         </div>
         <button class="btn btn-primary" id="btnSaveProfile" style="width:100%;">Değişiklikleri Kaydet</button>
         <div class="err" id="profMsg" style="color:#a5d6a7;"></div>
       </div>
+
+      <!-- PRO Yükseltme Kartı -->
+      <div class="card" style="margin-top:14px; border-color: rgba(245,158,11,0.45);">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+          <h3 style="margin:0; font-size:15px;">⭐ MiniChatango PRO</h3>
+          <span id="planBadge" class="tag">Ücretsiz Plan</span>
+        </div>
+        <p style="font-size:12px; color:var(--muted); margin:0 0 12px; line-height:1.5;">
+          • Sınırsız kanal açma (Ücretsiz: 1 kanal)<br>
+          • Reklamsız / markasız embed kutusu<br>
+          • Özel kanal arka plan ve vurgu rengi<br>
+          • 500 mesaj geçmişi ve yavaş mod (slow-mode)<br>
+          • İsim yanında ⭐ PRO rozeti
+        </p>
+        <a id="btnUpgradePro" href="https://shopier.com/SENIN_ODEME_LINKIN" target="_blank" class="btn btn-gold" style="width:100%;">
+          PRO'ya Yükselt
+        </a>
+        <div style="font-size:11px; color:var(--muted); margin-top:10px;">
+          Aktivasyon / Destek Kullanıcı ID:<br>
+          <code id="profUidCopy" style="color:#fff; user-select:all; word-break:break-all;"></code>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ==================== 4. KANAL YÖNETİM PANELİ (SADECE KANAL SAHİBİ) ==================== -->
+  <!-- ==================== 4. KANAL YÖNETİM PANELİ ==================== -->
   <section id="view-manage" class="view">
     <div class="topbar">
       <div class="brand" onclick="goDashboard()">← Kanallarıma Dön</div>
@@ -247,13 +268,36 @@
           <input id="mngTitle" type="text" maxlength="40" />
         </div>
         <div class="field">
-          <label>Üst Duyuru Mesajı (Sohbetin tepesinde görünür)</label>
+          <label>Üst Duyuru Mesajı</label>
           <input id="mngAnnounce" type="text" maxlength="160" placeholder="Örn: Küfür yasaktır, iyi sohbetler." />
         </div>
         <div class="field">
           <label>Kanal Şifresi (Boş bırakırsan herkese açık olur)</label>
           <input id="mngPassword" type="text" maxlength="30" placeholder="Şifre yoksa boş bırak" />
         </div>
+
+        <!-- PRO Kanal Ayarları -->
+        <div style="border-top:1px solid var(--border); padding-top:12px; margin-top:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <b style="font-size:13px;">⭐ PRO Kanal Özelleştirme</b>
+            <span id="mngProLockTag" class="tag pro">PRO Gerekli</span>
+          </div>
+          <div class="field">
+            <label>Yavaş Mod (Mesajlar arası bekleme süresi - saniye)</label>
+            <input id="mngSlowMode" type="number" min="0" max="60" value="0" />
+          </div>
+          <div class="row-2">
+            <div class="field">
+              <label>Oda Arka Plan Rengi</label>
+              <input id="mngBgColor" type="color" value="#111114" />
+            </div>
+            <div class="field">
+              <label>Oda Vurgu Rengi</label>
+              <input id="mngAccentColor" type="color" value="#ff5722" />
+            </div>
+          </div>
+        </div>
+
         <button class="btn btn-primary" id="btnSaveChannel" style="width:100%;">Ayarları Kaydet</button>
         <div class="err" id="mngMsg" style="color:#a5d6a7;"></div>
       </div>
@@ -306,9 +350,10 @@
           </div>
           <div class="input-row">
             <input id="msgInput" type="text" maxlength="300" autocomplete="off" placeholder="Mesaj yaz..." />
-            <button class="btn btn-primary" type="submit">Gönder</button>
+            <button class="btn btn-primary" id="btnSendMsg" type="submit">Gönder</button>
           </div>
         </form>
+        <div id="powered-by">Powered by <b>MiniChatango</b></div>
       </div>
 
       <aside id="users-panel">
@@ -356,7 +401,6 @@
     </div>
   </div>
 
-  <!-- Firebase v10 Modular SDK -->
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import {
@@ -365,13 +409,9 @@
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
     import {
       getDatabase, ref, get, set, update, push, remove,
-      onValue, onChildAdded, onChildRemoved, onDisconnect,
-      query, limitToLast, serverTimestamp, off
+      onValue, onDisconnect, query, limitToLast, serverTimestamp, off
     } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // =========================================================================
-    // BURAYA KENDİ FIREBASE BİLGİLERİNİ YAPIŞTIR
-    // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyA8ZzYli2-PknNs7K93DSAGfqCocBxtfQQ",
       authDomain: "chatango-45df4.firebaseapp.com",
@@ -381,7 +421,6 @@
       messagingSenderId: "1009850990929",
       appId: "11:1009850990929:web:0e0218a673657febb71370"
     };
-    // =========================================================================
 
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
@@ -401,6 +440,12 @@
     const $ = (id) => document.getElementById(id);
     const sanitizeSlug = (s) => (s || "").toLowerCase().replace(/[^a-z0-9-_]/g, "").slice(0, 24);
     const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+
+    const isProUser = () => {
+      if (!userProfile || userProfile.plan !== "pro") return false;
+      if (userProfile.proUntil && Date.now() > userProfile.proUntil) return false;
+      return true;
+    };
 
     const showView = (id) => {
       document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
@@ -422,7 +467,7 @@
       } catch {}
     };
 
-    // ==================== AUTH (GİRİŞ / ÜYE OL) ====================
+    // ==================== AUTH ====================
     let authMode = "login";
     $("tabLogin").onclick = () => {
       authMode = "login"; $("tabLogin").classList.add("active"); $("tabRegister").classList.remove("active");
@@ -459,7 +504,6 @@
 
     $("btnLogout").onclick = () => signOut(auth);
 
-    // Oturum Durumu İzleme
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       if (!user) {
@@ -477,18 +521,21 @@
 
       const params = new URLSearchParams(window.location.search);
       const urlRoom = sanitizeSlug(params.get("room"));
-      if (urlRoom) {
-        enterRoom(urlRoom);
-      } else {
-        goDashboard();
-      }
+      if (urlRoom) enterRoom(urlRoom);
+      else goDashboard();
     });
 
-    // ==================== DASHBOARD (KANAL LİSTESİ) ====================
+    // ==================== DASHBOARD ====================
     window.goDashboard = async () => {
       cleanupRoomListeners();
       currentRoom = null;
+      document.documentElement.style.setProperty("--bg", "#111114");
+      document.documentElement.style.setProperty("--accent", "#ff5722");
       showView("view-dashboard");
+
+      const pro = isProUser();
+      $("dashPlanBadge").textContent = pro ? "⭐ PRO" : "Ücretsiz";
+      $("dashPlanBadge").className = pro ? "tag pro" : "tag";
 
       const ownedSnap = await get(ref(db, `users/${currentUser.uid}/ownedRooms`));
       const visitedSnap = await get(ref(db, `users/${currentUser.uid}/visitedRooms`));
@@ -496,7 +543,6 @@
       const visitedKeys = visitedSnap.exists() ? Object.keys(visitedSnap.val()) : [];
 
       if (ownedRooms.length > 0) {
-        // KANAL SAHİBİ GÖRÜNÜMÜ
         $("ownerSection").style.display = "block";
         $("btnCreateFirstChannel").style.display = "none";
         $("visitedHeading").textContent = "Ziyaret Ettiğim Diğer Kanallar";
@@ -510,7 +556,7 @@
           item.className = "ch-item";
           item.innerHTML = `
             <div class="ch-meta">
-              <h3>#${escapeHtml(slug)} <span class="tag owner">Kanal Sahibi</span> ${meta.password ? '<span class="tag">🔒 Şifreli</span>' : ''}</h3>
+              <h3>#${escapeHtml(slug)} <span class="tag owner">Kanal Sahibi</span> ${meta.isProRoom ? '<span class="tag pro">⭐ PRO</span>' : ''} ${meta.password ? '<span class="tag">🔒 Şifreli</span>' : ''}</h3>
               <p>${escapeHtml(meta.title || slug)}</p>
             </div>
             <div style="display:flex; gap:6px;">
@@ -521,7 +567,6 @@
           oList.appendChild(item);
         }
       } else {
-        // NORMAL ÜYE GÖRÜNÜMÜ
         $("ownerSection").style.display = "none";
         $("btnCreateFirstChannel").style.display = "inline-flex";
         $("visitedHeading").textContent = "Ziyaret Ettiğim Kanallar";
@@ -541,7 +586,7 @@
           item.className = "ch-item";
           item.innerHTML = `
             <div class="ch-meta">
-              <h3>#${escapeHtml(slug)} ${meta.password ? '<span class="tag">🔒 Şifreli</span>' : ''}</h3>
+              <h3>#${escapeHtml(slug)} ${meta.isProRoom ? '<span class="tag pro">⭐ PRO</span>' : ''} ${meta.password ? '<span class="tag">🔒 Şifreli</span>' : ''}</h3>
               <p>${escapeHtml(meta.title || slug)}</p>
             </div>
             <button class="btn btn-primary btn-sm" onclick="enterRoom('${slug}')">Odaya Gir</button>
@@ -551,12 +596,17 @@
       }
     };
 
-    // ==================== PROFİL SAYFASI ====================
+    // ==================== PROFİL ====================
     $("btnNavProfile").onclick = () => {
+      const pro = isProUser();
       $("profEmail").value = userProfile.email || currentUser.email;
       $("profNick").value = userProfile.nick || "";
       $("profColor").value = userProfile.color || "#ff7043";
       $("profRoleTag").textContent = ownedRooms.length > 0 ? "Kanal Sahibi" : "Üye";
+      $("profUidCopy").textContent = currentUser.uid;
+      $("planBadge").textContent = pro ? "⭐ PRO Aktif" : "Ücretsiz Plan";
+      $("planBadge").className = pro ? "tag pro" : "tag";
+      $("btnUpgradePro").style.display = pro ? "none" : "inline-flex";
       $("profMsg").textContent = "";
       showView("view-profile");
     };
@@ -569,13 +619,17 @@
       $("profMsg").textContent = "Profil güncellendi!";
     };
 
-    // ==================== KANAL OLUŞTURMA & KATILMA ====================
-    $("btnOpenCreateChannel").onclick = () => $("createModal").classList.add("open");
-    $("btnCreateFirstChannel").onclick = () => $("createModal").classList.add("open");
+    // ==================== KANAL OLUŞTURMA ====================
+    $("btnOpenCreateChannel").onclick = () => { $("createErr").textContent = ""; $("createModal").classList.add("open"); };
+    $("btnCreateFirstChannel").onclick = () => { $("createErr").textContent = ""; $("createModal").classList.add("open"); };
     $("btnJoinBySlug").onclick = () => $("joinModal").classList.add("open");
 
     $("btnConfirmCreate").onclick = async () => {
       $("createErr").textContent = "";
+      if (!isProUser() && ownedRooms.length >= 1) {
+        $("createErr").textContent = "Ücretsiz planda en fazla 1 kanal açabilirsin. Sınırsız kanal için Profilinden PRO'ya geç!";
+        return;
+      }
       const slug = sanitizeSlug($("newRoomSlug").value);
       const title = $("newRoomTitle").value.trim().slice(0, 40) || slug;
       const password = $("newRoomPass").value.trim();
@@ -587,7 +641,9 @@
         $("createErr").textContent = "Bu kanal adı zaten alınmış."; return;
       }
       await set(ref(db, `rooms/${slug}/meta`), {
-        title, announce: "", password, ownerId: currentUser.uid, createdAt: serverTimestamp()
+        title, announce: "", password, ownerId: currentUser.uid,
+        isProRoom: isProUser(), slowMode: 0, bgColor: "#111114", accentColor: "#ff5722",
+        createdAt: serverTimestamp()
       });
       await set(ref(db, `users/${currentUser.uid}/ownedRooms/${slug}`), true);
       closeModal("createModal");
@@ -601,7 +657,7 @@
       enterRoom(slug);
     };
 
-    // ==================== KANAL YÖNETİM PANELİ (SADECE SAHİBİ) ====================
+    // ==================== KANAL YÖNETİM PANELİ ====================
     window.openManage = async (slug) => {
       const mSnap = await get(ref(db, `rooms/${slug}/meta`));
       if (!mSnap.exists()) return;
@@ -609,17 +665,24 @@
       if (meta.ownerId !== currentUser.uid) { alert("Bu kanalı yönetme yetkin yok."); return; }
 
       managingRoom = slug;
+      const pro = isProUser();
       $("mngRoomTitle").textContent = "#" + slug;
       $("mngTitle").value = meta.title || slug;
       $("mngAnnounce").value = meta.announce || "";
       $("mngPassword").value = meta.password || "";
+      $("mngSlowMode").value = meta.slowMode || 0;
+      $("mngBgColor").value = meta.bgColor || "#111114";
+      $("mngAccentColor").value = meta.accentColor || "#ff5722";
+      $("mngSlowMode").disabled = !pro;
+      $("mngBgColor").disabled = !pro;
+      $("mngAccentColor").disabled = !pro;
+      $("mngProLockTag").textContent = pro ? "⭐ PRO Aktif" : "PRO Gerekli";
       $("mngMsg").textContent = "";
 
       const baseUrl = window.location.origin + window.location.pathname;
       $("mngEmbed").textContent = `<iframe src="${baseUrl}?room=${slug}" width="350" height="500" style="border:1px solid #333;border-radius:10px;"></iframe>`;
       $("btnManageEnterChat").onclick = () => enterRoom(slug);
 
-      // Banlılar
       const bSnap = await get(ref(db, `rooms/${slug}/bans`));
       const bList = $("mngBanList");
       bList.innerHTML = "";
@@ -642,11 +705,19 @@
 
     $("btnSaveChannel").onclick = async () => {
       if (!managingRoom) return;
-      await update(ref(db, `rooms/${managingRoom}/meta`), {
+      const pro = isProUser();
+      const payload = {
         title: $("mngTitle").value.trim().slice(0, 40) || managingRoom,
         announce: $("mngAnnounce").value.trim().slice(0, 160),
-        password: $("mngPassword").value.trim()
-      });
+        password: $("mngPassword").value.trim(),
+        isProRoom: pro
+      };
+      if (pro) {
+        payload.slowMode = Math.max(0, Math.min(60, parseInt($("mngSlowMode").value) || 0));
+        payload.bgColor = $("mngBgColor").value;
+        payload.accentColor = $("mngAccentColor").value;
+      }
+      await update(ref(db, `rooms/${managingRoom}/meta`), payload);
       $("mngMsg").textContent = "Kanal ayarları kaydedildi!";
     };
     $("btnCopyEmbed").onclick = () => {
@@ -690,37 +761,36 @@
       slug = sanitizeSlug(slug);
       if (!slug) return;
 
-      const metaRef = ref(db, `rooms/${slug}/meta`);
-      const mSnap = await get(metaRef);
-      if (!mSnap.exists()) {
-        alert(`#${slug} kanalı henüz oluşturulmamış.`);
-        return;
-      }
+      const mSnap = await get(ref(db, `rooms/${slug}/meta`));
+      if (!mSnap.exists()) { alert(`#${slug} kanalı henüz oluşturulmamış.`); return; }
       const meta = mSnap.val();
       const isOwner = meta.ownerId === currentUser.uid;
 
-      // Ban kontrolü
       const banSnap = await get(ref(db, `rooms/${slug}/bans/${currentUser.uid}`));
-      if (banSnap.exists() && !isOwner) {
-        alert("Bu kanaldan uzaklaştırıldınız (Ban).");
-        return;
-      }
+      if (banSnap.exists() && !isOwner) { alert("Bu kanaldan uzaklaştırıldınız (Ban)."); return; }
 
-      // Şifre kontrolü
       if (meta.password && !isOwner) {
         const entered = prompt(`#${slug} kanalı şifreli. Şifreyi gir:`);
-        if (entered !== meta.password) {
-          alert("Hatalı şifre."); return;
-        }
+        if (entered !== meta.password) { alert("Hatalı şifre."); return; }
       }
 
-      // Ziyaret geçmişine ekle
       await set(ref(db, `users/${currentUser.uid}/visitedRooms/${slug}`), serverTimestamp());
 
       cleanupRoomListeners();
       currentRoom = slug;
       currentRoomMeta = meta;
       showView("view-chat");
+
+      // PRO Tema ve Reklamsız Mod
+      if (meta.isProRoom) {
+        document.documentElement.style.setProperty("--bg", meta.bgColor || "#111114");
+        document.documentElement.style.setProperty("--accent", meta.accentColor || "#ff5722");
+        $("powered-by").style.display = "none";
+      } else {
+        document.documentElement.style.setProperty("--bg", "#111114");
+        document.documentElement.style.setProperty("--accent", "#ff5722");
+        $("powered-by").style.display = "block";
+      }
 
       $("chatRoomTitle").textContent = meta.title ? `${meta.title} (#${slug})` : `#${slug}`;
       $("chatAnnounce").style.display = meta.announce ? "block" : "none";
@@ -729,11 +799,11 @@
       $("btnChatManage").onclick = () => openManage(slug);
       document.body.classList.toggle("can-mod", isOwner);
 
-      // Çevrimiçi (Presence)
+      // Çevrimiçi Listesi
       const myPresenceRef = ref(db, `rooms/${slug}/online/${currentUser.uid}`);
       const onlineRef = ref(db, `rooms/${slug}/online`);
       onDisconnect(myPresenceRef).remove();
-      set(myPresenceRef, { nick: userProfile.nick, color: userProfile.color, ts: serverTimestamp() });
+      set(myPresenceRef, { nick: userProfile.nick, color: userProfile.color, isPro: isProUser(), ts: serverTimestamp() });
 
       activeListeners.push(onlineRef);
       onValue(onlineRef, (snap) => {
@@ -744,7 +814,8 @@
         entries.forEach(([uid, u]) => {
           const div = document.createElement("div");
           div.className = "user-item";
-          div.innerHTML = `<div style="display:flex;align-items:center;gap:6px;overflow:hidden;"><span class="dot"></span><span style="color:${escapeHtml(u.color)};overflow:hidden;text-overflow:ellipsis;">${escapeHtml(u.nick)}</span></div>${isOwner && uid !== currentUser.uid ? '<button class="btn btn-danger btn-sm" style="padding:2px 5px;font-size:10px;">Ban</button>' : ''}`;
+          const star = u.isPro ? ' <span style="color:#fbbf24;">⭐</span>' : '';
+          div.innerHTML = `<div style="display:flex;align-items:center;gap:6px;overflow:hidden;"><span class="dot"></span><span style="color:${escapeHtml(u.color)};overflow:hidden;text-overflow:ellipsis;">${escapeHtml(u.nick)}${star}</span></div>${isOwner && uid !== currentUser.uid ? '<button class="btn btn-danger btn-sm" style="padding:2px 5px;font-size:10px;">Ban</button>' : ''}`;
           div.querySelector("div").onclick = () => { if (uid !== currentUser.uid) startPM(uid, u.nick); };
           const banBtn = div.querySelector("button");
           if (banBtn) {
@@ -760,10 +831,10 @@
         });
       });
 
-      // Mesajlar
-            // Mesajlar (Eski + Yeni Tüm Mesajları Garanti Yükleme)
+      // Mesajlar (onValue ile garanti yükleme - PRO: 500, Ücretsiz: 60)
       const msgRef = ref(db, `rooms/${slug}/messages`);
-      const msgQ = query(msgRef, limitToLast(60));
+      const msgLimit = meta.isProRoom ? 500 : 60;
+      const msgQ = query(msgRef, limitToLast(msgLimit));
       let knownKeys = new Set();
       let firstLoad = true;
       activeListeners.push(msgQ);
@@ -772,24 +843,17 @@
         const box = $("messages");
         const data = snap.val();
         box.innerHTML = "";
-
         if (!data) {
           box.innerHTML = `<div class="empty" style="margin-top:20px;">Bu kanalda henüz mesaj yok. İlk mesajı sen yaz!</div>`;
           firstLoad = false;
           return;
         }
-
-        const keys = Object.keys(data);
         let hasNewOtherMsg = false;
-
-        keys.forEach((key) => {
+        Object.keys(data).forEach((key) => {
           const m = data[key];
           if (!m) return;
           if (m.toId && m.toId !== currentUser.uid && m.uid !== currentUser.uid && !isOwner) return;
-
-          if (!firstLoad && !knownKeys.has(key) && m.uid !== currentUser.uid) {
-            hasNewOtherMsg = true;
-          }
+          if (!firstLoad && !knownKeys.has(key) && m.uid !== currentUser.uid) hasNewOtherMsg = true;
           knownKeys.add(key);
 
           const div = document.createElement("div");
@@ -797,10 +861,11 @@
           div.className = "msg" + (m.uid === currentUser.uid ? " mine" : "") + (m.toId ? " pm" : "");
           const t = m.ts ? new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
           const pmTag = m.toId ? ` <small style="color:#ce93d8;">[Özel → ${escapeHtml(m.toNick || "")}]</small>` : "";
+          const proStar = m.isPro ? ' <span title="PRO Üye" style="color:#fbbf24;font-size:11px;">⭐</span>' : '';
 
           div.innerHTML = `
             <div class="msg-head">
-              <div><span class="msg-user" style="color:${escapeHtml(m.color || "#ff7043")}">${escapeHtml(m.nick || "Kullanıcı")}</span>${pmTag}<span class="msg-time">${t}</span></div>
+              <div><span class="msg-user" style="color:${escapeHtml(m.color || "#ff7043")}">${escapeHtml(m.nick || "Kullanıcı")}${proStar}</span>${pmTag}<span class="msg-time">${t}</span></div>
               <button class="del-btn" title="Sil">🗑️</button>
             </div>
             <div>${escapeHtml(m.text || "")}</div>
@@ -809,14 +874,12 @@
           div.querySelector(".del-btn").onclick = () => { if (isOwner) remove(ref(db, `rooms/${slug}/messages/${key}`)); };
           box.appendChild(div);
         });
-
         box.scrollTop = box.scrollHeight;
         if (hasNewOtherMsg) playPop();
         firstLoad = false;
       });
 
-
-      // Yazıyor Göstergesi
+      // Yazıyor
       const typingRef = ref(db, `rooms/${slug}/typing`);
       activeListeners.push(typingRef);
       onValue(typingRef, (snap) => {
@@ -848,20 +911,35 @@
       if (!currentRoom || !currentUser) return;
       const text = $("msgInput").value.trim();
       if (!text) return;
+
+      const cooldownMs = currentRoomMeta?.ownerId === currentUser.uid
+        ? 0
+        : Math.max(1200, (currentRoomMeta?.slowMode || 0) * 1000);
+
       const now = Date.now();
-      if (now - lastSent < 1200 && currentRoomMeta?.ownerId !== currentUser.uid) {
-        alert("Çok hızlı yazıyorsun, biraz bekle."); return;
+      if (now - lastSent < cooldownMs) {
+        const waitSec = Math.ceil((cooldownMs - (now - lastSent)) / 1000);
+        alert(`Yavaş mod aktif: ${waitSec} saniye bekle.`);
+        return;
       }
-      lastSent = now;
-      await push(ref(db, `rooms/${currentRoom}/messages`), {
-        uid: currentUser.uid, nick: userProfile.nick, color: userProfile.color,
-        text: text.slice(0, 300),
-        toId: pmTarget ? pmTarget.id : null,
-        toNick: pmTarget ? pmTarget.nick : null,
-        ts: serverTimestamp()
-      });
-      $("msgInput").value = "";
-      remove(ref(db, `rooms/${currentRoom}/typing/${currentUser.uid}`));
+
+      try {
+        await push(ref(db, `rooms/${currentRoom}/messages`), {
+          uid: currentUser.uid,
+          nick: (userProfile?.nick || currentUser.email?.split("@")[0] || "Kullanıcı").slice(0, 20),
+          color: userProfile?.color || "#ff7043",
+          isPro: isProUser(),
+          text: text.slice(0, 300),
+          toId: pmTarget ? pmTarget.id : null,
+          toNick: pmTarget ? pmTarget.nick : null,
+          ts: serverTimestamp()
+        });
+        lastSent = now;
+        $("msgInput").value = "";
+        remove(ref(db, `rooms/${currentRoom}/typing/${currentUser.uid}`));
+      } catch (err) {
+        alert("Mesaj gönderilemedi: " + err.message);
+      }
     };
 
     $("btnSound").textContent = soundOn ? "🔊" : "🔇";
