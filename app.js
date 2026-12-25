@@ -309,15 +309,19 @@ if ($("btnAdmDiscClear")) {
 window.moveDiscover = async (idx, dir) => {
   try {
     const snap = await get(ref(db, "settings/discoverOrder"));
-    const list = (snap.exists() ? Object.values(snap.val()) : []).filter(Boolean);
+    const val = snap.val();
+    const list = Array.isArray(val) ? [...val] : Object.values(val || {});
+    const clean = list.filter(Boolean);
     const target = idx + dir;
-    if (target < 0 || target >= list.length) return;
-    const temp = list[idx];
-    list[idx] = list[target];
-    list[target] = temp;
-    await set(ref(db, "settings/discoverOrder"), list);
-    renderAdmDiscover();
-  } catch (e) { alert("Sıralama hatası: " + e.message); }
+    if (target < 0 || target >= clean.length) return;
+    const temp = clean[idx];
+    clean[idx] = clean[target];
+    clean[target] = temp;
+    await set(ref(db, "settings/discoverOrder"), clean);
+    await renderAdmDiscover();
+  } catch (e) {
+    alert("Sıralama hatası: " + e.message);
+  }
 };
 window.removeDiscover = async (idx) => {
   try {
