@@ -73,11 +73,15 @@ const formatMessageText = (rawText) => {
 let authMode = "login";
 $("tabLogin").onclick = () => {
   authMode = "login"; $("tabLogin").classList.add("active"); $("tabRegister").classList.remove("active");
-  $("nickField").style.display = "none"; $("authSubmit").textContent = "Giriş Yap"; $("authErr").textContent = "";
+  $("nickField").style.display = "none"; $("emailField").style.display = "none";
+  $("authEmail").required = false;
+  $("authSubmit").textContent = "Giriş Yap"; $("authErr").textContent = "";
 };
 $("tabRegister").onclick = () => {
   authMode = "register"; $("tabRegister").classList.add("active"); $("tabLogin").classList.remove("active");
-  $("nickField").style.display = "block"; $("authSubmit").textContent = "Üye Ol"; $("authErr").textContent = "";
+  $("nickField").style.display = "block"; $("emailField").style.display = "block";
+  $("authEmail").required = true;
+  $("authSubmit").textContent = "Üye Ol"; $("authErr").textContent = "";
 };
 
 $("authForm").onsubmit = async (e) => {
@@ -88,12 +92,15 @@ $("authForm").onsubmit = async (e) => {
   const email = userToEmail(uname);
   try {
     if (authMode === "register") {
+      const realEmail = $("authEmail").value.trim();
+      if (!realEmail || !realEmail.includes("@")) { $("authErr").textContent = "Geçerli bir e-posta adresi gir."; return; }
       if ((await get(ref(db, `usernames/${uname}`))).exists()) { $("authErr").textContent = "Bu kullanıcı adı zaten alınmış."; return; }
       const nick = $("authNick").value.trim().slice(0, 20) || uname;
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await set(ref(db, `usernames/${uname}`), cred.user.uid);
       await set(ref(db, `users/${uname}`), {
-        username: uname, nick, color: "#ff7043", avatar: "", uid: cred.user.uid, deviceId: MY_DEVICE_ID, createdAt: serverTimestamp()
+        username: uname, nick, contactEmail: realEmail, color: "#ff7043", avatar: "",
+        uid: cred.user.uid, deviceId: MY_DEVICE_ID, createdAt: serverTimestamp()
       });
     } else {
       await signInWithEmailAndPassword(auth, email, pass);
@@ -102,6 +109,7 @@ $("authForm").onsubmit = async (e) => {
     $("authErr").textContent = err.message.includes("invalid-credential") ? "Kullanıcı adı veya şifre hatalı." : err.code;
   }
 };
+
 $("btnLogout").onclick = () => signOut(auth);
 
 const urlParams = new URLSearchParams(window.location.search);
