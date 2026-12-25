@@ -114,7 +114,7 @@
       </aside>
 
       <div class="app-main">
-                <div class="page-header">
+        <div class="page-header">
           <h1>Kanallar</h1>
           <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn btn-sec btn-sm" id="btnJoinBySlug"># Kanala Git</button>
@@ -123,7 +123,6 @@
             <button id="btnCreateFirstChannel" style="display:none;"></button>
           </div>
         </div>
-
 
         <div class="page-body">
           <!-- app.js ile uyumluluk için gizli tetikleyici butonlar -->
@@ -150,25 +149,6 @@
           </div>
         </div>
       </div>
-    </div>
-
-        <div class="mobile-nav">
-      <button class="mnav-btn active" onclick="goDashboard()">
-        <span class="mnav-ico">🏠</span>
-        <span class="mnav-txt">Panel</span>
-      </button>
-      <button class="mnav-btn" onclick="document.getElementById('btnNavDM').click()">
-        <span class="mnav-ico">💌</span>
-        <span class="mnav-txt">Mesajlar</span>
-      </button>
-      <button class="mnav-btn" onclick="document.getElementById('btnNavFriends').click()">
-        <span class="mnav-ico">👥</span>
-        <span class="mnav-txt">Arkadaşlar</span>
-      </button>
-      <button class="mnav-btn" onclick="document.getElementById('btnNavProfile').click()">
-        <span class="mnav-ico">👤</span>
-        <span class="mnav-txt">Profil</span>
-      </button>
     </div>
   </section>
 
@@ -205,7 +185,7 @@
 
   <!-- ==================== 4. PROFİL ==================== -->
   <section id="view-profile" class="view">
-        <div class="page-header">
+    <div class="page-header">
       <div style="display:flex; align-items:center; gap:10px;">
         <button class="btn btn-sec btn-sm" onclick="goDashboard()">←</button>
         <h1>Profil & Görünüm</h1>
@@ -393,6 +373,26 @@
         <button class="btn btn-primary btn-sm" type="submit">Gönder</button>
       </form>
     </div>
+  </div>
+
+  <!-- SABİT MOBİL ALT MENÜ (Panel, Mesajlar, Arkadaşlar, Profil, Yönetim'de görünür) -->
+  <div class="mobile-nav" id="globalMobileNav">
+    <button class="mnav-btn" data-view="view-dashboard" onclick="goDashboard()">
+      <span class="mnav-ico">🏠</span>
+      <span class="mnav-txt">Panel</span>
+    </button>
+    <button class="mnav-btn" data-view="view-dm" onclick="document.getElementById('btnNavDM').click()">
+      <span class="mnav-ico">💌</span>
+      <span class="mnav-txt">Mesajlar</span>
+    </button>
+    <button class="mnav-btn" data-view="view-friends" onclick="document.getElementById('btnNavFriends').click()">
+      <span class="mnav-ico">👥</span>
+      <span class="mnav-txt">Arkadaşlar</span>
+    </button>
+    <button class="mnav-btn" data-view="view-profile" onclick="document.getElementById('btnNavProfile').click()">
+      <span class="mnav-ico">👤</span>
+      <span class="mnav-txt">Profil</span>
+    </button>
   </div>
 
   <script type="module" src="app.js"></script>
