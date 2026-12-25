@@ -571,4 +571,7 @@ body.light-theme .landing-nav { background: rgba(255, 255, 255, 0.85); }
   line-height: 1;
 }
 
+#btnCreateFirstChannel { display: none !important; }
+
+
 
