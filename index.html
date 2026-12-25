@@ -761,37 +761,60 @@
       });
 
       // Mesajlar
+            // Mesajlar (Eski + Yeni Tüm Mesajları Garanti Yükleme)
       const msgRef = ref(db, `rooms/${slug}/messages`);
       const msgQ = query(msgRef, limitToLast(60));
-      let init = true; setTimeout(() => init = false, 1200);
-      activeListeners.push(msgRef);
+      let knownKeys = new Set();
+      let firstLoad = true;
+      activeListeners.push(msgQ);
 
-      onChildAdded(msgQ, (snap) => {
-        const m = snap.val();
-        if (m.toId && m.toId !== currentUser.uid && m.uid !== currentUser.uid && !isOwner) return;
-        const div = document.createElement("div");
-        div.id = "m_" + snap.key;
-        div.className = "msg" + (m.uid === currentUser.uid ? " mine" : "") + (m.toId ? " pm" : "");
-        const t = m.ts ? new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
-        const pmTag = m.toId ? ` <small style="color:#ce93d8;">[Özel → ${escapeHtml(m.toNick)}]</small>` : "";
-        div.innerHTML = `
-          <div class="msg-head">
-            <div><span class="msg-user" style="color:${escapeHtml(m.color)}">${escapeHtml(m.nick)}</span>${pmTag}<span class="msg-time">${t}</span></div>
-            <button class="del-btn" title="Sil">🗑️</button>
-          </div>
-          <div>${escapeHtml(m.text)}</div>
-        `;
-        div.querySelector(".msg-user").onclick = () => { if (m.uid !== currentUser.uid) startPM(m.uid, m.nick); };
-        div.querySelector(".del-btn").onclick = () => { if (isOwner) remove(ref(db, `rooms/${slug}/messages/${snap.key}`)); };
-        $("messages").appendChild(div);
-        $("messages").scrollTop = $("messages").scrollHeight;
-        if (!init && m.uid !== currentUser.uid) playPop();
+      onValue(msgQ, (snap) => {
+        const box = $("messages");
+        const data = snap.val();
+        box.innerHTML = "";
+
+        if (!data) {
+          box.innerHTML = `<div class="empty" style="margin-top:20px;">Bu kanalda henüz mesaj yok. İlk mesajı sen yaz!</div>`;
+          firstLoad = false;
+          return;
+        }
+
+        const keys = Object.keys(data);
+        let hasNewOtherMsg = false;
+
+        keys.forEach((key) => {
+          const m = data[key];
+          if (!m) return;
+          if (m.toId && m.toId !== currentUser.uid && m.uid !== currentUser.uid && !isOwner) return;
+
+          if (!firstLoad && !knownKeys.has(key) && m.uid !== currentUser.uid) {
+            hasNewOtherMsg = true;
+          }
+          knownKeys.add(key);
+
+          const div = document.createElement("div");
+          div.id = "m_" + key;
+          div.className = "msg" + (m.uid === currentUser.uid ? " mine" : "") + (m.toId ? " pm" : "");
+          const t = m.ts ? new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+          const pmTag = m.toId ? ` <small style="color:#ce93d8;">[Özel → ${escapeHtml(m.toNick || "")}]</small>` : "";
+
+          div.innerHTML = `
+            <div class="msg-head">
+              <div><span class="msg-user" style="color:${escapeHtml(m.color || "#ff7043")}">${escapeHtml(m.nick || "Kullanıcı")}</span>${pmTag}<span class="msg-time">${t}</span></div>
+              <button class="del-btn" title="Sil">🗑️</button>
+            </div>
+            <div>${escapeHtml(m.text || "")}</div>
+          `;
+          div.querySelector(".msg-user").onclick = () => { if (m.uid !== currentUser.uid) startPM(m.uid, m.nick); };
+          div.querySelector(".del-btn").onclick = () => { if (isOwner) remove(ref(db, `rooms/${slug}/messages/${key}`)); };
+          box.appendChild(div);
+        });
+
+        box.scrollTop = box.scrollHeight;
+        if (hasNewOtherMsg) playPop();
+        firstLoad = false;
       });
 
-      onChildRemoved(msgRef, (snap) => {
-        const el = document.getElementById("m_" + snap.key);
-        if (el) el.remove();
-      });
 
       // Yazıyor Göstergesi
       const typingRef = ref(db, `rooms/${slug}/typing`);
