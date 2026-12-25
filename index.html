@@ -114,14 +114,16 @@
       </aside>
 
       <div class="app-main">
-        <div class="page-header">
+                <div class="page-header">
           <h1>Kanallar</h1>
-          <div style="display:flex; gap:8px;">
+          <div style="display:flex; gap:6px; align-items:center;">
             <button class="btn btn-sec btn-sm" id="btnJoinBySlug"># Kanala Git</button>
-            <button class="btn btn-primary btn-sm" id="btnCreateFirstChannel" style="display:none;">+ Kanal Oluştur</button>
             <button class="btn btn-primary btn-sm" id="btnOpenCreateChannel">+ Yeni Kanal</button>
+            <!-- app.js hata vermesin diye gizli tutulur -->
+            <button id="btnCreateFirstChannel" style="display:none;"></button>
           </div>
         </div>
+
 
         <div class="page-body">
           <!-- app.js ile uyumluluk için gizli tetikleyici butonlar -->
