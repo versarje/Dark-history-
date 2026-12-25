@@ -117,15 +117,14 @@
         <div class="page-header">
           <h1>Kanallar</h1>
           <div style="display:flex; gap:6px; align-items:center;">
+            <button class="btn btn-danger btn-sm" id="btnOpenAdmin" style="display:none;" onclick="openAdminPanel()">🛡️ Admin</button>
             <button class="btn btn-sec btn-sm" id="btnJoinBySlug"># Kanala Git</button>
             <button class="btn btn-primary btn-sm" id="btnOpenCreateChannel">+ Yeni Kanal</button>
-            <!-- app.js hata vermesin diye gizli tutulur -->
             <button id="btnCreateFirstChannel" style="display:none;"></button>
           </div>
         </div>
 
         <div class="page-body">
-          <!-- app.js ile uyumluluk için gizli tetikleyici butonlar -->
           <button id="btnNavDM" style="display:none;"></button>
           <button id="btnNavFriends" style="display:none;"></button>
           <button id="btnNavProfile" style="display:none;"></button>
@@ -291,7 +290,46 @@
     </div>
   </section>
 
-  <!-- ==================== 6. SOHBET ODASI (SLACK/DISCORD AKIŞI) ==================== -->
+  <!-- ==================== 6. GENEL YÖNETİCİ (SÜPER ADMIN) PANELİ ==================== -->
+  <section id="view-admin" class="view">
+    <div class="page-header">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button class="btn btn-sec btn-sm" onclick="goDashboard()">←</button>
+        <h1>🛡️ Genel Yönetici Paneli</h1>
+      </div>
+      <button class="btn btn-sec btn-sm" onclick="openAdminPanel()">↻ Yenile</button>
+    </div>
+    <div class="page-body" style="max-width:860px;">
+
+      <div class="panel-card">
+        <h3>🧭 Keşfet Bölümü Sıralı Kanal Yönetimi</h3>
+        <div style="display:flex; gap:8px; margin-bottom:6px;">
+          <input id="admDiscSlug" type="text" placeholder="Kanal kısa adı (Örn: genel)" />
+          <button class="btn btn-primary btn-sm" id="btnAdmDiscAdd">+ Sıraya Ekle</button>
+          <button class="btn btn-danger btn-sm" id="btnAdmDiscClear">Temizle</button>
+        </div>
+        <p class="hint" style="margin-bottom:12px;">
+          Eklediğin kanallar Keşfet'in <b>en üstünde tam bu sırayla</b> görünür. Diğer açık kanallar hemen altlarında normal şekilde listelenmeye devam eder.
+        </p>
+        <div id="admDiscoverList"></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>💬 Tüm Kanallar</h3>
+        <p class="hint" style="margin:0 0 12px;">Kanalların mesajlarını temizleyebilir, erişimini yasaklayabilir veya kalıcı olarak silebilirsin.</p>
+        <div id="admChannelsList"></div>
+      </div>
+
+      <div class="panel-card">
+        <h3>👥 Tüm Kullanıcılar</h3>
+        <p class="hint" style="margin:0 0 12px;">Genel yasak (ban) atılan kullanıcılar hiçbir odaya ve panele giremez.</p>
+        <div id="admUsersList"></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== 7. SOHBET ODASI (SLACK/DISCORD AKIŞI) ==================== -->
   <section id="view-chat" class="view">
     <div id="room-tabs"></div>
     <div class="chat-header">
@@ -375,7 +413,7 @@
     </div>
   </div>
 
-  <!-- SABİT MOBİL ALT MENÜ (Panel, Mesajlar, Arkadaşlar, Profil, Yönetim'de görünür) -->
+  <!-- SABİT MOBİL ALT MENÜ -->
   <div class="mobile-nav" id="globalMobileNav">
     <button class="mnav-btn" data-view="view-dashboard" onclick="goDashboard()">
       <span class="mnav-ico">🏠</span>
