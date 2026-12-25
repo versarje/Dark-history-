@@ -16,72 +16,77 @@
   </div>
 
   <!-- 1. ANA SAYFA (TÜM ÖZELLİKLER LİSTESİ + GİRİŞ) -->
-  <section id="view-landing" class="view active">
+   <section id="view-landing" class="view active">
     <div class="topbar">
       <div class="brand">MiniChatango</div>
       <div class="nav-btns">
-        <button class="btn btn-sec btn-sm" onclick="toggleTheme()">🌓 Tema</button>
+        <a class="btn btn-sec btn-sm" href="rehber.html">Özellik Rehberi</a>
+        <button class="btn btn-sec btn-sm" onclick="toggleTheme()">🌓</button>
       </div>
     </div>
     <div class="container">
-      <div class="hero">
+      <div class="premium-hero">
         <div>
-          <h1>Modern, Hızlı ve Tam Kontrollü Sohbet Odası Platformu.</h1>
-          <p>Kullanıcı adınla saniyeler içinde giriş yap, kendi kanalını kur, sitene göm ve topluluğunu yönet.</p>
+          <span class="pill-badge">Yeni Nesil Gerçek Zamanlı Sohbet</span>
+          <h1>Kendi topluluğun için sade, hızlı ve tam kontrollü sohbet odaları.</h1>
+          <p>
+            Kullanıcı adınla saniyeler içinde katıl, kendi kanalını kur ve tek satır kodla web sitene göm. Moderasyondan özel mesajlaşmaya her şey tek yerde.
+          </p>
 
-          <div class="feat-section-title">💬 Sohbet & İletişim</div>
-          <div class="feat-grid">
-            <div class="feat"><b>@Kullanıcı Adı Sistemi</b><span>UID yok; giriş, DM ve yetki işlemleri kullanıcı adıyla.</span></div>
-            <div class="feat"><b>Özel Mesaj (DM) & ✓✓</b><span>Çevrimdışı gelen kutusu ve görüldü bilgisi.</span></div>
-            <div class="feat"><b>Yanıtlama & Düzenleme</b><span>Alıntılı cevap verme ve mesaj düzeltme.</span></div>
-            <div class="feat"><b>YouTube & TikTok Kartı</b><span>Video linkleri otomatik mini kart olarak açılır.</span></div>
-            <div class="feat"><b>Otomatik Görsel Gösterimi</b><span>JPG, PNG, GIF ve WebP linkleri anında önizlenir.</span></div>
-            <div class="feat"><b>Mesaj İçi Arama</b><span>Eski mesajlar ve kullanıcılar arasında hızlı arama.</span></div>
-            <div class="feat"><b>Kayan Duyuru Çubuğu</b><span>Oda üstünde akan canlı bilgi bandı (ticker).</span></div>
-            <div class="feat"><b>Sabit Mesaj (Pin)</b><span>Önemli mesajı sohbetin en üstüne sabitleme.</span></div>
+          <div class="premium-highlights">
+            <div class="ph-card">
+              <b>Anlık İletişim & DM</b>
+              <span>Kullanıcı adı ile giriş, görüldü bilgili özel mesajlar ve zengin medya ön izleme.</span>
+            </div>
+            <div class="ph-card">
+              <b>Akıllı Güvenlik</b>
+              <span>Anti-Flood, çaylak koruması, cihaz ban engeli ve tam Audit Log kaydı.</span>
+            </div>
+            <div class="ph-card">
+              <b>Esnek Yönetim</b>
+              <span>Özel rütbeler, zamanlanmış oda kilidi, FAQ botu ve mesaj geri alma.</span>
+            </div>
+            <div class="ph-card">
+              <b>Embed & Mobil Hazır</b>
+              <span>PWA mobil desteği, açık/koyu tema ve kendi domainini bağlama imkânı.</span>
+            </div>
           </div>
 
-          <div class="feat-section-title">🛡️ Güvenlik & Moderasyon</div>
-          <div class="feat-grid">
-            <div class="feat"><b>Akıllı Anti-Flood</b><span>3 sn'de 4 mesaj atanı kademeli susturma (30 sn / 5 dk).</span></div>
-            <div class="feat"><b>Spam & Tekrar Engeli</b><span>Aynı mesaj ve uzun harf tekrarını otomatik keser.</span></div>
-            <div class="feat"><b>Cihaz Parmak İzi Ban</b><span>Banlanan kişinin farklı hesapla girmesini zorlaştırır.</span></div>
-            <div class="feat"><b>Çaylak Koruması</b><span>Yeni gelenler ilk 5 dk link/görsel paylaşamaz.</span></div>
-            <div class="feat"><b>Audit Log (İşlem Geçmişi)</b><span>Moderatörlerin sildiği, mute/ban attığı tüm işlemler kayıtlı.</span></div>
-            <div class="feat"><b>Silinen Mesajı Geri Al</b><span>Yanlışlıkla silinen mesajı 5 saniye içinde geri getir.</span></div>
-            <div class="feat"><b>Zamanlanmış Oda Kilidi</b><span>Belirlenen açılış/kapanış saatleri dışında otomatik kilit.</span></div>
-            <div class="feat"><b>Mute, Ban & Filtre</b><span>5 dk susturma, yasaklı kelime ve link engelleme.</span></div>
-          </div>
-
-          <div class="feat-section-title">🧭 Topluluk, Görünüm & PRO</div>
-          <div class="feat-grid">
-            <div class="feat"><b>Keşfet (Popüler Odalar)</b><span>Açık kanallar canlı kişi sayısına göre sıralanır.</span></div>
-            <div class="feat"><b>Sessiz İzleyici (Lurker)</b><span>Aktif konuşan vs. sessiz izleyen sayısı görünür.</span></div>
-            <div class="feat"><b>Özel Rütbe & Moderatör</b><span>VIP, Kral gibi renkli etiketler ve yetki devri.</span></div>
-            <div class="feat"><b>Arkadaş & Takip Listesi</b><span>Sevdiğin kişilerin hangi odada olduğunu gör.</span></div>
-            <div class="feat"><b>Misafir Girişi</b><span>İsteğe bağlı üyeliksiz katılım (embed için ideal).</span></div>
-            <div class="feat"><b>Karanlık / Aydınlık Tema</b><span>Kişisel balon stili, avatar, DND ve PWA desteği.</span></div>
-            <div class="feat"><b>FAQ Botu & Şablonlar</b><span>!kurallar gibi otomatik cevaplar ve hazır mesajlar.</span></div>
-            <div class="feat"><b>Embed & Kendi Domainin</b><span>Iframe, kayan balon widget ve PRO özel domain kılavuzu.</span></div>
-          </div>
+          <a href="rehber.html" style="font-size:13px; color:var(--accent); font-weight:600; text-decoration:none;">
+            Tüm özelliklerin ne işe yaradığını ve kullanım rehberini incele →
+          </a>
         </div>
 
-        <div class="card">
+        <div class="auth-card">
           <div class="tabs">
             <div class="tab active" id="tabLogin">Giriş Yap</div>
             <div class="tab" id="tabRegister">Üye Ol</div>
           </div>
           <form id="authForm">
-            <div class="field"><label>Kullanıcı Adın (küçük harf, rakam, _)</label><input id="authUsername" type="text" required maxlength="20" placeholder="orn: ahmet_34" /></div>
-            <div class="field" id="nickField" style="display:none;"><label>Görünen İsim (Nick)</label><input id="authNick" type="text" maxlength="20" placeholder="orn: Ahmet" /></div>
-            <div class="field"><label>Şifre</label><input id="authPass" type="password" required minlength="6" placeholder="En az 6 karakter" /></div>
-            <button class="btn btn-primary" style="width:100%;" id="authSubmit" type="submit">Giriş Yap</button>
+            <div class="field">
+              <label>Kullanıcı Adın (küçük harf, rakam, _)</label>
+              <input id="authUsername" type="text" required maxlength="20" placeholder="orn: ahmet_34" />
+            </div>
+            <div class="field" id="emailField" style="display:none;">
+              <label>E-posta Adresin</label>
+              <input id="authEmail" type="email" placeholder="ornek@mail.com" />
+            </div>
+            <div class="field" id="nickField" style="display:none;">
+              <label>Görünen İsim (Nick)</label>
+              <input id="authNick" type="text" maxlength="20" placeholder="orn: Ahmet" />
+            </div>
+            <div class="field">
+              <label>Şifre</label>
+              <input id="authPass" type="password" required minlength="6" placeholder="En az 6 karakter" />
+            </div>
+            <button class="btn btn-primary" style="width:100%; padding:11px;" id="authSubmit" type="submit">Giriş Yap</button>
             <div class="err" id="authErr"></div>
           </form>
         </div>
       </div>
     </div>
   </section>
+ 
 
   <!-- 2. DASHBOARD -->
   <section id="view-dashboard" class="view">
