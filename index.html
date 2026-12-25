@@ -2,1046 +2,437 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title id="pageTitle">KÖŞE &amp; USTURA — VIP Online Randevu</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mini Chatango</title>
   <style>
     :root {
-      --bg: #050507;
-      --surface: rgba(16, 16, 21, 0.82);
-      --gold-1: #f6e2a8;
-      --gold-2: #d4af37;
-      --gold-grad: linear-gradient(135deg, #f8e5b2 0%, #d4af37 50%, #a37b1d 100%);
-      --gold-border: rgba(212, 175, 55, 0.32);
-      --gold-border-strong: rgba(246, 226, 168, 0.78);
-      --gold-glow: 0 0 32px rgba(212, 175, 55, 0.16);
-      --text: #faf8f5;
-      --muted: #9e9aa6;
-      --wa: #25d366;
-      --wa-soft: rgba(37, 211, 102, 0.12);
-      --danger: #f87171;
-      --radius: 20px;
+      --bg: #141416; --panel: #1f1f23; --panel-light: #2b2b31;
+      --text: #f0f0f2; --muted: #9a9aa6; --accent: #ff5722; --danger: #e53935;
+      --border: #32323a;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+
+    /* Üst Bar */
+    header {
+      background: var(--panel); border-bottom: 1px solid var(--border);
+      padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .room-info { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: 15px; overflow: hidden; }
+    .badge { background: var(--accent); color: #fff; font-size: 11px; padding: 2px 6px; border-radius: 10px; }
+    .hdr-actions { display: flex; gap: 4px; }
+    .icon-btn {
+      background: var(--panel-light); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 13px; cursor: pointer;
+    }
+    .icon-btn.active { border-color: var(--accent); color: var(--accent); }
+
+    /* Ana Alan */
+    #main { flex: 1; display: flex; overflow: hidden; position: relative; }
+    #chat-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    #messages { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+    .msg {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 14px; line-height: 1.4;
+      word-break: break-word; position: relative;
+    }
+    .msg.pm { border-color: #9c27b0; background: #231827; }
+    .msg.mine { background: #25252b; }
+    .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; font-size: 12px; }
+    .msg-user { font-weight: 700; cursor: pointer; }
+    .msg-time { color: var(--muted); font-size: 11px; margin-left: 6px; }
+    .del-btn { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 12px; padding: 0 4px; display: none; }
+    body.is-admin .del-btn { display: inline; }
+    .sys { color: var(--muted); font-size: 12px; font-style: italic; text-align: center; padding: 2px 0; }
+
+    #typing-bar { height: 18px; padding: 0 12px; font-size: 11px; color: var(--muted); font-style: italic; }
+
+    /* Mesaj Yazma Alanı */
+    #composer {
+      background: var(--panel); border-top: 1px solid var(--border);
+      padding: 8px; display: flex; flex-direction: column; gap: 6px;
+    }
+    #pm-banner {
+      display: none; font-size: 12px; background: #3b1c47; color: #e1bee7;
+      padding: 4px 8px; border-radius: 6px; justify-content: space-between; align-items: center;
+    }
+    .input-row { display: flex; gap: 6px; }
+    input[type="text"], input[type="password"] {
+      flex: 1; padding: 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-light); color: var(--text); font-size: 14px; outline: none;
+    }
+    input[type="text"]:focus { border-color: var(--accent); }
+    button.send-btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 0 16px; font-weight: 700; cursor: pointer;
     }
 
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      -webkit-font-smoothing: antialiased;
+    /* Çevrimiçi Paneli */
+    #users-panel {
+      width: 170px; background: var(--panel); border-left: 1px solid var(--border);
+      padding: 8px; overflow-y: auto; display: none; flex-direction: column; gap: 6px;
     }
+    #users-panel.open { display: flex; }
+    .user-item {
+      font-size: 13px; padding: 6px 8px; background: var(--panel-light);
+      border-radius: 6px; cursor: pointer; display: flex; align-items: center; gap: 6px;
+    }
+    .dot { width: 8px; height: 8px; background: #4caf50; border-radius: 50%; flex-shrink: 0; }
 
-    body {
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: var(--bg);
-      background-image:
-        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(212, 175, 55, 0.22), transparent 60%),
-        radial-gradient(circle at 85% 30%, rgba(212, 175, 55, 0.08), transparent 40%),
-        radial-gradient(circle at 15% 80%, rgba(163, 123, 29, 0.09), transparent 45%);
-      color: var(--text);
-      line-height: 1.55;
-      min-height: 100vh;
-      padding: 28px 16px 80px;
-      position: relative;
-      overflow-x: hidden;
+    /* Modal (Ayarlar & Oda) */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+      display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px;
     }
-
-    body::before {
-      content: "";
-      position: fixed;
-      inset: 0;
-      background-image:
-        linear-gradient(to right, rgba(212, 175, 55, 0.035) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(212, 175, 55, 0.035) 1px, transparent 1px);
-      background-size: 64px 64px;
-      mask-image: radial-gradient(circle at center, black 35%, transparent 85%);
-      pointer-events: none;
-      z-index: 0;
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 10px;
     }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-      position: relative;
-      z-index: 1;
-    }
-
-    .luxe-nav {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-      padding: 13px 20px;
-      background: var(--surface);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--gold-border);
-      border-radius: 999px;
-      margin-bottom: 38px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
-    }
-
-    .brand-lockup {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .crest {
-      width: 34px;
-      height: 34px;
-      border-radius: 50%;
-      background: var(--gold-grad);
-      color: #090806;
-      display: grid;
-      place-items: center;
-      font-family: "Cormorant Garamond", serif;
-      font-weight: 700;
-      font-size: 16px;
-      box-shadow: 0 0 18px rgba(212, 175, 55, 0.45);
-    }
-
-    .brand-title {
-      font-family: "Cormorant Garamond", serif;
-      font-size: 20px;
-      font-weight: 700;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      background: var(--gold-grad);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .vip-status {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--gold-1);
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(212, 175, 55, 0.1);
-      border: 1px solid var(--gold-border);
-    }
-
-    .pulse-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--wa);
-      box-shadow: 0 0 12px var(--wa);
-      animation: pulse 2s infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.35); opacity: 0.65; }
-    }
-
-    .hero {
-      text-align: center;
-      margin-bottom: 36px;
-    }
-
-    .hero-kicker {
-      display: inline-block;
-      font-size: 11px;
-      font-weight: 700;
-      letter-spacing: 0.28em;
-      text-transform: uppercase;
-      color: var(--gold-2);
-      margin-bottom: 12px;
-    }
-
-    .hero h1 {
-      font-family: "Cormorant Garamond", serif;
-      font-size: clamp(34px, 6vw, 50px);
-      font-weight: 700;
-      line-height: 1.08;
-      margin-bottom: 12px;
-    }
-
-    .hero h1 em {
-      font-style: italic;
-      background: var(--gold-grad);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .hero p {
-      color: var(--muted);
-      font-size: 15px;
-      max-width: 520px;
-      margin: 0 auto 20px;
-    }
-
-    .luxe-perks {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-    }
-
-    .perk-tag {
-      font-size: 12px;
-      color: var(--gold-1);
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(212, 175, 55, 0.22);
-      padding: 6px 13px;
-      border-radius: 999px;
-    }
-
-    .luxe-card {
-      background: var(--surface);
-      backdrop-filter: blur(22px);
-      -webkit-backdrop-filter: blur(22px);
-      border: 1px solid var(--gold-border);
-      border-radius: var(--radius);
-      padding: 28px;
-      box-shadow:
-        0 24px 60px rgba(0, 0, 0, 0.65),
-        inset 0 1px 0 rgba(246, 226, 168, 0.14);
-    }
-
-    .section {
-      margin-bottom: 28px;
-    }
-
-    .section:last-child {
-      margin-bottom: 0;
-    }
-
-    .sec-title {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--gold-1);
-      margin-bottom: 14px;
-    }
-
-    .sec-num {
-      font-family: "Cormorant Garamond", serif;
-      font-size: 16px;
-      font-style: italic;
-      color: var(--gold-2);
-    }
-
-    .barbers-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-    }
-
-    @media (max-width: 560px) {
-      .barbers-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .opt-card {
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01));
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 14px;
-      padding: 15px 14px;
-      text-align: left;
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .opt-card:hover {
-      border-color: var(--gold-border);
-      transform: translateY(-2px);
-      background: rgba(212, 175, 55, 0.05);
-    }
-
-    .opt-card.active {
-      border-color: var(--gold-border-strong);
-      background: linear-gradient(145deg, rgba(212, 175, 55, 0.16), rgba(16, 16, 21, 0.9));
-      box-shadow: var(--gold-glow);
-    }
-
-    .barber-tier {
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--gold-2);
-      display: block;
-      margin-bottom: 4px;
-      font-weight: 700;
-    }
-
-    .opt-title {
-      font-size: 15px;
-      font-weight: 700;
-      display: block;
-    }
-
-    .opt-sub {
-      font-size: 12px;
-      color: var(--muted);
-      display: block;
-      margin-top: 3px;
-    }
-
-    .services-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-    }
-
-    @media (max-width: 560px) {
-      .services-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .srv-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .gold-price {
-      font-family: "Cormorant Garamond", serif;
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--gold-1);
-      white-space: nowrap;
-    }
-
-    .days-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .day-pill {
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 11px 6px;
-      text-align: center;
-      color: var(--text);
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .day-pill:hover {
-      border-color: var(--gold-border);
-    }
-
-    .day-pill.active {
-      border-color: var(--gold-border-strong);
-      background: rgba(212, 175, 55, 0.14);
-      box-shadow: var(--gold-glow);
-    }
-
-    .day-pill span {
-      display: block;
-      font-size: 11px;
-      color: var(--muted);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-    }
-
-    .day-pill strong {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--gold-1);
-    }
-
-    .slots-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-
-    @media (max-width: 480px) {
-      .slots-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-
-    .time-slot {
-      background: rgba(255, 255, 255, 0.025);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--text);
-      border-radius: 11px;
-      padding: 11px 6px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-    }
-
-    .time-slot:hover:not(:disabled) {
-      border-color: var(--gold-2);
-      background: rgba(212, 175, 55, 0.08);
-    }
-
-    .time-slot.active {
-      background: var(--gold-grad);
-      color: #090806;
-      border-color: transparent;
-      font-weight: 800;
-      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.35);
-    }
-
-    .time-slot:disabled {
-      opacity: 0.25;
-      text-decoration: line-through;
-      cursor: not-allowed;
-    }
-
-    .inputs-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-    }
-
-    @media (max-width: 560px) {
-      .inputs-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-
-    .field label {
-      display: block;
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--muted);
-      margin-bottom: 7px;
-    }
-
-    .field input {
-      width: 100%;
-      background: rgba(5, 5, 7, 0.75);
-      border: 1px solid rgba(212, 175, 55, 0.24);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 13px 14px;
-      font-size: 14px;
-      outline: none;
-      transition: all 0.2s ease;
-    }
-
-    .field input:focus {
-      border-color: var(--gold-1);
-      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.12);
-    }
-
-    .summary-strip {
-      margin-top: 18px;
-      padding: 14px 16px;
-      border-radius: 13px;
-      background: rgba(212, 175, 55, 0.07);
-      border: 1px solid rgba(212, 175, 55, 0.24);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      font-size: 13px;
-    }
-
-    .summary-strip strong {
-      color: var(--gold-1);
-    }
-
-    .gold-cta {
-      width: 100%;
-      margin-top: 16px;
-      background: var(--gold-grad);
-      color: #090806;
-      border: none;
-      border-radius: 13px;
-      padding: 16px 20px;
-      font-size: 14px;
-      font-weight: 800;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      cursor: pointer;
-      position: relative;
-      overflow: hidden;
-      box-shadow: 0 12px 32px rgba(212, 175, 55, 0.32);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
-    }
-
-    .gold-cta::after {
-      content: "";
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 60%;
-      height: 100%;
-      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
-      transform: skewX(-22deg);
-      animation: shimmer 3.6s infinite;
-    }
-
-    @keyframes shimmer {
-      0% { left: -100%; }
-      45%, 100% { left: 160%; }
-    }
-
-    .gold-cta:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 16px 38px rgba(212, 175, 55, 0.45);
-    }
-
-    .err-text {
-      color: var(--danger);
-      font-size: 12px;
-      margin-top: 10px;
-      min-height: 16px;
-    }
-
-    .success-box {
-      margin-top: 16px;
-      padding: 16px;
-      border-radius: 14px;
-      background: var(--wa-soft);
-      border: 1px solid rgba(37, 211, 102, 0.38);
-      font-size: 13px;
-      color: var(--text);
-      display: none;
-    }
-
-    .success-box.show {
-      display: block;
-    }
-
-    .success-box strong {
-      color: var(--wa);
-      display: block;
-      margin-bottom: 4px;
-    }
-
-    .success-box a {
-      display: inline-block;
-      margin-top: 8px;
-      color: var(--gold-1);
-      font-weight: 700;
-      text-decoration: underline;
-    }
+    .modal h3 { margin: 0; font-size: 16px; }
+    .row { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+    .modal-btns { display: flex; gap: 8px; margin-top: 4px; }
+    .btn { flex: 1; padding: 9px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-sec { background: var(--panel-light); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    small { color: var(--muted); font-size: 11px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <nav class="luxe-nav">
-      <div class="brand-lockup">
-        <div class="crest" id="brandCrest">K&amp;U</div>
-        <span class="brand-title" id="brandName">Köşe &amp; Ustura</span>
-      </div>
-      <div class="vip-status">
-        <span class="pulse-dot"></span>
-        Online Randevu &amp; WhatsApp Teyit
-      </div>
-    </nav>
 
-    <header class="hero">
-      <span class="hero-kicker" id="heroKicker">Private Grooming Lounge • Kayseri</span>
-      <h1 id="heroTitle">Sıra Beklemeden <em>Özel Koltuğunu</em> Ayır.</h1>
-      <p id="heroSubtitle">Ustanı, hizmetini ve saatini seç; randevun anında oluşturulsun ve WhatsApp üzerinden otomatik hatırlatılsın.</p>
-      <div class="luxe-perks" id="perksList"></div>
-    </header>
+  <header>
+    <div class="room-info">
+      <span id="roomTitle">#genel</span>
+      <span class="badge" id="onlineCount">0</span>
+    </div>
+    <div class="hdr-actions">
+      <button class="icon-btn" id="btnSound" title="Ses">🔊</button>
+      <button class="icon-btn" id="btnUsers" title="Kişiler">👥</button>
+      <button class="icon-btn" id="btnRooms" title="Oda Değiştir">#</button>
+      <button class="icon-btn" id="btnSettings" title="Ayarlar">⚙️</button>
+    </div>
+  </header>
 
-    <main class="luxe-card">
-      <div class="section">
-        <div class="sec-title"><span class="sec-num">I.</span> <span id="secBarberTitle">Usta Seçimi</span></div>
-        <div class="barbers-grid" id="barbers"></div>
-      </div>
-
-      <div class="section">
-        <div class="sec-title"><span class="sec-num">II.</span> <span id="secServiceTitle">Hizmet Seçimi</span></div>
-        <div class="services-grid" id="services"></div>
-      </div>
-
-      <div class="section">
-        <div class="sec-title"><span class="sec-num">III.</span> <span id="secSlotTitle">Gün ve Müsait Saat</span></div>
-        <div class="days-grid" id="days"></div>
-        <div class="slots-grid" id="slots"></div>
-      </div>
-
-      <div class="section">
-        <div class="sec-title"><span class="sec-num">IV.</span> Bilgilerin</div>
-        <div class="inputs-grid">
-          <div class="field">
-            <label for="custName">Ad Soyad</label>
-            <input type="text" id="custName" placeholder="Örn: Emirhan Kaya" />
-          </div>
-          <div class="field">
-            <label for="custPhone">WhatsApp Numaranız</label>
-            <input type="tel" id="custPhone" placeholder="05XX XXX XX XX" />
-          </div>
+  <div id="main">
+    <div id="chat-wrap">
+      <div id="messages"></div>
+      <div id="typing-bar"></div>
+      <form id="composer">
+        <div id="pm-banner">
+          <span id="pm-label"></span>
+          <button type="button" id="pm-cancel" style="background:none;border:none;color:#fff;cursor:pointer;">✕</button>
         </div>
+        <div class="input-row">
+          <input id="msgInput" type="text" maxlength="300" autocomplete="off" placeholder="Mesaj yaz..." />
+          <button class="send-btn" type="submit">Gönder</button>
+        </div>
+      </form>
+    </div>
 
-        <div class="summary-strip" id="summaryStrip"></div>
-
-        <button type="button" class="gold-cta" id="confirmBtn">
-          Randevuyu Onayla &amp; WhatsApp'ta Gönder
-        </button>
-
-        <div class="err-text" id="errorBox"></div>
-        <div class="success-box" id="successBox"></div>
-      </div>
-    </main>
+    <aside id="users-panel">
+      <b style="font-size:12px;color:var(--muted);">ÇEVRİMİÇİ KİŞİLER</b>
+      <div id="users-list"></div>
+    </aside>
   </div>
 
-  <script>
-    const SHARED_API_URL = "https://api.jsonbin.io/v3/b/6b1849169ae09061bba0ba07";
-    const SHARED_API_HEADERS = {
-      "Content-Type": "application/json",
-      "X-Master-Key": "$2a$10$qV6fSGGQaCXs5iytLsbyeOLFa9UTWbqeiFD48iG/zN4YuGVGLUl0a"
-    };
-    const POLL_INTERVAL_MS = 5000;
-    const syncChannel = typeof BroadcastChannel !== "undefined"
-      ? new BroadcastChannel("kose_ustura_live_sync_v1")
-      : null;
+  <!-- Ayarlar Modal -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal">
+      <h3>Profil ve Admin Ayarları</h3>
+      <div class="row">
+        <label>Kullanıcı Adın</label>
+        <input id="setNick" type="text" maxlength="20" />
+      </div>
+      <div class="row">
+        <label>Nick Rengi</label>
+        <input id="setColor" type="color" style="width:100%;height:38px;background:none;border:none;cursor:pointer;" />
+      </div>
+      <div class="row">
+        <label>Admin Şifresi (İsteğe Bağlı)</label>
+        <input id="setAdmin" type="password" placeholder="Mesaj silme / temizleme için" />
+        <small>Varsayılan şifre kodun içindedir: <b>admin123</b></small>
+      </div>
+      <div class="modal-btns" id="adminTools" style="display:none;">
+        <button class="btn btn-danger" id="btnClearRoom" type="button">Odayı Temizle</button>
+      </div>
+      <div class="modal-btns">
+        <button class="btn btn-sec" id="closeSettings" type="button">İptal</button>
+        <button class="btn btn-primary" id="saveSettings" type="button">Kaydet</button>
+      </div>
+    </div>
+  </div>
 
-    const BOOKINGS_KEY = "kose_ustura_bookings_v1";
-    const CONFIG_KEY = "kose_ustura_customer_config_v1";
+  <!-- Oda Değiştir / Oluştur Modal -->
+  <div class="modal-bg" id="roomModal">
+    <div class="modal">
+      <h3>Odaya Git veya Yeni Oda Aç</h3>
+      <div class="row">
+        <label>Oda Adı (harf, rakam, tire)</label>
+        <input id="roomInput" type="text" maxlength="24" placeholder="orn: gece-sohbeti" />
+        <small>Oda yoksa otomatik oluşturulur. Linki paylaşarak başkalarını çağırabilirsin.</small>
+      </div>
+      <div class="modal-btns">
+        <button class="btn btn-sec" id="closeRoom" type="button">Kapat</button>
+        <button class="btn btn-primary" id="goRoom" type="button">Odaya Gir</button>
+      </div>
+    </div>
+  </div>
 
-    const defaultConfig = {
-      shopName: "Köşe & Ustura",
-      crest: "K&U",
-      kicker: "Private Grooming Lounge • Kayseri",
-      headlinePrefix: "Sıra Beklemeden ",
-      headlineEm: "Özel Koltuğunu",
-      headlineSuffix: " Ayır.",
-      subtitle: "Ustanı, hizmetini ve saatini seç; randevun anında oluşturulsun ve WhatsApp üzerinden otomatik hatırlatılsın.",
-      perks: [
-        "✦ Master Stylist Koltukları",
-        "✦ Sıcak Havlu & Espresso İkramı",
-        "✦ 24s & 2s Önce WhatsApp Hatırlatma"
-      ],
-      waPhone: "05345123851",
-      mapUrl: "https://maps.google.com/?q=Kayseri",
-      barbers: [
-        { id: "kerem", tier: "Founder", name: "Kerem Usta", role: "Signature Fade & Stil" },
-        { id: "emre", tier: "Master", name: "Emre Usta", role: "Bespoke Makas & Sakal" },
-        { id: "kaan", tier: "Senior", name: "Kaan Usta", role: "VIP Bakım & Cilt" }
-      ],
-      services: [
-        { id: "cut", name: "Saç Kesimi", duration: "30 dk", price: "450 ₺" },
-        { id: "combo", name: "Saç & Sakal", duration: "45 dk", price: "650 ₺" },
-        { id: "beard", name: "Sakal Düzeltme", duration: "20 dk", price: "300 ₺" },
-        { id: "wash", name: "Yıkama & Fön", duration: "15 dk", price: "200 ₺" },
-        { id: "full", name: "Saç + Sakal + Yıkama", duration: "60 dk", price: "800 ₺" },
-        { id: "kids", name: "Çocuk Saç Kesimi", duration: "25 dk", price: "350 ₺" }
-      ],
-      days: [
-        { id: "d1", label: "Bugün", date: "8 Ara" },
-        { id: "d2", label: "Yarın", date: "9 Ara" },
-        { id: "d3", label: "Perşembe", date: "10 Ara" },
-        { id: "d4", label: "Cuma", date: "11 Ara" }
-      ],
-      slots: ["10:30", "12:00", "13:30", "15:00", "16:30", "18:00", "19:30", "21:00"]
-    };
+  <!-- Firebase v10 Modular SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getDatabase, ref, push, set, remove, onChildAdded, onChildRemoved,
+      onValue, onDisconnect, query, limitToLast, serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const defaultBookings = [
-      { id: "b1", barberId: "kerem", dayId: "d1", time: "12:00", customerName: "Burak Demir", customerPhone: "0532 410 22 11", serviceName: "Saç & Sakal", price: "650 ₺", status: "confirmed" },
-      { id: "b2", barberId: "kerem", dayId: "d1", time: "16:30", customerName: "Caner Yılmaz", customerPhone: "0541 882 19 04", serviceName: "Saç Kesimi", price: "450 ₺", status: "confirmed" },
-      { id: "b3", barberId: "emre", dayId: "d1", time: "13:30", customerName: "Oğuzhan Arslan", customerPhone: "0505 312 77 90", serviceName: "Saç + Sakal + Yıkama", price: "800 ₺", status: "confirmed" },
-      { id: "b4", barberId: "kaan", dayId: "d1", time: "10:30", customerName: "Mert Aydın", customerPhone: "0533 901 44 55", serviceName: "Sakal Düzeltme", price: "300 ₺", status: "confirmed" }
-    ];
-
-    function normalizeList(val, fallback) {
-      if (!val) return fallback;
-      if (Array.isArray(val)) return val.filter(Boolean);
-      if (typeof val === "object") return Object.values(val).filter(Boolean);
-      return fallback;
-    }
-
-    function loadConfig() {
-      try {
-        const raw = localStorage.getItem(CONFIG_KEY);
-        if (!raw) {
-          localStorage.setItem(CONFIG_KEY, JSON.stringify(defaultConfig));
-          return JSON.parse(JSON.stringify(defaultConfig));
-        }
-        const parsed = JSON.parse(raw);
-        return {
-          ...JSON.parse(JSON.stringify(defaultConfig)),
-          ...parsed,
-          perks: normalizeList(parsed.perks, defaultConfig.perks),
-          barbers: normalizeList(parsed.barbers, defaultConfig.barbers),
-          services: normalizeList(parsed.services, defaultConfig.services),
-          days: normalizeList(parsed.days, defaultConfig.days),
-          slots: normalizeList(parsed.slots, defaultConfig.slots)
-        };
-      } catch (e) {
-        return JSON.parse(JSON.stringify(defaultConfig));
-      }
-    }
-
-    function loadBookings() {
-      try {
-        const raw = localStorage.getItem(BOOKINGS_KEY);
-        if (!raw) {
-          localStorage.setItem(BOOKINGS_KEY, JSON.stringify(defaultBookings));
-          return [...defaultBookings];
-        }
-        return normalizeList(JSON.parse(raw), [...defaultBookings]);
-      } catch (e) {
-        return [...defaultBookings];
-      }
-    }
-
-    function saveBookings(list) {
-      bookings = list;
-      lastBookingsSig = JSON.stringify(list);
-      try {
-        localStorage.setItem(BOOKINGS_KEY, lastBookingsSig);
-      } catch (e) {}
-      if (syncChannel) syncChannel.postMessage({ type: "bookings", payload: list, ts: Date.now() });
-      pushRemoteState();
-    }
-
-    function formatWaIntl(phone) {
-      const digits = (phone || "").replace(/\D/g, "");
-      if (!digits) return "905345123851";
-      if (digits.startsWith("90")) return digits;
-      if (digits.startsWith("0")) return "9" + digits;
-      return "90" + digits;
-    }
-
-    let cfg = loadConfig();
-    let bookings = loadBookings();
-
-    const state = {
-      barberId: cfg.barbers[0]?.id || "kerem",
-      serviceId: cfg.services[0]?.id || "cut",
-      dayId: cfg.days[0]?.id || "d1",
-      slot: null
+    // =========================================================================
+    // 1. BURAYA KENDİ FIREBASE BİLGİLERİNİ YAPIŞTIR
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "BURAYA_API_KEY",
+      authDomain: "PROJE_ID.firebaseapp.com",
+      databaseURL: "https://PROJE_ID-default-rtdb.firebaseio.com",
+      projectId: "PROJE_ID",
+      storageBucket: "PROJE_ID.appspot.com",
+      messagingSenderId: "123456789",
+      appId: "1:123456789:web:abcdef"
     };
 
-    const $ = (id) => document.getElementById(id);
+    const ADMIN_PASSWORD = "admin123"; // Kendi şifrenle değiştir
+    // =========================================================================
 
-    let lastBookingsSig = JSON.stringify(bookings);
-    let lastConfigSig = JSON.stringify(cfg);
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-    async function pushRemoteState() {
-      if (!SHARED_API_URL) return;
+    // Oda & Kullanıcı Bilgisi
+    const params = new URLSearchParams(window.location.search);
+    const sanitizeRoom = (r) => (r || "genel").toLowerCase().replace(/[^a-z0-9-_]/g, "").slice(0, 24) || "genel";
+    const room = sanitizeRoom(params.get("room"));
+    document.getElementById("roomTitle").textContent = "#" + room;
+    document.title = `#${room} - Mini Chatango`;
+
+    let myId = localStorage.getItem("ch_uid") || "u_" + Math.random().toString(36).slice(2, 10);
+    let myNick = localStorage.getItem("ch_nick") || "Misafir_" + Math.floor(1000 + Math.random() * 9000);
+    let myColor = localStorage.getItem("ch_color") || "#ff7043";
+    let isAdmin = localStorage.getItem("ch_admin") === "1";
+    let soundOn = localStorage.getItem("ch_sound") !== "0";
+    let pmTarget = null; // { id, nick }
+    let lastSent = 0;
+
+    localStorage.setItem("ch_uid", myId);
+    localStorage.setItem("ch_nick", myNick);
+    localStorage.setItem("ch_color", myColor);
+    if (isAdmin) document.body.classList.add("is-admin");
+
+    const messagesEl = document.getElementById("messages");
+    const typingBar = document.getElementById("typing-bar");
+    const usersList = document.getElementById("users-list");
+    const onlineCount = document.getElementById("onlineCount");
+
+    // Web Audio API ile MP3'süz bildirim sesi
+    const playPop = () => {
+      if (!soundOn) return;
       try {
-        await fetch(SHARED_API_URL, {
-          method: "PUT",
-          headers: SHARED_API_HEADERS,
-          body: JSON.stringify({
-            bookings,
-            config: cfg,
-            updatedAt: Date.now()
-          })
-        });
-      } catch (e) {}
-    }
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = "sine"; o.frequency.setValueAtTime(620, ctx.currentTime);
+        o.frequency.exponentialRampToValueAtTime(920, ctx.currentTime + 0.08);
+        g.gain.setValueAtTime(0.06, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.12);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(); o.stop(ctx.currentTime + 0.12);
+      } catch {}
+    };
 
-    async function pullRemoteState() {
-      if (!SHARED_API_URL) return;
-      try {
-        const endpoint = SHARED_API_URL.replace(/\/?$/, "/latest");
-        const res = await fetch(endpoint, {
-          headers: SHARED_API_HEADERS,
-          cache: "no-store"
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        const root = data && data.record ? data.record : data;
+    const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 
-        if (root && Array.isArray(root.bookings)) {
-          const bSig = JSON.stringify(root.bookings);
-          if (bSig !== lastBookingsSig) {
-            lastBookingsSig = bSig;
-            bookings = root.bookings;
-            try { localStorage.setItem(BOOKINGS_KEY, bSig); } catch (e) {}
-            renderSlots();
-          }
+    // Çevrimiçi (Presence) Yönetimi
+    const myPresenceRef = ref(db, `rooms/${room}/online/${myId}`);
+    const connectedRef = ref(db, ".info/connected");
+    onValue(connectedRef, (snap) => {
+      if (snap.val() === true) {
+        onDisconnect(myPresenceRef).remove();
+        set(myPresenceRef, { nick: myNick, color: myColor, ts: serverTimestamp() });
+      }
+    });
+
+    onValue(ref(db, `rooms/${room}/online`), (snap) => {
+      const data = snap.val() || {};
+      const entries = Object.entries(data);
+      onlineCount.textContent = entries.length;
+      usersList.innerHTML = "";
+      entries.forEach(([uid, u]) => {
+        const div = document.createElement("div");
+        div.className = "user-item";
+        div.innerHTML = `<span class="dot"></span><span style="color:${escapeHtml(u.color || "#fff")}">${escapeHtml(u.nick)}</span>${uid === myId ? " <small>(sen)</small>" : ""}`;
+        if (uid !== myId) {
+          div.onclick = () => startPM(uid, u.nick);
         }
+        usersList.appendChild(div);
+      });
+    });
 
-        if (root && root.config && typeof root.config === "object") {
-          const nextCfg = {
-            ...JSON.parse(JSON.stringify(defaultConfig)),
-            ...root.config,
-            perks: normalizeList(root.config.perks, defaultConfig.perks),
-            barbers: normalizeList(root.config.barbers, defaultConfig.barbers),
-            services: normalizeList(root.config.services, defaultConfig.services),
-            days: normalizeList(root.config.days, defaultConfig.days),
-            slots: normalizeList(root.config.slots, defaultConfig.slots)
-          };
-          const cSig = JSON.stringify(nextCfg);
-          if (cSig !== lastConfigSig) {
-            lastConfigSig = cSig;
-            cfg = nextCfg;
-            try { localStorage.setItem(CONFIG_KEY, cSig); } catch (e) {}
-            renderAll();
-          }
-        }
-      } catch (e) {}
-    }
+    // Mesajları Dinleme (Son 60 mesaj)
+    const msgRef = ref(db, `rooms/${room}/messages`);
+    const msgQuery = query(msgRef, limitToLast(60));
+    let initialLoad = true;
+    setTimeout(() => { initialLoad = false; }, 1200);
 
-    function startSharedSync() {
-      if (syncChannel) {
-        syncChannel.onmessage = (ev) => {
-          const msg = ev.data || {};
-          if (msg.type === "bookings" && Array.isArray(msg.payload)) {
-            bookings = msg.payload;
-            lastBookingsSig = JSON.stringify(bookings);
-            renderSlots();
-          } else if (msg.type === "config" && msg.payload) {
-            cfg = msg.payload;
-            lastConfigSig = JSON.stringify(cfg);
-            renderAll();
-          }
-        };
-      }
-      if (SHARED_API_URL) {
-        pullRemoteState();
-        setInterval(pullRemoteState, POLL_INTERVAL_MS);
-      }
-    }
+    const renderMessage = (key, m) => {
+      // PM ise sadece gönderen veya alan görsün
+      if (m.toId && m.toId !== myId && m.uid !== myId && !isAdmin) return;
 
-    function applyBranding() {
-      document.title = `${cfg.shopName} — VIP Online Randevu`;
-      $("brandCrest").textContent = cfg.crest || "K&U";
-      $("brandName").textContent = cfg.shopName;
-      $("heroKicker").textContent = cfg.kicker;
-      $("heroTitle").innerHTML = `${cfg.headlinePrefix}<em>${cfg.headlineEm}</em>${cfg.headlineSuffix}`;
-      $("heroSubtitle").textContent = cfg.subtitle;
-      $("perksList").innerHTML = (cfg.perks || [])
-        .filter(Boolean)
-        .map((p) => `<span class="perk-tag">${p}</span>`)
-        .join("");
+      const div = document.createElement("div");
+      div.id = "m_" + key;
+      div.className = "msg" + (m.uid === myId ? " mine" : "") + (m.toId ? " pm" : "");
 
-      if (!cfg.barbers.some((b) => b.id === state.barberId)) {
-        state.barberId = cfg.barbers[0]?.id || "";
-      }
-      if (!cfg.services.some((s) => s.id === state.serviceId)) {
-        state.serviceId = cfg.services[0]?.id || "";
-      }
-      if (!cfg.days.some((d) => d.id === state.dayId)) {
-        state.dayId = cfg.days[0]?.id || "";
-      }
-      if (state.slot && !(cfg.slots || []).includes(state.slot)) {
-        state.slot = null;
-      }
-    }
+      const t = m.ts ? new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
+      const pmTag = m.toId ? ` <small style="color:#ce93d8;">[Özel → ${escapeHtml(m.toNick)}]</small>` : "";
 
-    function currentBarber() {
-      return cfg.barbers.find((b) => b.id === state.barberId) || cfg.barbers[0] || { name: "Usta" };
-    }
-
-    function currentService() {
-      return cfg.services.find((s) => s.id === state.serviceId) || cfg.services[0] || { name: "Hizmet", duration: "30 dk", price: "0 ₺" };
-    }
-
-    function currentDay() {
-      return cfg.days.find((d) => d.id === state.dayId) || cfg.days[0] || { label: "Bugün", date: "" };
-    }
-
-    function getTakenTimes() {
-      return bookings
-        .filter((b) => b.barberId === state.barberId && b.dayId === state.dayId && b.status !== "cancelled")
-        .map((b) => b.time);
-    }
-
-    function renderSummary() {
-      const barber = currentBarber();
-      const service = currentService();
-      const day = currentDay();
-      const timeText = state.slot ? state.slot : "Saat seçilmedi";
-      $("summaryStrip").innerHTML = `
-        <span><strong>${barber.name}</strong> • ${service.name} (${service.duration})</span>
-        <span><strong>${day.label} (${day.date}) — ${timeText}</strong> • ${service.price}</span>
+      div.innerHTML = `
+        <div class="msg-head">
+          <div>
+            <span class="msg-user" style="color:${escapeHtml(m.color || "#fff")}" data-uid="${m.uid}" data-nick="${escapeHtml(m.nick)}">${escapeHtml(m.nick)}</span>
+            ${pmTag}
+            <span class="msg-time">${t}</span>
+          </div>
+          <button class="del-btn" data-key="${key}" title="Sil">🗑️</button>
+        </div>
+        <div>${escapeHtml(m.text)}</div>
       `;
-    }
 
-    function renderBarbers() {
-      $("barbers").innerHTML = (cfg.barbers || [])
-        .map(
-          (b) => `
-          <button type="button" class="opt-card ${b.id === state.barberId ? "active" : ""}" data-b="${b.id}">
-            <span class="barber-tier">${b.tier || "Stylist"}</span>
-            <span class="opt-title">${b.name}</span>
-            <span class="opt-sub">${b.role || ""}</span>
-          </button>`
-        )
-        .join("");
-
-      $("barbers").querySelectorAll("[data-b]").forEach((el) => {
-        el.addEventListener("click", () => {
-          state.barberId = el.dataset.b;
-          state.slot = null;
-          renderSlots();
-          renderSummary();
-          renderBarbers();
-        });
-      });
-    }
-
-    function renderServices() {
-      $("services").innerHTML = (cfg.services || [])
-        .map(
-          (s) => `
-          <button type="button" class="opt-card ${s.id === state.serviceId ? "active" : ""}" data-s="${s.id}">
-            <div class="srv-top">
-              <span class="opt-title">${s.name}</span>
-              <span class="gold-price">${s.price}</span>
-            </div>
-            <span class="opt-sub">Süre: ${s.duration}</span>
-          </button>`
-        )
-        .join("");
-
-      $("services").querySelectorAll("[data-s]").forEach((el) => {
-        el.addEventListener("click", () => {
-          state.serviceId = el.dataset.s;
-          renderServices();
-          renderSummary();
-        });
-      });
-    }
-
-    function renderDays() {
-      $("days").innerHTML = (cfg.days || [])
-        .map(
-          (d) => `
-          <button type="button" class="day-pill ${d.id === state.dayId ? "active" : ""}" data-d="${d.id}">
-            <span>${d.label}</span>
-            <strong>${d.date}</strong>
-          </button>`
-        )
-        .join("");
-
-      $("days").querySelectorAll("[data-d]").forEach((el) => {
-        el.addEventListener("click", () => {
-          state.dayId = el.dataset.d;
-          state.slot = null;
-          renderDays();
-          renderSlots();
-          renderSummary();
-        });
-      });
-    }
-
-    function renderSlots() {
-      const taken = getTakenTimes();
-      $("slots").innerHTML = (cfg.slots || [])
-        .map((t) => {
-          const disabled = taken.includes(t);
-          const active = state.slot === t && !disabled;
-          return `<button type="button" class="time-slot ${active ? "active" : ""}" ${disabled ? "disabled" : ""} data-t="${t}">${t}</button>`;
-        })
-        .join("");
-
-      $("slots").querySelectorAll("[data-t]:not(:disabled)").forEach((el) => {
-        el.addEventListener("click", () => {
-          state.slot = el.dataset.t;
-          $("errorBox").textContent = "";
-          renderSlots();
-          renderSummary();
-        });
-      });
-    }
-
-    $("confirmBtn").addEventListener("click", () => {
-      const name = $("custName").value.trim();
-      const phone = $("custPhone").value.trim();
-
-      if (!state.slot) {
-        $("errorBox").textContent = "Lütfen önce uygun bir saat seçin.";
-        return;
-      }
-      if (!name) {
-        $("errorBox").textContent = "Lütfen adınızı ve soyadınızı girin.";
-        return;
-      }
-      if (phone.replace(/\D/g, "").length < 10) {
-        $("errorBox").textContent = "Lütfen geçerli bir WhatsApp numarası girin.";
-        return;
-      }
-
-      $("errorBox").textContent = "";
-      const barber = currentBarber();
-      const service = currentService();
-      const day = currentDay();
-
-      const newBooking = {
-        id: "b_" + Date.now(),
-        barberId: state.barberId,
-        dayId: state.dayId,
-        time: state.slot,
-        customerName: name,
-        customerPhone: phone,
-        serviceName: service.name,
-        price: service.price,
-        status: "confirmed"
+      div.querySelector(".msg-user").onclick = (e) => {
+        const uid = e.target.dataset.uid;
+        if (uid !== myId) startPM(uid, e.target.dataset.nick);
+      };
+      div.querySelector(".del-btn").onclick = () => {
+        if (isAdmin) remove(ref(db, `rooms/${room}/messages/${key}`));
       };
 
-      bookings.push(newBooking);
-      saveBookings(bookings);
+      messagesEl.appendChild(div);
+      messagesEl.scrollTop = messagesEl.scrollHeight;
+      if (!initialLoad && m.uid !== myId) playPop();
+    };
 
-      const waIntl = formatWaIntl(cfg.waPhone);
-      const waText =
-        `✨ *${cfg.shopName}* — Yeni Randevu Onayı\n\n` +
-        `👤 Müşteri: ${name} (${phone})\n` +
-        `💈 Usta: ${barber.name}\n` +
-        `✂️ Hizmet: ${service.name} (${service.duration} • ${service.price})\n` +
-        `📅 Tarih & Saat: ${day.label} (${day.date}) — ${state.slot}\n` +
-        `📍 Konum: ${cfg.mapUrl}`;
-
-      const waUrl = `https://wa.me/${waIntl}?text=${encodeURIComponent(waText)}`;
-
-      const box = $("successBox");
-      box.innerHTML =
-        `<strong>✓ Randevunuz Oluşturuldu!</strong>` +
-        `${day.label} (${day.date}) saat <b>${state.slot}</b> için ${barber.name} koltuğunuz ayrıldı. ` +
-        `24 saat ve 2 saat önce WhatsApp hatırlatması gönderilecektir.<br/>` +
-        `<a href="${waUrl}" target="_blank" rel="noopener noreferrer">WhatsApp üzerinden teyit mesajını gönder (${cfg.waPhone}) →</a>`;
-      box.classList.add("show");
-
-      window.open(waUrl, "_blank", "noopener,noreferrer");
-
-      state.slot = null;
-      renderSlots();
-      renderSummary();
+    onChildAdded(msgQuery, (snap) => renderMessage(snap.key, snap.val()));
+    onChildRemoved(msgRef, (snap) => {
+      const el = document.getElementById("m_" + snap.key);
+      if (el) el.remove();
     });
 
-    window.addEventListener("storage", (e) => {
-      if (e.key === BOOKINGS_KEY) {
-        bookings = loadBookings();
-        renderSlots();
-      }
-      if (e.key === CONFIG_KEY) {
-        cfg = loadConfig();
-        renderAll();
-      }
+    // "Yazıyor..." Göstergesi
+    const typingRef = ref(db, `rooms/${room}/typing`);
+    const myTypingRef = ref(db, `rooms/${room}/typing/${myId}`);
+    let typingTimer;
+    document.getElementById("msgInput").addEventListener("input", () => {
+      set(myTypingRef, myNick);
+      onDisconnect(myTypingRef).remove();
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(() => remove(myTypingRef), 2000);
+    });
+    onValue(typingRef, (snap) => {
+      const data = snap.val() || {};
+      const others = Object.entries(data).filter(([uid]) => uid !== myId).map(([, n]) => n);
+      typingBar.textContent = others.length ? `${others.slice(0, 2).join(", ")} yazıyor...` : "";
     });
 
-    function renderAll() {
-      applyBranding();
-      renderBarbers();
-      renderServices();
-      renderDays();
-      renderSlots();
-      renderSummary();
+    // PM Başlat / İptal
+    function startPM(uid, nick) {
+      pmTarget = { id: uid, nick };
+      document.getElementById("pm-label").textContent = `Özel mesaj: @${nick}`;
+      document.getElementById("pm-banner").style.display = "flex";
+      document.getElementById("msgInput").focus();
     }
+    document.getElementById("pm-cancel").onclick = () => {
+      pmTarget = null;
+      document.getElementById("pm-banner").style.display = "none";
+    };
 
-    renderAll();
-    startSharedSync();
+    // Mesaj Gönderme (1.5sn Spam Koruması)
+    document.getElementById("composer").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("msgInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const now = Date.now();
+      if (now - lastSent < 1500 && !isAdmin) {
+        alert("Çok hızlı yazıyorsun, 1-2 saniye bekle.");
+        return;
+      }
+      lastSent = now;
+
+      push(msgRef, {
+        uid: myId, nick: myNick, color: myColor,
+        text: text.slice(0, 300),
+        toId: pmTarget ? pmTarget.id : null,
+        toNick: pmTarget ? pmTarget.nick : null,
+        ts: serverTimestamp()
+      });
+
+      input.value = "";
+      remove(myTypingRef);
+    });
+
+    // Üst Bar Butonları
+    const btnSound = document.getElementById("btnSound");
+    btnSound.textContent = soundOn ? "🔊" : "🔇";
+    btnSound.onclick = () => {
+      soundOn = !soundOn;
+      localStorage.setItem("ch_sound", soundOn ? "1" : "0");
+      btnSound.textContent = soundOn ? "🔊" : "🔇";
+    };
+
+    document.getElementById("btnUsers").onclick = () => {
+      document.getElementById("users-panel").classList.toggle("open");
+    };
+
+    // Ayarlar Modalı
+    const settingsModal = document.getElementById("settingsModal");
+    document.getElementById("btnSettings").onclick = () => {
+      document.getElementById("setNick").value = myNick;
+      document.getElementById("setColor").value = myColor;
+      document.getElementById("adminTools").style.display = isAdmin ? "flex" : "none";
+      settingsModal.classList.add("open");
+    };
+    document.getElementById("closeSettings").onclick = () => settingsModal.classList.remove("open");
+    document.getElementById("saveSettings").onclick = () => {
+      const n = document.getElementById("setNick").value.trim().slice(0, 20);
+      if (n) myNick = n;
+      myColor = document.getElementById("setColor").value;
+      const pw = document.getElementById("setAdmin").value;
+      if (pw === ADMIN_PASSWORD) {
+        isAdmin = true;
+        localStorage.setItem("ch_admin", "1");
+        document.body.classList.add("is-admin");
+      }
+      localStorage.setItem("ch_nick", myNick);
+      localStorage.setItem("ch_color", myColor);
+      set(myPresenceRef, { nick: myNick, color: myColor, ts: serverTimestamp() });
+      settingsModal.classList.remove("open");
+    };
+    document.getElementById("btnClearRoom").onclick = () => {
+      if (isAdmin && confirm("Bu odadaki tüm mesajlar silinsin mi?")) {
+        remove(msgRef);
+        messagesEl.innerHTML = "";
+        settingsModal.classList.remove("open");
+      }
+    };
+
+    // Oda Modalı
+    const roomModal = document.getElementById("roomModal");
+    document.getElementById("btnRooms").onclick = () => {
+      document.getElementById("roomInput").value = room;
+      roomModal.classList.add("open");
+    };
+    document.getElementById("closeRoom").onclick = () => roomModal.classList.remove("open");
+    document.getElementById("goRoom").onclick = () => {
+      const target = sanitizeRoom(document.getElementById("roomInput").value);
+      window.location.search = `?room=${target}`;
+    };
   </script>
 </body>
 </html>
