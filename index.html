@@ -5,226 +5,64 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#ff5722" />
   <link rel="manifest" href="manifest.json" />
-  <title>MiniChatango V3 — Tam Özellikli Sohbet Platformu</title>
-  <style>
-    :root {
-      --bg: #111114; --panel: #1b1b20; --panel-light: #26262e;
-      --text: #f2f2f5; --muted: #9898a6; --accent: #ff5722; --accent-hover: #ff7043;
-      --danger: #e53935; --ok: #43a047; --border: #2f2f38; --gold: #f59e0b;
-      --msg-bg: rgba(27,27,32,0.92);
-    }
-    body.light-theme {
-      --bg: #f4f5f7; --panel: #ffffff; --panel-light: #ebedf0;
-      --text: #1c1e21; --muted: #606770; --border: #d8dadf;
-      --msg-bg: #ffffff;
-    }
-    body.embed-transparent { background: transparent !important; }
-    body.embed-minimal .chat-header, body.embed-minimal .chat-announce { display: none !important; }
-
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { margin: 0; background: var(--bg); color: var(--text); min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
-
-    .view { display: none; flex: 1; flex-direction: column; min-height: 100dvh; }
-    .view.active { display: flex; }
-
-    .topbar {
-      background: var(--panel); border-bottom: 1px solid var(--border);
-      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
-    }
-    .brand { font-weight: 800; font-size: 17px; color: var(--accent); letter-spacing: -0.3px; cursor: pointer; }
-    .nav-btns { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
-
-    .btn {
-      padding: 8px 12px; border-radius: 8px; border: none; font-weight: 600;
-      font-size: 12px; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; text-decoration: none;
-    }
-    .btn-primary { background: var(--accent); color: #fff; }
-    .btn-primary:hover { background: var(--accent-hover); }
-    .btn-gold { background: var(--gold); color: #111; }
-    .btn-sec { background: var(--panel-light); color: var(--text); border: 1px solid var(--border); }
-    .btn-danger { background: var(--danger); color: #fff; }
-    .btn-sm { padding: 5px 9px; font-size: 11px; }
-
-    input[type="text"], input[type="email"], input[type="password"], input[type="number"], input[type="url"], select, textarea {
-      width: 100%; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--panel-light); color: var(--text); font-size: 13px; outline: none;
-    }
-    input[type="color"] { width: 100%; height: 34px; border: none; background: none; cursor: pointer; }
-    label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; display: block; }
-    .field { margin-bottom: 10px; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
-    .check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; margin-bottom: 8px; cursor: pointer; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-    .container { width: 100%; max-width: 920px; margin: 0 auto; padding: 16px; }
-
-    .avatar {
-      width: 28px; height: 28px; border-radius: 50%; object-fit: cover; flex-shrink: 0;
-      display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; color: #fff;
-      background: var(--accent);
-    }
-
-    /* Landing */
-    .hero { display: grid; grid-template-columns: 1fr; gap: 20px; align-items: center; padding: 20px 0; }
-    @media (min-width: 760px) { .hero { grid-template-columns: 1.2fr 0.8fr; } }
-    .hero h1 { font-size: 28px; margin: 0 0 10px; line-height: 1.2; }
-    .hero p { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 0 0 16px; }
-    .feat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    .feat { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-size: 12px; }
-    .feat b { display: block; color: var(--text); margin-bottom: 2px; }
-    .feat span { color: var(--muted); font-size: 11px; }
-    .tabs { display: flex; gap: 6px; margin-bottom: 12px; background: var(--panel-light); padding: 4px; border-radius: 8px; }
-    .tab { flex: 1; text-align: center; padding: 7px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); }
-    .tab.active { background: var(--accent); color: #fff; }
-    .err { color: #ff8a80; font-size: 12px; margin-top: 6px; min-height: 15px; }
-
-    /* Dashboard */
-    .section-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; flex-wrap: wrap; gap: 8px; }
-    .section-title h2 { margin: 0; font-size: 16px; }
-    .channel-list { display: flex; flex-direction: column; gap: 8px; }
-    .ch-item {
-      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-    }
-    .ch-meta h3 { margin: 0 0 2px; font-size: 14px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .ch-meta p { margin: 0; font-size: 11px; color: var(--muted); }
-    .tag { font-size: 10px; padding: 2px 6px; border-radius: 6px; background: var(--panel-light); color: var(--muted); font-weight: 600; }
-    .tag.owner { background: rgba(255,87,34,0.18); color: var(--accent); }
-    .tag.pro { background: rgba(245,158,11,0.2); color: #fbbf24; }
-    .tag.live { background: rgba(67,160,71,0.2); color: #66bb6a; }
-    .empty { text-align: center; padding: 20px 14px; color: var(--muted); font-size: 12px; background: var(--panel); border: 1px dashed var(--border); border-radius: 10px; }
-
-    /* Çoklu Oda Sekmeleri */
-    #room-tabs {
-      display: none; background: var(--panel); border-bottom: 1px solid var(--border);
-      padding: 4px 8px; gap: 5px; overflow-x: auto; white-space: nowrap;
-    }
-    #room-tabs.show { display: flex; }
-    .rtab {
-      background: var(--panel-light); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 6px; padding: 4px 8px; font-size: 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
-    }
-    .rtab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-    /* Sohbet Odası */
-    #view-chat { height: 100dvh; overflow: hidden; }
-    .chat-header {
-      background: var(--panel); border-bottom: 1px solid var(--border);
-      padding: 7px 10px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    }
-    .chat-stats { font-size: 10px; color: var(--muted); background: var(--panel-light); padding: 2px 6px; border-radius: 8px; }
-    .chat-announce { background: rgba(255,87,34,0.12); border-bottom: 1px solid var(--border); padding: 5px 10px; font-size: 11px; color: #ffab91; display: none; }
-    .chat-pinned { background: rgba(245,158,11,0.12); border-bottom: 1px solid rgba(245,158,11,0.3); padding: 5px 10px; font-size: 11px; color: #fde68a; display: none; align-items: center; justify-content: space-between; gap: 8px; }
-    #search-bar { display: none; background: var(--panel); padding: 6px 10px; border-bottom: 1px solid var(--border); gap: 6px; }
-    #search-bar.open { display: flex; }
-
-    .badge { background: var(--accent); color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; }
-    #chat-main { flex: 1; display: flex; overflow: hidden; position: relative; }
-    #chat-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
-    #messages { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
-
-    .msg {
-      background: var(--msg-bg); border: 1px solid var(--border); border-radius: 8px;
-      padding: 7px 9px; font-size: 13px; line-height: 1.4; word-break: break-word; display: flex; gap: 8px;
-    }
-    .msg.pm { border-color: #9c27b0; }
-    .msg.mentioned { border-color: #fbbf24; background: rgba(245,158,11,0.14); }
-    .msg.bubble-grad { background: linear-gradient(135deg, var(--msg-bg), rgba(255,87,34,0.14)); }
-    .msg-body { flex: 1; min-width: 0; }
-    .msg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 2px; font-size: 11px; gap: 4px; }
-    .msg-user { font-weight: 700; cursor: pointer; }
-    .msg-rank { font-size: 9px; padding: 1px 5px; border-radius: 4px; color: #fff; margin-left: 4px; font-weight: 700; }
-    .msg-time { color: var(--muted); font-size: 10px; margin-left: 4px; }
-    .msg-actions { display: flex; gap: 1px; align-items: center; }
-    .act-btn { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 11px; padding: 2px 3px; border-radius: 4px; }
-    .act-btn:hover { background: var(--panel-light); color: var(--text); }
-    .del-btn, .pin-btn, .edit-btn { display: none; }
-    .can-mod .del-btn { display: inline; }
-    .is-owner .pin-btn { display: inline; }
-    .msg.mine .edit-btn { display: inline; }
-
-    .new-divider { text-align: center; font-size: 10px; color: var(--accent); margin: 4px 0; display: flex; align-items: center; gap: 6px; }
-    .new-divider::before, .new-divider::after { content: ""; flex: 1; height: 1px; background: var(--accent); opacity: 0.4; }
-
-    .reply-quote { font-size: 11px; color: var(--muted); border-left: 2px solid var(--accent); padding: 2px 6px; margin-bottom: 4px; background: rgba(128,128,128,0.08); border-radius: 3px; }
-    .chat-img { max-width: 220px; max-height: 180px; border-radius: 8px; margin-top: 5px; display: block; border: 1px solid var(--border); }
-    .reactions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
-    .react-pill { background: var(--panel-light); border: 1px solid var(--border); border-radius: 12px; padding: 1px 6px; font-size: 11px; cursor: pointer; color: var(--text); }
-    .react-pill.me { border-color: var(--accent); background: rgba(255,87,34,0.18); }
-
-    /* Hızlı Şablonlar & Composer */
-    #quick-templates { display: none; gap: 5px; overflow-x: auto; padding: 0 0 4px; }
-    .can-mod #quick-templates.has-items { display: flex; }
-    .tpl-chip { background: var(--panel-light); border: 1px solid var(--border); color: var(--text); border-radius: 12px; padding: 3px 8px; font-size: 11px; cursor: pointer; white-space: nowrap; }
-
-    #typing-bar { height: 16px; padding: 0 10px; font-size: 10px; color: var(--muted); font-style: italic; }
-    #composer { background: var(--panel); border-top: 1px solid var(--border); padding: 7px 8px; display: flex; flex-direction: column; gap: 5px; position: relative; }
-    .ctx-banner { display: none; font-size: 11px; padding: 4px 8px; border-radius: 6px; justify-content: space-between; align-items: center; }
-    #pm-banner { background: #3b1c47; color: #e1bee7; }
-    #reply-banner { background: var(--panel-light); color: var(--text); border-left: 3px solid var(--accent); }
-    .input-row { display: flex; gap: 5px; align-items: center; }
-    #emoji-bar {
-      display: none; position: absolute; bottom: 52px; left: 8px; background: var(--panel);
-      border: 1px solid var(--border); border-radius: 10px; padding: 8px;
-      grid-template-columns: repeat(8, 1fr); gap: 5px; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-    }
-    #emoji-bar.open { display: grid; }
-    .emo { cursor: pointer; font-size: 17px; text-align: center; padding: 2px; border-radius: 4px; }
-
-    #powered-by { text-align: center; font-size: 10px; color: var(--muted); padding: 2px; background: var(--panel); border-top: 1px solid var(--border); }
-    #users-panel { width: 195px; background: var(--panel); border-left: 1px solid var(--border); padding: 8px; overflow-y: auto; display: none; flex-direction: column; gap: 6px; }
-    #users-panel.open { display: flex; }
-    .user-item { font-size: 12px; padding: 6px; background: var(--panel-light); border-radius: 6px; display: flex; flex-direction: column; gap: 4px; }
-    .user-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; cursor: pointer; }
-    .user-mod-btns { display: flex; gap: 3px; flex-wrap: wrap; }
-    .dot { width: 7px; height: 7px; background: var(--ok); border-radius: 50%; flex-shrink: 0; }
-
-    /* VIP / Kurucu Giriş Toast & Konfeti */
-    #vip-toast {
-      position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.9);
-      background: linear-gradient(135deg, #f59e0b, #ff5722); color: #fff; padding: 14px 22px;
-      border-radius: 14px; font-weight: 800; font-size: 15px; z-index: 200; opacity: 0;
-      pointer-events: none; transition: 0.25s; box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-    }
-    #vip-toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-
-    /* Modal */
-    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: none; align-items: center; justify-content: center; z-index: 99; padding: 14px; }
-    .modal-bg.open { display: flex; }
-    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; width: 100%; max-width: 400px; max-height: 90dvh; overflow-y: auto; }
-    .modal h3 { margin: 0 0 10px; font-size: 15px; }
-    .code-box { background: #0e0e11; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-family: monospace; font-size: 10px; color: #a5d6a7; word-break: break-all; }
-    .list-row { display: flex; justify-content: space-between; align-items: center; background: var(--panel-light); padding: 6px 8px; border-radius: 6px; font-size: 11px; margin-bottom: 5px; gap: 6px; }
-    .dm-thread { background: var(--panel-light); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin-bottom: 8px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; }
-    .dm-msg { padding: 6px 8px; border-radius: 8px; font-size: 12px; margin-bottom: 5px; background: var(--panel-light); }
-    .dm-msg.mine { background: rgba(255,87,34,0.18); text-align: right; }
-  </style>
+  <link rel="stylesheet" href="style.css" />
+  <title>MiniChatango — Tüm Özellikli Sohbet Platformu</title>
 </head>
 <body>
 
-  <div id="vip-toast"></div>
+  <div id="undo-bar">
+    <span>🗑️ Mesaj silindi</span>
+    <button class="btn btn-primary btn-sm" id="btnUndoDelete">Geri Al</button>
+  </div>
 
-  <!-- ==================== 1. TANITIM & GİRİŞ / ÜYE OL ==================== -->
+  <!-- 1. ANA SAYFA (TÜM ÖZELLİKLER LİSTESİ + GİRİŞ) -->
   <section id="view-landing" class="view active">
     <div class="topbar">
-      <div class="brand">MiniChatango V3</div>
+      <div class="brand">MiniChatango</div>
       <div class="nav-btns">
-        <button class="btn btn-sec btn-sm" onclick="toggleTheme()" title="Tema">🌓</button>
-        <button class="btn btn-sec btn-sm" onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">Giriş Yap / Üye Ol</button>
+        <button class="btn btn-sec btn-sm" onclick="toggleTheme()">🌓 Tema</button>
       </div>
     </div>
     <div class="container">
       <div class="hero">
         <div>
-          <h1>Kendi Sohbet Platformunu Saniyeler İçinde Kur.</h1>
-          <p>
-            Çevrimdışı DM gelen kutusu, çoklu oda sekmeleri, otomatik FAQ botu, özel rütbeler, misafir girişi, kayan balon (floating) embed widget ve çok daha fazlası tek platformda.
-          </p>
+          <h1>Modern, Hızlı ve Tam Kontrollü Sohbet Odası Platformu.</h1>
+          <p>Kullanıcı adınla saniyeler içinde giriş yap, kendi kanalını kur, sitene göm ve topluluğunu yönet.</p>
+
+          <div class="feat-section-title">💬 Sohbet & İletişim</div>
           <div class="feat-grid">
-            <div class="feat"><b>💌 Çevrimdışı DM Kutusu</b><span>Görüldü bilgili (✓✓) kalıcı özel mesajlaşma.</span></div>
-            <div class="feat"><b>🛡️ Mute, Rapor & Oto-Susturma</b><span>3 şikayette otomatik gizleme ve sessize alma.</span></div>
-            <div class="feat"><b>🤖 FAQ Botu & Oto-Duyuru</b><span>!kurallar gibi kısa komutlar ve zamanlanmış mesajlar.</span></div>
-            <div class="feat"><b>🧩 Kayan Balon Embed</b><span>İstediğin siteye şeffaf veya balon sohbet ekle.</span></div>
+            <div class="feat"><b>@Kullanıcı Adı Sistemi</b><span>UID yok; giriş, DM ve yetki işlemleri kullanıcı adıyla.</span></div>
+            <div class="feat"><b>Özel Mesaj (DM) & ✓✓</b><span>Çevrimdışı gelen kutusu ve görüldü bilgisi.</span></div>
+            <div class="feat"><b>Yanıtlama & Düzenleme</b><span>Alıntılı cevap verme ve mesaj düzeltme.</span></div>
+            <div class="feat"><b>YouTube & TikTok Kartı</b><span>Video linkleri otomatik mini kart olarak açılır.</span></div>
+            <div class="feat"><b>Otomatik Görsel Gösterimi</b><span>JPG, PNG, GIF ve WebP linkleri anında önizlenir.</span></div>
+            <div class="feat"><b>Mesaj İçi Arama</b><span>Eski mesajlar ve kullanıcılar arasında hızlı arama.</span></div>
+            <div class="feat"><b>Kayan Duyuru Çubuğu</b><span>Oda üstünde akan canlı bilgi bandı (ticker).</span></div>
+            <div class="feat"><b>Sabit Mesaj (Pin)</b><span>Önemli mesajı sohbetin en üstüne sabitleme.</span></div>
+          </div>
+
+          <div class="feat-section-title">🛡️ Güvenlik & Moderasyon</div>
+          <div class="feat-grid">
+            <div class="feat"><b>Akıllı Anti-Flood</b><span>3 sn'de 4 mesaj atanı kademeli susturma (30 sn / 5 dk).</span></div>
+            <div class="feat"><b>Spam & Tekrar Engeli</b><span>Aynı mesaj ve uzun harf tekrarını otomatik keser.</span></div>
+            <div class="feat"><b>Cihaz Parmak İzi Ban</b><span>Banlanan kişinin farklı hesapla girmesini zorlaştırır.</span></div>
+            <div class="feat"><b>Çaylak Koruması</b><span>Yeni gelenler ilk 5 dk link/görsel paylaşamaz.</span></div>
+            <div class="feat"><b>Audit Log (İşlem Geçmişi)</b><span>Moderatörlerin sildiği, mute/ban attığı tüm işlemler kayıtlı.</span></div>
+            <div class="feat"><b>Silinen Mesajı Geri Al</b><span>Yanlışlıkla silinen mesajı 5 saniye içinde geri getir.</span></div>
+            <div class="feat"><b>Zamanlanmış Oda Kilidi</b><span>Belirlenen açılış/kapanış saatleri dışında otomatik kilit.</span></div>
+            <div class="feat"><b>Mute, Ban & Filtre</b><span>5 dk susturma, yasaklı kelime ve link engelleme.</span></div>
+          </div>
+
+          <div class="feat-section-title">🧭 Topluluk, Görünüm & PRO</div>
+          <div class="feat-grid">
+            <div class="feat"><b>Keşfet (Popüler Odalar)</b><span>Açık kanallar canlı kişi sayısına göre sıralanır.</span></div>
+            <div class="feat"><b>Sessiz İzleyici (Lurker)</b><span>Aktif konuşan vs. sessiz izleyen sayısı görünür.</span></div>
+            <div class="feat"><b>Özel Rütbe & Moderatör</b><span>VIP, Kral gibi renkli etiketler ve yetki devri.</span></div>
+            <div class="feat"><b>Arkadaş & Takip Listesi</b><span>Sevdiğin kişilerin hangi odada olduğunu gör.</span></div>
+            <div class="feat"><b>Misafir Girişi</b><span>İsteğe bağlı üyeliksiz katılım (embed için ideal).</span></div>
+            <div class="feat"><b>Karanlık / Aydınlık Tema</b><span>Kişisel balon stili, avatar, DND ve PWA desteği.</span></div>
+            <div class="feat"><b>FAQ Botu & Şablonlar</b><span>!kurallar gibi otomatik cevaplar ve hazır mesajlar.</span></div>
+            <div class="feat"><b>Embed & Kendi Domainin</b><span>Iframe, kayan balon widget ve PRO özel domain kılavuzu.</span></div>
           </div>
         </div>
 
@@ -234,18 +72,9 @@
             <div class="tab" id="tabRegister">Üye Ol</div>
           </div>
           <form id="authForm">
-            <div class="field" id="nickField" style="display:none;">
-              <label>Kullanıcı Adın (Görünecek Nick)</label>
-              <input id="authNick" type="text" maxlength="20" placeholder="orn: ahmet" />
-            </div>
-            <div class="field">
-              <label>E-posta Adresin</label>
-              <input id="authEmail" type="email" required placeholder="ornek@mail.com" />
-            </div>
-            <div class="field">
-              <label>Şifre</label>
-              <input id="authPass" type="password" required minlength="6" placeholder="En az 6 karakter" />
-            </div>
+            <div class="field"><label>Kullanıcı Adın (küçük harf, rakam, _)</label><input id="authUsername" type="text" required maxlength="20" placeholder="orn: ahmet_34" /></div>
+            <div class="field" id="nickField" style="display:none;"><label>Görünen İsim (Nick)</label><input id="authNick" type="text" maxlength="20" placeholder="orn: Ahmet" /></div>
+            <div class="field"><label>Şifre</label><input id="authPass" type="password" required minlength="6" placeholder="En az 6 karakter" /></div>
             <button class="btn btn-primary" style="width:100%;" id="authSubmit" type="submit">Giriş Yap</button>
             <div class="err" id="authErr"></div>
           </form>
@@ -254,1202 +83,118 @@
     </div>
   </section>
 
-  <!-- ==================== 2. DASHBOARD ==================== -->
+  <!-- 2. DASHBOARD -->
   <section id="view-dashboard" class="view">
     <div class="topbar">
       <div class="brand">MiniChatango</div>
       <div class="nav-btns">
-        <button class="btn btn-sec btn-sm" onclick="toggleTheme()" title="Tema">🌓</button>
-        <button class="btn btn-sec btn-sm" id="btnNavDM">💌 Mesajlarım <span id="dmUnreadBadge" class="badge" style="display:none;">0</span></button>
+        <button class="btn btn-sec btn-sm" onclick="toggleTheme()">🌓</button>
+        <button class="btn btn-sec btn-sm" id="btnNavDM">💌 Mesajlarım</button>
         <button class="btn btn-sec btn-sm" id="btnNavFriends">👥 Arkadaşlar</button>
         <button class="btn btn-sec btn-sm" id="btnNavProfile">👤 Profil</button>
         <button class="btn btn-sec btn-sm" id="btnLogout">Çıkış</button>
       </div>
     </div>
-
     <div class="container">
-      <div id="ownerSection" style="display:none; margin-bottom: 18px;">
-        <div class="section-title">
-          <h2>Kanallarım (Yönetici Paneli)</h2>
-          <button class="btn btn-primary btn-sm" id="btnOpenCreateChannel">+ Yeni Kanal Oluştur</button>
-        </div>
+      <div id="ownerSection" style="display:none; margin-bottom:18px;">
+        <div class="section-title"><h2>Kanallarım</h2><button class="btn btn-primary btn-sm" id="btnOpenCreateChannel">+ Yeni Kanal</button></div>
         <div class="channel-list" id="ownedChannelsList"></div>
       </div>
-
-      <div id="visitedSection" style="margin-bottom: 18px;">
-        <div class="section-title">
-          <h2 id="visitedHeading">Ziyaret Ettiğim Kanallar</h2>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-sec btn-sm" id="btnJoinBySlug"># Kanala Git</button>
-            <button class="btn btn-primary btn-sm" id="btnCreateFirstChannel" style="display:none;">+ Kanal Oluştur</button>
-          </div>
-        </div>
+      <div id="visitedSection" style="margin-bottom:18px;">
+        <div class="section-title"><h2 id="visitedHeading">Ziyaret Ettiğim Kanallar</h2><div style="display:flex;gap:6px;"><button class="btn btn-sec btn-sm" id="btnJoinBySlug"># Kanala Git</button><button class="btn btn-primary btn-sm" id="btnCreateFirstChannel" style="display:none;">+ Kanal Oluştur</button></div></div>
         <div class="channel-list" id="visitedChannelsList"></div>
       </div>
-
       <div id="discoverSection">
-        <div class="section-title">
-          <h2>🧭 Keşfet (Popüler Açık Kanallar)</h2>
-          <button class="btn btn-sec btn-sm" onclick="goDashboard()">↻ Yenile</button>
-        </div>
+        <div class="section-title"><h2>🧭 Keşfet</h2><button class="btn btn-sec btn-sm" onclick="goDashboard()">↻ Yenile</button></div>
         <div class="channel-list" id="discoverChannelsList"></div>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 3. DM GELEN KUTUSU ==================== -->
+  <!-- 3. DM, ARKADAŞLAR, PROFİL, YÖNETİM, SOHBET -->
   <section id="view-dm" class="view">
-    <div class="topbar">
-      <div class="brand" onclick="goDashboard()">← Panele Dön</div>
-      <div class="nav-btns"><button class="btn btn-primary btn-sm" id="btnNewDM">+ Yeni Mesaj</button></div>
-    </div>
-    <div class="container" style="max-width:640px;">
-      <div class="card">
-        <h2 style="margin:0 0 12px; font-size:16px;">💌 Özel Mesajlarım (DM)</h2>
-        <div id="dmThreadsList"></div>
-      </div>
-    </div>
+    <div class="topbar"><div class="brand" onclick="goDashboard()">← Panele Dön</div><button class="btn btn-primary btn-sm" id="btnNewDM">+ Yeni Mesaj</button></div>
+    <div class="container" style="max-width:640px;"><div class="card"><h2 style="margin:0 0 12px;font-size:16px;">💌 Özel Mesajlarım</h2><div id="dmThreadsList"></div></div></div>
   </section>
 
-  <!-- ==================== 4. ARKADAŞ LİSTESİ ==================== -->
   <section id="view-friends" class="view">
-    <div class="topbar">
-      <div class="brand" onclick="goDashboard()">← Panele Dön</div>
-      <div class="nav-btns"><span class="tag">Takip</span></div>
-    </div>
-    <div class="container" style="max-width:560px;">
-      <div class="card">
-        <h2 style="margin:0 0 10px; font-size:16px;">👥 Arkadaşlarım & Takip Ettiklerim</h2>
-        <div style="display:flex; gap:6px; margin-bottom:12px;">
-          <input id="friendAddUid" type="text" placeholder="Arkadaşının Kullanıcı UID'si" />
-          <button class="btn btn-primary btn-sm" id="btnAddFriend">Takip Et</button>
-        </div>
-        <div id="friendsList"></div>
-      </div>
-    </div>
+    <div class="topbar"><div class="brand" onclick="goDashboard()">← Panele Dön</div></div>
+    <div class="container" style="max-width:560px;"><div class="card"><h2 style="margin:0 0 10px;font-size:16px;">👥 Arkadaşlarım</h2><div style="display:flex;gap:6px;margin-bottom:12px;"><input id="friendAddUser" type="text" placeholder="Kullanıcı adı" /><button class="btn btn-primary btn-sm" id="btnAddFriend">Takip Et</button></div><div id="friendsList"></div></div></div>
   </section>
 
-  <!-- ==================== 5. PROFİL ==================== -->
   <section id="view-profile" class="view">
-    <div class="topbar">
-      <div class="brand" onclick="goDashboard()">← Panele Dön</div>
-      <div class="nav-btns"><span id="profRoleTag" class="tag">Üye</span></div>
-    </div>
+    <div class="topbar"><div class="brand" onclick="goDashboard()">← Panele Dön</div></div>
     <div class="container" style="max-width:500px;">
       <div class="card">
-        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
-          <div id="profAvatarPreview"></div>
-          <div>
-            <h2 style="margin:0; font-size:17px;">Profil & Görünüm</h2>
-            <span style="font-size:11px; color:var(--muted);">Balon stili, yazı tipi ve DND ayarları</span>
-          </div>
-        </div>
-        <div class="field"><label>E-posta</label><input id="profEmail" type="email" disabled style="opacity:0.6;" /></div>
-        <div class="row-2">
-          <div class="field"><label>Kullanıcı Adı (Nick)</label><input id="profNick" type="text" maxlength="20" /></div>
-          <div class="field"><label>Nick Rengi</label><input id="profColor" type="color" /></div>
-        </div>
-        <div class="field"><label>Avatar URL</label><input id="profAvatar" type="url" placeholder="https://.../resim.png" /></div>
-        <div class="row-2">
-          <div class="field">
-            <label>Mesaj Balonu Stili</label>
-            <select id="profBubbleStyle">
-              <option value="default">Standart</option>
-              <option value="grad">Hafif Gradyan</option>
-            </select>
-          </div>
-          <div class="field">
-            <label>Mesaj Çerçeve Rengi</label>
-            <input id="profBubbleBorder" type="color" value="#2f2f38" />
-          </div>
-        </div>
-        <div class="field">
-          <label>Yazı Tipi</label>
-          <select id="profFont">
-            <option value="inherit">Sistem (Standart)</option>
-            <option value="Georgia, serif">Serif (Klasik)</option>
-            <option value="monospace">Monospace (Kod)</option>
-          </select>
-        </div>
-        <label class="check-row">
-          <input id="profDND" type="checkbox" />
-          <span>🔕 Rahatsız Etme Modu (DND — Tüm bildirim seslerini sustur)</span>
-        </label>
-        <div class="field">
-          <label>Uyku Zamanlayıcısı (Dakika sonra otomatik DND, 0 = kapalı)</label>
-          <input id="profSleepMin" type="number" min="0" max="180" value="0" />
-        </div>
-        <button class="btn btn-primary" id="btnSaveProfile" style="width:100%;">Değişiklikleri Kaydet</button>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px;"><div id="profAvatarPreview"></div><div><h2 style="margin:0;font-size:17px;">@<span id="profUsernameShow"></span></h2></div></div>
+        <div class="row-2"><div class="field"><label>Nick</label><input id="profNick" type="text" maxlength="20" /></div><div class="field"><label>Nick Rengi</label><input id="profColor" type="color" /></div></div>
+        <div class="field"><label>Avatar URL</label><input id="profAvatar" type="url" /></div>
+        <div class="row-2"><div class="field"><label>Balon</label><select id="profBubbleStyle"><option value="default">Standart</option><option value="grad">Gradyan</option></select></div><div class="field"><label>Çerçeve</label><input id="profBubbleBorder" type="color" /></div></div>
+        <label class="check-row"><input id="profDND" type="checkbox" /> <span>🔕 Rahatsız Etme (DND)</span></label>
+        <button class="btn btn-primary" id="btnSaveProfile" style="width:100%;">Kaydet</button>
         <div class="err" id="profMsg" style="color:#a5d6a7;"></div>
-        <div style="font-size:11px; color:var(--muted); margin-top:8px;">
-          Kullanıcı UID: <code id="profUidCopy" style="color:var(--text); user-select:all; word-break:break-all;"></code>
-        </div>
+      </div>
+      <div class="card" style="border-color:rgba(245,158,11,0.45);">
+        <h3 style="margin:0 0 8px;font-size:14px;">⭐ PRO: Kendi Domainini Bağla</h3>
+        <p style="font-size:11px;color:var(--muted);line-height:1.6;margin:0;">Vercel → Settings → Domains → <code>sohbet.seninsiten.com</code> ekle ve DNS paneline <b>CNAME: sohbet → cname.vercel-dns.com</b> kaydı gir.</p>
       </div>
     </div>
   </section>
 
-  <!-- ==================== 6. KANAL YÖNETİM PANELİ ==================== -->
   <section id="view-manage" class="view">
-    <div class="topbar">
-      <div class="brand" onclick="goDashboard()">← Kanallarıma Dön</div>
-      <div class="nav-btns">
-        <button class="btn btn-primary btn-sm" id="btnManageEnterChat">Odaya Gir</button>
-      </div>
-    </div>
+    <div class="topbar"><div class="brand" onclick="goDashboard()">← Kanallarıma Dön</div><button class="btn btn-primary btn-sm" id="btnManageEnterChat">Odaya Gir</button></div>
     <div class="container" style="max-width:680px;">
       <div class="card">
-        <h2 style="margin:0 0 12px; font-size:17px;">Kanal Ayarları: <span id="mngRoomTitle" style="color:var(--accent);"></span></h2>
-        <div class="row-2">
-          <div class="field"><label>Kanal Görünen Adı</label><input id="mngTitle" type="text" maxlength="40" /></div>
-          <div class="field"><label>Kanal Şifresi (Boş = Keşfet'te açık)</label><input id="mngPassword" type="text" maxlength="30" /></div>
-        </div>
-        <div class="field"><label>Üst Duyuru Mesajı</label><input id="mngAnnounce" type="text" maxlength="160" /></div>
-
-        <label class="check-row"><input id="mngAllowGuest" type="checkbox" /> <span>Misafir (üyeliksiz) girişine izin ver</span></label>
-        <label class="check-row"><input id="mngBlockLinks" type="checkbox" /> <span>Normal üyelerin link paylaşmasını engelle</span></label>
-
-        <div class="row-2">
-          <div class="field">
-            <label>Kısa Süreli Mesaj Modu</label>
-            <select id="mngRetention">
-              <option value="forever">Kalıcı (Standart)</option>
-              <option value="24h">24 Saatten Eskileri Gizle</option>
-              <option value="ephemeral">Gizli Oda (Yenileyince silinir)</option>
-            </select>
-          </div>
-          <div class="field"><label>Yasaklı Kelimeler (virgülle)</label><input id="mngBadWords" type="text" placeholder="kelime1, kelime2" /></div>
-        </div>
-
-        <div class="row-2">
-          <div class="field"><label>Zamanlanmış Oto-Duyuru Metni</label><input id="mngAutoMsg" type="text" placeholder="Kurallara uyalım..." /></div>
-          <div class="field"><label>Oto-Duyuru Aralığı (dakika, 0=kapalı)</label><input id="mngAutoMin" type="number" min="0" max="1440" value="0" /></div>
-        </div>
-
-        <div class="field">
-          <label>Hızlı Şablon Mesajlar (Her satırda bir tane)</label>
-          <textarea id="mngTemplates" rows="2" placeholder="Hoş geldiniz!&#10;Kurallar sabit mesajda."></textarea>
-        </div>
-
-        <div class="field">
-          <label>Otomatik FAQ Botu (Her satırda: !komut=cevap)</label>
-          <textarea id="mngFaq" rows="2" placeholder="!kurallar=Küfür ve spam yasaktır.&#10;!discord=discord.gg/ornek"></textarea>
-        </div>
-
-        <div style="border-top:1px solid var(--border); padding-top:10px; margin-top:8px;">
-          <b style="font-size:12px;">⭐ PRO Görünüm & Yavaş Mod</b>
-          <div class="row-3" style="margin-top:6px;">
-            <div class="field"><label>Yavaş Mod (sn)</label><input id="mngSlowMode" type="number" min="0" max="60" value="0" /></div>
-            <div class="field"><label>Arka Plan</label><input id="mngBgColor" type="color" value="#111114" /></div>
-            <div class="field"><label>Vurgu</label><input id="mngAccentColor" type="color" value="#ff5722" /></div>
-          </div>
-        </div>
-        <button class="btn btn-primary" id="btnSaveChannel" style="width:100%;">Tüm Ayarları Kaydet</button>
+        <h2 style="margin:0 0 12px;font-size:17px;">Kanal Ayarları: <span id="mngRoomTitle" style="color:var(--accent);"></span></h2>
+        <div class="row-2"><div class="field"><label>Başlık</label><input id="mngTitle" type="text" /></div><div class="field"><label>Şifre</label><input id="mngPassword" type="text" /></div></div>
+        <div class="field"><label>Kayan Duyuru Çubuğu (Ticker)</label><input id="mngTicker" type="text" /></div>
+        <label class="check-row"><input id="mngAllowGuest" type="checkbox" /> <span>Misafir girişine izin ver</span></label>
+        <label class="check-row"><input id="mngRookieGuard" type="checkbox" /> <span>Çaylak koruması (İlk 5 dk link yok)</span></label>
+        <label class="check-row"><input id="mngBlockLinks" type="checkbox" /> <span>Link paylaşımını engelle</span></label>
+        <div class="row-2"><div class="field"><label>Açılış Saati</label><input id="mngOpenTime" type="time" /></div><div class="field"><label>Kapanış Saati</label><input id="mngCloseTime" type="time" /></div></div>
+        <div class="field"><label>Yasaklı Kelimeler (virgülle)</label><input id="mngBadWords" type="text" /></div>
+        <div class="field"><label>Hızlı Şablonlar</label><textarea id="mngTemplates" rows="2"></textarea></div>
+        <div class="field"><label>FAQ Botu (!komut=cevap)</label><textarea id="mngFaq" rows="2"></textarea></div>
+        <button class="btn btn-primary" id="btnSaveChannel" style="width:100%;">Kaydet</button>
         <div class="err" id="mngMsg" style="color:#a5d6a7;"></div>
       </div>
-
-      <!-- Özel Rütbeler -->
-      <div class="card">
-        <h3 style="margin:0 0 8px; font-size:14px;">🏅 Özel Rütbe / Tag Atama</h3>
-        <div class="row-3">
-          <input id="rankUid" type="text" placeholder="Kullanıcı UID" />
-          <input id="rankLabel" type="text" maxlength="12" placeholder="Örn: VIP / Kral" />
-          <input id="rankColor" type="color" value="#f59e0b" />
-        </div>
-        <button class="btn btn-sec btn-sm" style="margin-top:6px;" id="btnAddRank">Rütbe Ata</button>
-        <div id="mngRankList" style="margin-top:8px;"></div>
-      </div>
-
-      <!-- Moderatörler & Raporlar -->
-      <div class="card">
-        <h3 style="margin:0 0 8px; font-size:14px;">🛡️ Moderatörler</h3>
-        <div style="display:flex; gap:6px; margin-bottom:8px;">
-          <input id="mngNewModUid" type="text" placeholder="Kullanıcı UID" />
-          <button class="btn btn-sec btn-sm" id="btnAddMod">Ekle</button>
-        </div>
-        <div id="mngModList"></div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 8px; font-size:14px;">🚩 Raporlanan Mesajlar</h3>
-        <div id="mngReportList"></div>
-      </div>
-
-      <!-- Gelişmiş Embed Üretici -->
-      <div class="card">
-        <h3 style="margin:0 0 8px; font-size:14px;">🧩 Öne Çıkan Embed & Kayan Balon Üretici</h3>
-        <div class="row-2">
-          <div class="field"><label>Genişlik (px)</label><input id="embW" type="number" value="350" /></div>
-          <div class="field"><label>Yükseklik (px)</label><input id="embH" type="number" value="500" /></div>
-        </div>
-        <label class="check-row"><input id="embTrans" type="checkbox" /> <span>Şeffaf arka plan</span></label>
-        <label class="check-row"><input id="embMin" type="checkbox" /> <span>Minimal mod (Üst bar gizli)</span></label>
-        <label class="check-row"><input id="embFloat" type="checkbox" /> <span>Kayan Balon (Floating Widget) olarak üret</span></label>
-        <button class="btn btn-sec btn-sm" id="btnGenEmbed" style="margin-bottom:6px;">Kodu Güncelle</button>
-        <div class="code-box" id="mngEmbed"></div>
-        <button class="btn btn-primary btn-sm" style="margin-top:6px;" id="btnCopyEmbed">Kodu Kopyala</button>
-      </div>
-
-      <!-- Export & Tehlikeli Bölge -->
-      <div class="card" style="border-color: rgba(229,57,53,0.4);">
-        <h3 style="margin:0 0 8px; font-size:14px;">📦 Dışa Aktar & Kanal Yönetimi</h3>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="btn btn-sec btn-sm" id="btnExportTxt">⬇️ .TXT İndir</button>
-          <button class="btn btn-sec btn-sm" id="btnExportJson">⬇️ .JSON İndir</button>
-          <button class="btn btn-sec btn-sm" id="btnClearMsgs">Mesajları Temizle</button>
-          <button class="btn btn-danger btn-sm" id="btnDeleteChannel">Kanalı Sil</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <h3 style="margin:0 0 8px; font-size:14px;">🚫 Banlı & Susturulan (Muted)</h3>
-        <div id="mngBanList"></div>
-      </div>
+      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">🏅 Özel Rütbeler</h3><div class="row-3"><input id="rankUser" type="text" placeholder="Kullanıcı adı" /><input id="rankLabel" type="text" placeholder="VIP" /><input id="rankColor" type="color" value="#f59e0b" /></div><button class="btn btn-sec btn-sm" style="margin-top:6px;" id="btnAddRank">Ata</button><div id="mngRankList" style="margin-top:8px;"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">🛡️ Moderatörler</h3><div style="display:flex;gap:6px;margin-bottom:8px;"><input id="mngNewModUser" type="text" placeholder="Kullanıcı adı" /><button class="btn btn-sec btn-sm" id="btnAddMod">Ekle</button></div><div id="mngModList"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">📋 Audit Log</h3><div id="mngAuditList" style="max-height:180px;overflow-y:auto;"></div></div>
+      <div class="card"><h3 style="margin:0 0 8px;font-size:14px;">🚫 Banlılar</h3><div id="mngBanList"></div></div>
+      <div class="card"><div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-sec btn-sm" id="btnExportTxt">⬇️ .TXT İndir</button><button class="btn btn-sec btn-sm" id="btnClearMsgs">Mesajları Temizle</button><button class="btn btn-danger btn-sm" id="btnDeleteChannel">Kanalı Sil</button></div></div>
     </div>
   </section>
 
-  <!-- ==================== 7. SOHBET ODASI ==================== -->
   <section id="view-chat" class="view">
     <div id="room-tabs"></div>
     <div class="chat-header">
-      <div style="display:flex; align-items:center; gap:5px; overflow:hidden;">
-        <button class="btn btn-sec btn-sm" onclick="leaveRoom()">←</button>
-        <span id="chatRoomTitle" style="font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">#genel</span>
-        <span class="badge" id="onlineCount">0</span>
-        <span class="chat-stats" id="chatStats">❄️ Sakin</span>
-      </div>
-      <div style="display:flex; gap:3px;">
-        <button class="btn btn-sec btn-sm" onclick="toggleTheme()" title="Tema">🌓</button>
-        <button class="btn btn-sec btn-sm" id="btnSearchToggle" title="Ara">🔍</button>
-        <button class="btn btn-sec btn-sm" id="btnSound" title="Ses">🔊</button>
-        <button class="btn btn-sec btn-sm" id="btnUsers" title="Kişiler">👥</button>
-        <button class="btn btn-sec btn-sm" id="btnChatManage" style="display:none;" title="Yönet">⚙️</button>
-      </div>
+      <div style="display:flex;align-items:center;gap:5px;overflow:hidden;"><button class="btn btn-sec btn-sm" onclick="leaveRoom()">←</button><span id="chatRoomTitle" style="font-weight:700;font-size:13px;">#genel</span><span class="badge" id="onlineCount">0</span><span class="chat-stats" id="chatStats">❄️ 0/dk</span></div>
+      <div style="display:flex;gap:3px;"><button class="btn btn-sec btn-sm" onclick="toggleTheme()">🌓</button><button class="btn btn-sec btn-sm" id="btnSearchToggle">🔍</button><button class="btn btn-sec btn-sm" id="btnSound">🔊</button><button class="btn btn-sec btn-sm" id="btnUsers">👥</button><button class="btn btn-sec btn-sm" id="btnChatManage" style="display:none;">⚙️</button></div>
     </div>
-    <div id="search-bar">
-      <input id="searchInput" type="text" placeholder="Mesaj veya kullanıcı ara..." />
-      <button class="btn btn-sec btn-sm" id="btnSearchClear">✕</button>
-    </div>
-    <div class="chat-announce" id="chatAnnounce"></div>
-    <div class="chat-pinned" id="chatPinned">
-      <span id="chatPinnedText" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-      <button id="btnUnpin" class="act-btn" style="color:#fde68a; display:none;">✕</button>
-    </div>
-
+    <div class="ticker-wrap" id="chatTicker"><div class="ticker-move" id="chatTickerText"></div></div>
+    <div id="search-bar"><input id="searchInput" type="text" placeholder="Ara..." /><button class="btn btn-sec btn-sm" id="btnSearchClear">✕</button></div>
+    <div class="chat-pinned" id="chatPinned"><span id="chatPinnedText"></span><button id="btnUnpin" class="act-btn" style="color:#fde68a;display:none;">✕</button></div>
     <div id="chat-main">
       <div id="chat-wrap">
         <div id="messages"></div>
-        <div id="typing-bar"></div>
         <form id="composer">
           <div id="quick-templates"></div>
-          <div id="emoji-bar"></div>
-          <div id="reply-banner" class="ctx-banner">
-            <span id="reply-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"></span>
-            <button type="button" id="reply-cancel" style="background:none;border:none;color:#fff;cursor:pointer;">✕</button>
-          </div>
-          <div id="pm-banner" class="ctx-banner">
-            <span id="pm-label"></span>
-            <button type="button" id="pm-cancel" style="background:none;border:none;color:#fff;cursor:pointer;">✕</button>
-          </div>
-          <div class="input-row">
-            <button class="btn btn-sec btn-sm" id="btnEmoji" type="button" style="padding:8px;">😊</button>
-            <input id="msgInput" type="text" maxlength="300" autocomplete="off" placeholder="Mesaj yaz (@nick veya !komut)..." />
-            <button class="btn btn-primary" id="btnSendMsg" type="submit">Gönder</button>
-          </div>
+          <div id="reply-banner" class="ctx-banner"><span id="reply-label"></span><button type="button" id="reply-cancel" style="background:none;border:none;color:#fff;cursor:pointer;">✕</button></div>
+          <div id="pm-banner" class="ctx-banner"><span id="pm-label"></span><button type="button" id="pm-cancel" style="background:none;border:none;color:#fff;cursor:pointer;">✕</button></div>
+          <div class="input-row"><input id="msgInput" type="text" maxlength="300" autocomplete="off" placeholder="Mesaj yaz..." /><button class="btn btn-primary" id="btnSendMsg" type="submit">Gönder</button></div>
         </form>
         <div id="powered-by">Powered by <b>MiniChatango</b></div>
       </div>
-
-      <aside id="users-panel">
-        <b style="font-size:10px; color:var(--muted);">ÇEVRİMİÇİ KİŞİLER</b>
-        <div id="users-list"></div>
-      </aside>
+      <aside id="users-panel"><div class="lurker-box" id="lurkerStats">0 aktif • 0 sessiz</div><b style="font-size:10px;color:var(--muted);">ÇEVRİMİÇİ</b><div id="users-list"></div></aside>
     </div>
   </section>
 
-  <!-- ==================== MODALLAR ==================== -->
-  <div class="modal-bg" id="createModal">
-    <div class="modal">
-      <h3>Yeni Kanal Oluştur</h3>
-      <div class="field"><label>Kanal Kısa Adı (küçük harf, rakam, tire)</label><input id="newRoomSlug" type="text" maxlength="24" placeholder="orn: oyun-sohbeti" /></div>
-      <div class="field"><label>Kanal Başlığı</label><input id="newRoomTitle" type="text" maxlength="40" /></div>
-      <div class="field"><label>Şifre (Boş = Keşfet'te açık)</label><input id="newRoomPass" type="text" maxlength="30" /></div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-sec" style="flex:1;" onclick="closeModal('createModal')">İptal</button>
-        <button class="btn btn-primary" style="flex:1;" id="btnConfirmCreate">Oluştur</button>
-      </div>
-      <div class="err" id="createErr"></div>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="joinModal">
-    <div class="modal">
-      <h3>Kanala Katıl</h3>
-      <div class="field"><label>Kanal Adı</label><input id="joinSlug" type="text" maxlength="24" placeholder="orn: genel" /></div>
-      <div style="display:flex; gap:8px;">
-        <button class="btn btn-sec" style="flex:1;" onclick="closeModal('joinModal')">İptal</button>
-        <button class="btn btn-primary" style="flex:1;" id="btnConfirmJoin">Gir</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="modal-bg" id="dmChatModal">
-    <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-        <h3 id="dmChatTitle" style="margin:0;">Özel Sohbet</h3>
-        <button class="btn btn-sec btn-sm" onclick="closeModal('dmChatModal')">✕</button>
-      </div>
-      <div id="dmMessagesBox" style="max-height:260px; overflow-y:auto; margin-bottom:8px;"></div>
-      <form id="dmSendForm" style="display:flex; gap:6px;">
-        <input id="dmMsgInput" type="text" maxlength="300" placeholder="Özel mesaj yaz..." />
-        <button class="btn btn-primary btn-sm" type="submit">Gönder</button>
-      </form>
-    </div>
-  </div>
-
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import {
-      getAuth, onAuthStateChanged, createUserWithEmailAndPassword,
-      signInWithEmailAndPassword, signOut
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-    import {
-      getDatabase, ref, get, set, update, push, remove,
-      onValue, onDisconnect, query, limitToLast, serverTimestamp, off
-    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyA8ZzYli2-PknNs7K93DSAGfqCocBxtfQQ",
-      authDomain: "chatango-45df4.firebaseapp.com",
-      databaseURL: "https://chatango-45df4-default-rtdb.firebaseio.com",
-      projectId: "chatango-45df4",
-      storageBucket: "chatango-45df4.firebasestorage.app",
-      messagingSenderId: "1009850990929",
-      appId: "11:1009850990929:web:0e0218a673657febb71370"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const auth = getAuth(app);
-    const db = getDatabase(app);
-
-    const EMOJIS = ["😀","😂","😍","🔥","👍","❤️","😎","🎉","😢","😡","🙏","👏","🤔","💯","🚀","⭐","✨","💀","🤝","👀","☕","🎵","⚽","🎮"];
-    const REACT_LIST = ["👍","❤️","😂"];
-
-    let currentUser = null;
-    let isGuest = false;
-    let userProfile = null;
-    let ownedRooms = [];
-    let openTabs = []; // Çoklu oda sekmeleri
-    let currentRoom = null;
-    let currentRoomMeta = null;
-    let currentRoomRanks = {};
-    let currentIsOwner = false;
-    let currentIsMod = false;
-    let managingRoom = null;
-    let pmTarget = null;
-    let replyTarget = null;
-    let editingKey = null;
-    let searchTerm = "";
-    let cachedMessages = [];
-    let autoAnnounceTimer = null;
-    let soundOn = localStorage.getItem("ch_sound") !== "0";
-    let lastSent = 0;
-    let activeListeners = [];
-    let activeDMPartner = null;
-
-    const $ = (id) => document.getElementById(id);
-    const sanitizeSlug = (s) => (s || "").toLowerCase().replace(/[^a-z0-9-_]/g, "").slice(0, 24);
-    const escapeHtml = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-
-    // Tema (Karanlık / Aydınlık)
-    if (localStorage.getItem("ch_theme") === "light") document.body.classList.add("light-theme");
-    window.toggleTheme = () => {
-      document.body.classList.toggle("light-theme");
-      localStorage.setItem("ch_theme", document.body.classList.contains("light-theme") ? "light" : "dark");
-    };
-
-    // Embed URL Parametreleri
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get("transparent") === "1") document.body.classList.add("embed-transparent");
-    if (urlParams.get("minimal") === "1") document.body.classList.add("embed-minimal");
-
-    // PWA Service Worker
-    if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("sw.js").catch(() => {});
-    }
-
-    const isProUser = () => {
-      if (!userProfile || userProfile.plan !== "pro") return false;
-      if (userProfile.proUntil && Date.now() > userProfile.proUntil) return false;
-      return true;
-    };
-
-    const showToast = (text) => {
-      const t = $("vip-toast");
-      t.textContent = text;
-      t.classList.add("show");
-      setTimeout(() => t.classList.remove("show"), 2400);
-    };
-
-    const renderAvatarHtml = (nick, color, avatarUrl, size = 28) => {
-      if (avatarUrl && /^https?:\/\//i.test(avatarUrl)) {
-        return `<img class="avatar" src="${escapeHtml(avatarUrl)}" style="width:${size}px;height:${size}px;" alt="" onerror="this.style.display='none'" />`;
-      }
-      const letter = (nick || "?").charAt(0).toUpperCase();
-      return `<span class="avatar" style="width:${size}px;height:${size}px;background:${escapeHtml(color || '#ff5722')};">${escapeHtml(letter)}</span>`;
-    };
-
-    const showView = (id) => {
-      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-      $(id).classList.add("active");
-    };
-    window.closeModal = (id) => $(id).classList.remove("open");
-
-    const playPop = (isMention = false) => {
-      if (!soundOn || userProfile?.dnd) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = ctx.createOscillator(), g = ctx.createGain();
-        o.type = isMention ? "triangle" : "sine";
-        o.frequency.setValueAtTime(isMention ? 880 : 620, ctx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(isMention ? 1320 : 920, ctx.currentTime + 0.1);
-        g.gain.setValueAtTime(isMention ? 0.12 : 0.05, ctx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
-        o.connect(g); g.connect(ctx.destination);
-        o.start(); o.stop(ctx.currentTime + 0.18);
-      } catch {}
-    };
-
-    // Emoji Paneli
-    const emojiBar = $("emoji-bar");
-    EMOJIS.forEach(em => {
-      const s = document.createElement("span"); s.className = "emo"; s.textContent = em;
-      s.onclick = () => { $("msgInput").value += em; $("msgInput").focus(); };
-      emojiBar.appendChild(s);
-    });
-    $("btnEmoji").onclick = () => emojiBar.classList.toggle("open");
-
-    const formatMessageText = (rawText) => {
-      const safe = escapeHtml(rawText || "");
-      const imgRegex = /(https?:\/\/[^\s]+\.(?:jpg|jpeg|png|gif|webp)(?:\?[^\s]*)?)/ig;
-      let extraImg = "";
-      const matches = (rawText || "").match(imgRegex);
-      if (matches && matches[0]) extraImg = `<img class="chat-img" src="${escapeHtml(matches[0])}" loading="lazy" alt="görsel" />`;
-      return safe + extraImg;
-    };
-
-    // ==================== AUTH ====================
-    let authMode = "login";
-    $("tabLogin").onclick = () => {
-      authMode = "login"; $("tabLogin").classList.add("active"); $("tabRegister").classList.remove("active");
-      $("nickField").style.display = "none"; $("authSubmit").textContent = "Giriş Yap"; $("authErr").textContent = "";
-    };
-    $("tabRegister").onclick = () => {
-      authMode = "register"; $("tabRegister").classList.add("active"); $("tabLogin").classList.remove("active");
-      $("nickField").style.display = "block"; $("authSubmit").textContent = "Üye Ol"; $("authErr").textContent = "";
-    };
-
-    $("authForm").onsubmit = async (e) => {
-      e.preventDefault(); $("authErr").textContent = "";
-      const email = $("authEmail").value.trim(), pass = $("authPass").value;
-      try {
-        if (authMode === "register") {
-          const nick = $("authNick").value.trim().slice(0, 20) || email.split("@")[0];
-          const cred = await createUserWithEmailAndPassword(auth, email, pass);
-          await set(ref(db, `users/${cred.user.uid}`), {
-            nick, color: "#ff7043", avatar: "", email, createdAt: serverTimestamp()
-          });
-        } else {
-          await signInWithEmailAndPassword(auth, email, pass);
-        }
-      } catch (err) {
-        $("authErr").textContent = err.message.includes("invalid-credential") ? "E-posta veya şifre hatalı." : err.code;
-      }
-    };
-    $("btnLogout").onclick = () => signOut(auth);
-
-    onAuthStateChanged(auth, async (user) => {
-      const targetRoom = sanitizeSlug(urlParams.get("room"));
-      if (!user) {
-        // Misafir girişi kontrolü (oda izin veriyorsa)
-        if (targetRoom) {
-          const mSnap = await get(ref(db, `rooms/${targetRoom}/meta`));
-          if (mSnap.exists() && mSnap.val().allowGuest) {
-            isGuest = true;
-            currentUser = { uid: "guest_" + (localStorage.getItem("ch_gid") || (() => { const id = Math.random().toString(36).slice(2,9); localStorage.setItem("ch_gid", id); return id; })()) };
-            userProfile = { nick: "Misafir_" + Math.floor(100 + Math.random() * 899), color: "#90caf9", avatar: "" };
-            enterRoom(targetRoom);
-            return;
-          }
-        }
-        cleanupRoomListeners();
-        showView("view-landing");
-        return;
-      }
-
-      isGuest = false;
-      currentUser = user;
-      const pSnap = await get(ref(db, `users/${user.uid}`));
-      if (pSnap.exists()) userProfile = pSnap.val();
-      else {
-        userProfile = { nick: user.email.split("@")[0], color: "#ff7043", avatar: "", email: user.email };
-        await set(ref(db, `users/${user.uid}`), userProfile);
-      }
-
-      if (targetRoom) enterRoom(targetRoom);
-      else goDashboard();
-    });
-
-    // ==================== DASHBOARD ====================
-    window.goDashboard = async () => {
-      cleanupRoomListeners();
-      currentRoom = null;
-      showView("view-dashboard");
-      if (isGuest) { showView("view-landing"); return; }
-
-      const ownedSnap = await get(ref(db, `users/${currentUser.uid}/ownedRooms`));
-      const visitedSnap = await get(ref(db, `users/${currentUser.uid}/visitedRooms`));
-      ownedRooms = ownedSnap.exists() ? Object.keys(ownedSnap.val()) : [];
-      const visitedKeys = visitedSnap.exists() ? Object.keys(visitedSnap.val()) : [];
-
-      if (ownedRooms.length > 0) {
-        $("ownerSection").style.display = "block";
-        $("btnCreateFirstChannel").style.display = "none";
-        $("visitedHeading").textContent = "Ziyaret Ettiğim Diğer Kanallar";
-        const oList = $("ownedChannelsList"); oList.innerHTML = "";
-        for (const slug of ownedRooms) {
-          const meta = (await get(ref(db, `rooms/${slug}/meta`))).val() || { title: slug };
-          const item = document.createElement("div"); item.className = "ch-item";
-          item.innerHTML = `
-            <div class="ch-meta">
-              <h3>#${escapeHtml(slug)} <span class="tag owner">Sahip</span> ${meta.allowGuest ? '<span class="tag">Misafir Açık</span>' : ''} ${meta.password ? '<span class="tag">🔒</span>' : ''}</h3>
-              <p>${escapeHtml(meta.title || slug)}</p>
-            </div>
-            <div style="display:flex; gap:5px;">
-              <button class="btn btn-sec btn-sm" onclick="openManage('${slug}')">⚙️ Yönet</button>
-              <button class="btn btn-primary btn-sm" onclick="enterRoom('${slug}')">Odaya Gir</button>
-            </div>`;
-          oList.appendChild(item);
-        }
-      } else {
-        $("ownerSection").style.display = "none";
-        $("btnCreateFirstChannel").style.display = "inline-flex";
-        $("visitedHeading").textContent = "Ziyaret Ettiğim Kanallar";
-      }
-
-      const vList = $("visitedChannelsList"); vList.innerHTML = "";
-      const filtered = visitedKeys.filter(k => !ownedRooms.includes(k));
-      if (!filtered.length) vList.innerHTML = `<div class="empty">Henüz ziyaret ettiğin kanal yok.</div>`;
-      else {
-        for (const slug of filtered) {
-          const mSnap = await get(ref(db, `rooms/${slug}/meta`)); if (!mSnap.exists()) continue;
-          const meta = mSnap.val();
-          const item = document.createElement("div"); item.className = "ch-item";
-          item.innerHTML = `<div class="ch-meta"><h3>#${escapeHtml(slug)}</h3><p>${escapeHtml(meta.title || slug)}</p></div><button class="btn btn-primary btn-sm" onclick="enterRoom('${slug}')">Odaya Gir</button>`;
-          vList.appendChild(item);
-        }
-      }
-
-      // Keşfet
-      const dList = $("discoverChannelsList"); dList.innerHTML = `<div class="empty">Yükleniyor...</div>`;
-      const allSnap = await get(ref(db, "rooms"));
-      const pub = [];
-      if (allSnap.exists()) {
-        Object.entries(allSnap.val()).forEach(([slug, r]) => {
-          if (!r.meta || r.meta.password) return;
-          pub.push({ slug, meta: r.meta, online: r.online ? Object.keys(r.online).length : 0 });
-        });
-      }
-      pub.sort((a, b) => b.online - a.online);
-      dList.innerHTML = pub.length ? "" : `<div class="empty">Açık kanal yok.</div>`;
-      pub.slice(0, 20).forEach(r => {
-        const item = document.createElement("div"); item.className = "ch-item";
-        item.innerHTML = `<div class="ch-meta"><h3>#${escapeHtml(r.slug)} <span class="tag live">● ${r.online}</span></h3><p>${escapeHtml(r.meta.title || r.slug)}</p></div><button class="btn btn-sec btn-sm" onclick="enterRoom('${r.slug}')">Katıl</button>`;
-        dList.appendChild(item);
-      });
-    };
-
-    // ==================== DM GELEN KUTUSU & GÖRÜLDÜ (✓✓) ====================
-    $("btnNavDM").onclick = async () => {
-      showView("view-dm");
-      const box = $("dmThreadsList"); box.innerHTML = `<div class="empty">Yükleniyor...</div>`;
-      const snap = await get(ref(db, `dm/${currentUser.uid}`));
-      if (!snap.exists()) { box.innerHTML = `<div class="empty">Henüz özel mesajın yok.</div>`; return; }
-      box.innerHTML = "";
-      Object.entries(snap.val()).forEach(([partnerId, thread]) => {
-        const msgs = Object.values(thread.messages || {});
-        const last = msgs[msgs.length - 1];
-        const row = document.createElement("div"); row.className = "dm-thread";
-        row.innerHTML = `<div><b>${escapeHtml(thread.partnerNick || partnerId)}</b><div style="font-size:11px;color:var(--muted);">${escapeHtml(last?.text || "")}</div></div><button class="btn btn-primary btn-sm">Aç</button>`;
-        row.onclick = () => openDMChat(partnerId, thread.partnerNick || partnerId);
-        box.appendChild(row);
-      });
-    };
-
-    $("btnNewDM").onclick = () => {
-      const uid = prompt("Mesaj göndermek istediğin kullanıcının UID'si:");
-      const nick = prompt("Kullanıcı adı (görünen):", "Kullanıcı");
-      if (uid && uid.trim()) openDMChat(uid.trim(), nick || "Kullanıcı");
-    };
-
-    window.openDMChat = (partnerId, partnerNick) => {
-      activeDMPartner = { id: partnerId, nick: partnerNick };
-      $("dmChatTitle").textContent = "DM: " + partnerNick;
-      $("dmChatModal").classList.add("open");
-      const dmRef = ref(db, `dm/${currentUser.uid}/${partnerId}/messages`);
-      onValue(dmRef, (snap) => {
-        const box = $("dmMessagesBox"); box.innerHTML = "";
-        const data = snap.val() || {};
-        Object.entries(data).forEach(([k, m]) => {
-          const d = document.createElement("div");
-          d.className = "dm-msg" + (m.from === currentUser.uid ? " mine" : "");
-          const tick = m.from === currentUser.uid ? ` <span style="font-size:10px;color:${m.seen ? '#4fc3f7' : 'var(--muted)'};">${m.seen ? '✓✓' : '✓'}</span>` : "";
-          d.innerHTML = `${escapeHtml(m.text)}${tick}`;
-          box.appendChild(d);
-          // Karşıdan gelen görülmediyse okundu işaretle
-          if (m.from === partnerId && !m.seen) {
-            update(ref(db, `dm/${partnerId}/${currentUser.uid}/messages/${k}`), { seen: true });
-            update(ref(db, `dm/${currentUser.uid}/${partnerId}/messages/${k}`), { seen: true });
-          }
-        });
-        box.scrollTop = box.scrollHeight;
-      });
-    };
-
-    $("dmSendForm").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!activeDMPartner) return;
-      const text = $("dmMsgInput").value.trim(); if (!text) return;
-      const msgObj = { from: currentUser.uid, text, ts: serverTimestamp(), seen: false };
-      await push(ref(db, `dm/${currentUser.uid}/${activeDMPartner.id}/messages`), msgObj);
-      await update(ref(db, `dm/${currentUser.uid}/${activeDMPartner.id}`), { partnerNick: activeDMPartner.nick });
-      await push(ref(db, `dm/${activeDMPartner.id}/${currentUser.uid}/messages`), msgObj);
-      await update(ref(db, `dm/${activeDMPartner.id}/${currentUser.uid}`), { partnerNick: userProfile.nick });
-      $("dmMsgInput").value = "";
-    };
-
-    // ==================== ARKADAŞ LİSTESİ ====================
-    $("btnNavFriends").onclick = async () => {
-      showView("view-friends");
-      const list = $("friendsList"); list.innerHTML = "";
-      const snap = await get(ref(db, `users/${currentUser.uid}/friends`));
-      if (!snap.exists()) { list.innerHTML = `<div class="empty">Henüz takip ettiğin biri yok.</div>`; return; }
-      for (const fuid of Object.keys(snap.val())) {
-        const fs = await get(ref(db, `users/${fuid}`));
-        const fu = fs.val() || { nick: fuid.slice(0, 8) };
-        const row = document.createElement("div"); row.className = "list-row";
-        row.innerHTML = `<span><b>${escapeHtml(fu.nick)}</b> ${fu.currentRoom ? `<span class="tag live">#${escapeHtml(fu.currentRoom)}</span>` : '<span class="tag">Çevrimdışı</span>'}</span><div style="display:flex;gap:4px;">${fu.currentRoom ? `<button class="btn btn-primary btn-sm" onclick="enterRoom('${escapeHtml(fu.currentRoom)}')">Git</button>` : ''}<button class="btn btn-sec btn-sm" onclick="openDMChat('${fuid}','${escapeHtml(fu.nick)}')">DM</button></div>`;
-        list.appendChild(row);
-      }
-    };
-    $("btnAddFriend").onclick = async () => {
-      const fuid = $("friendAddUid").value.trim(); if (!fuid) return;
-      await set(ref(db, `users/${currentUser.uid}/friends/${fuid}`), true);
-      $("friendAddUid").value = "";
-      $("btnNavFriends").click();
-    };
-
-    // ==================== PROFİL ====================
-    $("btnNavProfile").onclick = () => {
-      $("profEmail").value = userProfile.email || currentUser.email;
-      $("profNick").value = userProfile.nick || "";
-      $("profColor").value = userProfile.color || "#ff7043";
-      $("profAvatar").value = userProfile.avatar || "";
-      $("profBubbleStyle").value = userProfile.bubbleStyle || "default";
-      $("profBubbleBorder").value = userProfile.bubbleBorder || "#2f2f38";
-      $("profFont").value = userProfile.font || "inherit";
-      $("profDND").checked = !!userProfile.dnd;
-      $("profUidCopy").textContent = currentUser.uid;
-      $("profAvatarPreview").innerHTML = renderAvatarHtml(userProfile.nick, userProfile.color, userProfile.avatar, 44);
-      $("profRoleTag").textContent = ownedRooms.length > 0 ? "Kanal Sahibi" : "Üye";
-      $("profMsg").textContent = "";
-      showView("view-profile");
-    };
-    $("btnSaveProfile").onclick = async () => {
-      const payload = {
-        nick: $("profNick").value.trim().slice(0, 20) || "Kullanıcı",
-        color: $("profColor").value,
-        avatar: $("profAvatar").value.trim(),
-        bubbleStyle: $("profBubbleStyle").value,
-        bubbleBorder: $("profBubbleBorder").value,
-        font: $("profFont").value,
-        dnd: $("profDND").checked
-      };
-      const sleepMin = parseInt($("profSleepMin").value) || 0;
-      if (sleepMin > 0) setTimeout(() => { userProfile.dnd = true; }, sleepMin * 60000);
-      Object.assign(userProfile, payload);
-      await update(ref(db, `users/${currentUser.uid}`), payload);
-      $("profAvatarPreview").innerHTML = renderAvatarHtml(payload.nick, payload.color, payload.avatar, 44);
-      $("profMsg").textContent = "Kaydedildi!";
-    };
-
-    // ==================== KANAL OLUŞTURMA ====================
-    $("btnOpenCreateChannel").onclick = () => $("createModal").classList.add("open");
-    $("btnCreateFirstChannel").onclick = () => $("createModal").classList.add("open");
-    $("btnJoinBySlug").onclick = () => $("joinModal").classList.add("open");
-    $("btnConfirmCreate").onclick = async () => {
-      const slug = sanitizeSlug($("newRoomSlug").value);
-      const title = $("newRoomTitle").value.trim().slice(0, 40) || slug;
-      const password = $("newRoomPass").value.trim();
-      if (!slug || slug.length < 2) { $("createErr").textContent = "En az 2 karakterli ad gir."; return; }
-      if ((await get(ref(db, `rooms/${slug}/meta`))).exists()) { $("createErr").textContent = "Bu ad alınmış."; return; }
-      await set(ref(db, `rooms/${slug}/meta`), {
-        title, announce: "", password, ownerId: currentUser.uid,
-        allowGuest: false, blockLinks: false, retention: "forever", badWords: "",
-        autoMsg: "", autoMin: 0, templates: "", faq: "",
-        isProRoom: isProUser(), slowMode: 0, bgColor: "#111114", accentColor: "#ff5722", createdAt: serverTimestamp()
-      });
-      await set(ref(db, `users/${currentUser.uid}/ownedRooms/${slug}`), true);
-      closeModal("createModal");
-      goDashboard();
-    };
-    $("btnConfirmJoin").onclick = () => { const s = sanitizeSlug($("joinSlug").value); if (s) { closeModal("joinModal"); enterRoom(s); } };
-
-    // ==================== KANAL YÖNETİM PANELİ ====================
-    const updateEmbedPreview = () => {
-      if (!managingRoom) return;
-      const base = window.location.origin + window.location.pathname;
-      const w = $("embW").value || 350, h = $("embH").value || 500;
-      const q = `?room=${managingRoom}${$("embTrans").checked ? '&transparent=1' : ''}${$("embMin").checked ? '&minimal=1' : ''}`;
-      if ($("embFloat").checked) {
-        $("mngEmbed").textContent = `<div id="mc-box" style="display:none;position:fixed;bottom:76px;right:20px;width:${w}px;height:${h}px;z-index:9999;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.4);"><iframe src="${base}${q}" style="width:100%;height:100%;border:0;"></iframe></div><button onclick="var b=document.getElementById('mc-box');b.style.display=b.style.display==='none'?'block':'none';" style="position:fixed;bottom:20px;right:20px;width:48px;height:48px;border-radius:50%;border:0;background:#ff5722;color:#fff;font-size:22px;cursor:pointer;z-index:9999;">💬</button>`;
-      } else {
-        $("mngEmbed").textContent = `<iframe src="${base}${q}" width="${w}" height="${h}" style="border:1px solid #333;border-radius:10px;${$("embTrans").checked ? 'background:transparent;' : ''}" allowtransparency="true"></iframe>`;
-      }
-    };
-    $("btnGenEmbed").onclick = updateEmbedPreview;
-    $("btnCopyEmbed").onclick = () => { navigator.clipboard.writeText($("mngEmbed").textContent); $("btnCopyEmbed").textContent = "Kopyalandı!"; setTimeout(() => $("btnCopyEmbed").textContent = "Kodu Kopyala", 1500); };
-
-    window.openManage = async (slug) => {
-      const mSnap = await get(ref(db, `rooms/${slug}/meta`)); if (!mSnap.exists()) return;
-      const meta = mSnap.val();
-      if (meta.ownerId !== currentUser.uid) { alert("Yetkin yok."); return; }
-      managingRoom = slug;
-      $("mngRoomTitle").textContent = "#" + slug;
-      $("mngTitle").value = meta.title || slug;
-      $("mngPassword").value = meta.password || "";
-      $("mngAnnounce").value = meta.announce || "";
-      $("mngAllowGuest").checked = !!meta.allowGuest;
-      $("mngBlockLinks").checked = !!meta.blockLinks;
-      $("mngRetention").value = meta.retention || "forever";
-      $("mngBadWords").value = meta.badWords || "";
-      $("mngAutoMsg").value = meta.autoMsg || "";
-      $("mngAutoMin").value = meta.autoMin || 0;
-      $("mngTemplates").value = meta.templates || "";
-      $("mngFaq").value = meta.faq || "";
-      $("mngSlowMode").value = meta.slowMode || 0;
-      $("mngBgColor").value = meta.bgColor || "#111114";
-      $("mngAccentColor").value = meta.accentColor || "#ff5722";
-      $("btnManageEnterChat").onclick = () => enterRoom(slug);
-      updateEmbedPreview();
-
-      // Rütbeler
-      const rSnap = await get(ref(db, `rooms/${slug}/ranks`));
-      const rList = $("mngRankList"); rList.innerHTML = "";
-      if (rSnap.exists()) {
-        Object.entries(rSnap.val()).forEach(([uid, rk]) => {
-          const row = document.createElement("div"); row.className = "list-row";
-          row.innerHTML = `<span><code style="font-size:10px;">${escapeHtml(uid)}</code> <span class="msg-rank" style="background:${escapeHtml(rk.color)}">${escapeHtml(rk.label)}</span></span><button class="btn btn-sec btn-sm">Sil</button>`;
-          row.querySelector("button").onclick = async () => { await remove(ref(db, `rooms/${slug}/ranks/${uid}`)); openManage(slug); };
-          rList.appendChild(row);
-        });
-      }
-
-      // Modlar
-      const modSnap = await get(ref(db, `rooms/${slug}/mods`));
-      const modList = $("mngModList"); modList.innerHTML = "";
-      if (modSnap.exists()) {
-        Object.keys(modSnap.val()).forEach(uid => {
-          const row = document.createElement("div"); row.className = "list-row";
-          row.innerHTML = `<code>${escapeHtml(uid)}</code><button class="btn btn-sec btn-sm">Çıkar</button>`;
-          row.querySelector("button").onclick = async () => { await remove(ref(db, `rooms/${slug}/mods/${uid}`)); openManage(slug); };
-          modList.appendChild(row);
-        });
-      }
-
-      // Raporlar
-      const repSnap = await get(ref(db, `rooms/${slug}/reports`));
-      const repList = $("mngReportList"); repList.innerHTML = "";
-      if (!repSnap.exists()) repList.innerHTML = `<span style="font-size:11px;color:var(--muted);">Rapor yok.</span>`;
-      else {
-        Object.entries(repSnap.val()).forEach(([k, rep]) => {
-          const row = document.createElement("div"); row.className = "list-row";
-          row.innerHTML = `<span><b>${escapeHtml(rep.nick)}:</b> ${escapeHtml(rep.text)} (${rep.count || 1}x)</span><button class="btn btn-danger btn-sm">Mesajı Sil</button>`;
-          row.querySelector("button").onclick = async () => {
-            await remove(ref(db, `rooms/${slug}/messages/${k}`));
-            await remove(ref(db, `rooms/${slug}/reports/${k}`));
-            openManage(slug);
-          };
-          repList.appendChild(row);
-        });
-      }
-
-      // Banlılar
-      const bSnap = await get(ref(db, `rooms/${slug}/bans`));
-      const bList = $("mngBanList"); bList.innerHTML = "";
-      if (bSnap.exists()) {
-        Object.entries(bSnap.val()).forEach(([uid, nick]) => {
-          const row = document.createElement("div"); row.className = "list-row";
-          row.innerHTML = `<span>${escapeHtml(nick)} (Banlı)</span><button class="btn btn-sec btn-sm">Kaldır</button>`;
-          row.querySelector("button").onclick = async () => { await remove(ref(db, `rooms/${slug}/bans/${uid}`)); openManage(slug); };
-          bList.appendChild(row);
-        });
-      }
-      showView("view-manage");
-    };
-
-    $("btnAddRank").onclick = async () => {
-      const uid = $("rankUid").value.trim(), label = $("rankLabel").value.trim();
-      if (!uid || !label) return;
-      await set(ref(db, `rooms/${managingRoom}/ranks/${uid}`), { label, color: $("rankColor").value });
-      $("rankUid").value = ""; $("rankLabel").value = ""; openManage(managingRoom);
-    };
-    $("btnAddMod").onclick = async () => {
-      const uid = $("mngNewModUid").value.trim(); if (!uid) return;
-      await set(ref(db, `rooms/${managingRoom}/mods/${uid}`), true);
-      $("mngNewModUid").value = ""; openManage(managingRoom);
-    };
-    $("btnSaveChannel").onclick = async () => {
-      await update(ref(db, `rooms/${managingRoom}/meta`), {
-        title: $("mngTitle").value.trim() || managingRoom,
-        password: $("mngPassword").value.trim(),
-        announce: $("mngAnnounce").value.trim(),
-        allowGuest: $("mngAllowGuest").checked,
-        blockLinks: $("mngBlockLinks").checked,
-        retention: $("mngRetention").value,
-        badWords: $("mngBadWords").value.trim(),
-        autoMsg: $("mngAutoMsg").value.trim(),
-        autoMin: parseInt($("mngAutoMin").value) || 0,
-        templates: $("mngTemplates").value.trim(),
-        faq: $("mngFaq").value.trim(),
-        slowMode: Math.max(0, Math.min(60, parseInt($("mngSlowMode").value) || 0)),
-        bgColor: $("mngBgColor").value, accentColor: $("mngAccentColor").value
-      });
-      $("mngMsg").textContent = "Kaydedildi!";
-    };
-    $("btnClearMsgs").onclick = async () => { if (confirm("Silinsin mi?")) await remove(ref(db, `rooms/${managingRoom}/messages`)); };
-    $("btnDeleteChannel").onclick = async () => {
-      if (confirm("Kanal tamamen silinsin mi?")) {
-        await remove(ref(db, `rooms/${managingRoom}`));
-        await remove(ref(db, `users/${currentUser.uid}/ownedRooms/${managingRoom}`));
-        goDashboard();
-      }
-    };
-
-    // Export (.TXT / .JSON)
-    const downloadFile = (name, content, type) => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([content], { type }));
-      a.download = name; a.click();
-    };
-    $("btnExportJson").onclick = async () => {
-      const s = await get(ref(db, `rooms/${managingRoom}/messages`));
-      downloadFile(`${managingRoom}-sohbet.json`, JSON.stringify(s.val() || {}, null, 2), "application/json");
-    };
-    $("btnExportTxt").onclick = async () => {
-      const s = await get(ref(db, `rooms/${managingRoom}/messages`));
-      const lines = Object.values(s.val() || {}).map(m => `[${new Date(m.ts || 0).toLocaleString("tr-TR")}] ${m.nick}: ${m.text}`);
-      downloadFile(`${managingRoom}-sohbet.txt`, lines.join("\n"), "text/plain");
-    };
-
-    // ==================== SOHBET ODASI ====================
-    function cleanupRoomListeners() {
-      activeListeners.forEach(r => off(r));
-      activeListeners = [];
-      if (autoAnnounceTimer) { clearInterval(autoAnnounceTimer); autoAnnounceTimer = null; }
-      if (currentRoom && currentUser) {
-        remove(ref(db, `rooms/${currentRoom}/online/${currentUser.uid}`));
-        remove(ref(db, `rooms/${currentRoom}/typing/${currentUser.uid}`));
-        if (!isGuest) update(ref(db, `users/${currentUser.uid}`), { currentRoom: null });
-      }
-      $("messages").innerHTML = "";
-    }
-
-    const renderRoomTabs = () => {
-      const bar = $("room-tabs");
-      if (openTabs.length <= 1) { bar.classList.remove("show"); return; }
-      bar.classList.add("show");
-      bar.innerHTML = "";
-      openTabs.forEach(slug => {
-        const el = document.createElement("span");
-        el.className = "rtab" + (slug === currentRoom ? " active" : "");
-        el.innerHTML = `#${escapeHtml(slug)} <b style="opacity:0.7;">×</b>`;
-        el.onclick = (e) => {
-          if (e.target.tagName === "B") {
-            openTabs = openTabs.filter(t => t !== slug);
-            renderRoomTabs();
-          } else enterRoom(slug);
-        };
-        bar.appendChild(el);
-      });
-    };
-
-    window.leaveRoom = () => { history.replaceState(null, "", window.location.pathname); goDashboard(); };
-
-    window.enterRoom = async (slug) => {
-      slug = sanitizeSlug(slug); if (!slug) return;
-      const mSnap = await get(ref(db, `rooms/${slug}/meta`));
-      if (!mSnap.exists()) { alert(`#${slug} kanalı bulunamadı.`); return; }
-      const meta = mSnap.val();
-      const isOwner = meta.ownerId === currentUser.uid;
-      const isMod = isOwner || (await get(ref(db, `rooms/${slug}/mods/${currentUser.uid}`))).exists();
-
-      if ((await get(ref(db, `rooms/${slug}/bans/${currentUser.uid}`))).exists() && !isOwner) {
-        alert("Bu kanaldan banlandınız."); return;
-      }
-      if (meta.password && !isMod) {
-        if (prompt(`#${slug} şifreli:`) !== meta.password) { alert("Hatalı şifre."); return; }
-      }
-
-      if (!openTabs.includes(slug)) openTabs.push(slug);
-      cleanupRoomListeners();
-      currentRoom = slug; currentRoomMeta = meta; currentIsOwner = isOwner; currentIsMod = isMod;
-      if (!isGuest) {
-        set(ref(db, `users/${currentUser.uid}/visitedRooms/${slug}`), serverTimestamp());
-        update(ref(db, `users/${currentUser.uid}`), { currentRoom: slug });
-      }
-      showView("view-chat");
-      renderRoomTabs();
-
-      $("chatRoomTitle").textContent = meta.title ? `${meta.title} (#${slug})` : `#${slug}`;
-      $("chatAnnounce").style.display = meta.announce ? "block" : "none";
-      $("chatAnnounce").textContent = meta.announce ? `📢 ${meta.announce}` : "";
-      $("btnChatManage").style.display = isOwner ? "inline-flex" : "none";
-      $("btnChatManage").onclick = () => openManage(slug);
-      document.body.classList.toggle("can-mod", isMod);
-      document.body.classList.toggle("is-owner", isOwner);
-
-      // Hızlı Şablonlar
-      const tplBox = $("quick-templates"); tplBox.innerHTML = "";
-      const tpls = (meta.templates || "").split("\n").map(s => s.trim()).filter(Boolean);
-      tplBox.classList.toggle("has-items", tpls.length > 0);
-      tpls.forEach(t => {
-        const c = document.createElement("button"); c.type = "button"; c.className = "tpl-chip"; c.textContent = t;
-        c.onclick = () => { $("msgInput").value = t; $("msgInput").focus(); };
-        tplBox.appendChild(c);
-      });
-
-      // Rütbeleri yükle
-      const rkSnap = await get(ref(db, `rooms/${slug}/ranks`));
-      currentRoomRanks = rkSnap.exists() ? rkSnap.val() : {};
-
-      // VIP / Kurucu Giriş Efekti
-      if (isOwner || currentRoomRanks[currentUser.uid]) {
-        showToast(`🎉 ${userProfile.nick} odaya katıldı!`);
-      }
-
-      // Zamanlanmış Oto-Duyuru (Sadece sahip odayı açık tutarken)
-      if (isOwner && meta.autoMsg && meta.autoMin > 0) {
-        autoAnnounceTimer = setInterval(() => {
-          push(ref(db, `rooms/${slug}/messages`), {
-            uid: "bot", nick: "🤖 Duyuru Botu", color: "#4fc3f7", text: meta.autoMsg, ts: serverTimestamp()
-          });
-        }, meta.autoMin * 60000);
-      }
-
-      // Pin
-      const pinRef = ref(db, `rooms/${slug}/pinned`); activeListeners.push(pinRef);
-      onValue(pinRef, (s) => {
-        const p = s.val();
-        if (p && p.text) { $("chatPinned").style.display = "flex"; $("chatPinnedText").textContent = `📌 ${p.nick}: ${p.text}`; $("btnUnpin").style.display = isOwner ? "inline" : "none"; }
-        else $("chatPinned").style.display = "none";
-      });
-      $("btnUnpin").onclick = () => { if (isOwner) remove(pinRef); };
-
-      // Presence
-      const myP = ref(db, `rooms/${slug}/online/${currentUser.uid}`);
-      const oRef = ref(db, `rooms/${slug}/online`);
-      onDisconnect(myP).remove();
-      set(myP, { nick: userProfile.nick, color: userProfile.color, isPro: isProUser(), ts: serverTimestamp() });
-      activeListeners.push(oRef);
-      onValue(oRef, (snap) => {
-        const entries = Object.entries(snap.val() || {});
-        $("onlineCount").textContent = entries.length;
-        const uList = $("users-list"); uList.innerHTML = "";
-        entries.forEach(([uid, u]) => {
-          const rk = currentRoomRanks[uid];
-          const rkHtml = rk ? `<span class="msg-rank" style="background:${escapeHtml(rk.color)}">${escapeHtml(rk.label)}</span>` : "";
-          const div = document.createElement("div"); div.className = "user-item";
-          div.innerHTML = `<div class="user-top"><span><span class="dot"></span> <b style="color:${escapeHtml(u.color)}">${escapeHtml(u.nick)}</b>${rkHtml}</span></div>` +
-            (isMod && uid !== currentUser.uid ? `<div class="user-mod-btns"><button class="btn btn-sec btn-sm m5" style="padding:1px 4px;font-size:9px;">5dk Mute</button><button class="btn btn-sec btn-sm m60" style="padding:1px 4px;font-size:9px;">1s Mute</button><button class="btn btn-danger btn-sm banb" style="padding:1px 4px;font-size:9px;">Ban</button></div>` : "");
-          div.querySelector(".user-top").onclick = () => { if (uid !== currentUser.uid) startPM(uid, u.nick); };
-          if (isMod && uid !== currentUser.uid) {
-            div.querySelector(".m5").onclick = () => set(ref(db, `rooms/${slug}/mutes/${uid}`), Date.now() + 5 * 60000);
-            div.querySelector(".m60").onclick = () => set(ref(db, `rooms/${slug}/mutes/${uid}`), Date.now() + 60 * 60000);
-            div.querySelector(".banb").onclick = async () => {
-              if (confirm(`${u.nick} banlansın mı?`)) {
-                await set(ref(db, `rooms/${slug}/bans/${uid}`), u.nick);
-                await remove(ref(db, `rooms/${slug}/online/${uid}`));
-              }
-            };
-          }
-          uList.appendChild(div);
-        });
-      });
-
-      // Mesajları Dinle (Arama + 24s Filtre + Yeni Mesaj Çizgisi + İstatistik)
-      const lastSeenKey = localStorage.getItem("lastSeen_" + slug) || "";
-      const sessionStart = Date.now();
-      const msgRef = ref(db, `rooms/${slug}/messages`);
-      const msgQ = query(msgRef, limitToLast(100));
-      activeListeners.push(msgQ);
-
-      onValue(msgQ, (snap) => {
-        const data = snap.val() || {};
-        cachedMessages = Object.entries(data);
-        renderMessages(lastSeenKey, sessionStart);
-      });
-    };
-
-    const renderMessages = (lastSeenKey = "", sessionStart = 0) => {
-      const box = $("messages"); box.innerHTML = "";
-      const now = Date.now();
-      let dividerAdded = false;
-      let lastMinCount = 0;
-
-      cachedMessages.forEach(([key, m]) => {
-        if (!m || m.hidden) return;
-        if (currentRoomMeta?.retention === "24h" && m.ts && now - m.ts > 86400000) return;
-        if (currentRoomMeta?.retention === "ephemeral" && m.ts && m.ts < sessionStart) return;
-        if (m.toId && m.toId !== currentUser.uid && m.uid !== currentUser.uid && !currentIsOwner) return;
-        if (searchTerm && !`${m.nick} ${m.text}`.toLowerCase().includes(searchTerm)) return;
-        if (m.ts && now - m.ts < 60000) lastMinCount++;
-
-        if (lastSeenKey && !dividerAdded && key > lastSeenKey && m.uid !== currentUser.uid) {
-          const dv = document.createElement("div"); dv.className = "new-divider"; dv.textContent = "Yeni Mesajlar";
-          box.appendChild(dv); dividerAdded = true;
-        }
-
-        const rk = currentRoomRanks[m.uid];
-        const rkHtml = rk ? `<span class="msg-rank" style="background:${escapeHtml(rk.color)}">${escapeHtml(rk.label)}</span>` : "";
-        const isMine = m.uid === currentUser.uid;
-        const myTag = "@" + (userProfile.nick || "").toLowerCase();
-        const isMentioned = myTag.length > 1 && (m.text || "").toLowerCase().includes(myTag) && !isMine;
-
-        const div = document.createElement("div");
-        div.className = "msg" + (isMine ? " mine" : "") + (m.toId ? " pm" : "") + (isMentioned ? " mentioned" : "") + (m.bubbleStyle === "grad" ? " bubble-grad" : "");
-        if (m.bubbleBorder) div.style.borderColor = m.bubbleBorder;
-        if (m.font) div.style.fontFamily = m.font;
-
-        const t = m.ts ? new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "";
-        const ed = m.edited ? ` <small style="color:var(--muted);">(düzenlendi)</small>` : "";
-        let reactHtml = `<div class="reactions">`;
-        REACT_LIST.forEach(em => {
-          const ru = m.reactions?.[em] || {};
-          const cnt = Object.keys(ru).length;
-          reactHtml += `<button class="react-pill ${ru[currentUser.uid] ? 'me' : ''}" data-em="${em}">${em}${cnt ? ' ' + cnt : ''}</button>`;
-        });
-        reactHtml += `</div>`;
-
-        div.innerHTML = `
-          ${renderAvatarHtml(m.nick, m.color, m.avatar, 28)}
-          <div class="msg-body">
-            <div class="msg-head">
-              <div><span class="msg-user" style="color:${escapeHtml(m.color)}">${escapeHtml(m.nick)}</span>${rkHtml}<span class="msg-time">${t}</span></div>
-              <div class="msg-actions">
-                <button class="act-btn reply-btn" title="Yanıtla">↩️</button>
-                <button class="act-btn edit-btn" title="Düzenle">✏️</button>
-                <button class="act-btn rep-btn" title="Raporla">🚩</button>
-                <button class="act-btn pin-btn" title="Sabitle">📌</button>
-                <button class="act-btn del-btn" title="Sil" style="color:var(--danger);">🗑️</button>
-              </div>
-            </div>
-            ${m.replyTo ? `<div class="reply-quote"><b>${escapeHtml(m.replyTo.nick)}:</b> ${escapeHtml(m.replyTo.text)}</div>` : ""}
-            <div>${formatMessageText(m.text)}${ed}</div>
-            ${reactHtml}
-          </div>`;
-
-        div.querySelector(".msg-user").onclick = () => { if (!isMine) startPM(m.uid, m.nick); };
-        div.querySelector(".reply-btn").onclick = () => startReply(m.nick, m.text);
-        div.querySelector(".edit-btn").onclick = () => { editingKey = key; $("msgInput").value = m.text; $("msgInput").focus(); };
-        div.querySelector(".pin-btn").onclick = () => { if (currentIsOwner) set(ref(db, `rooms/${currentRoom}/pinned`), { nick: m.nick, text: m.text.slice(0, 120) }); };
-        div.querySelector(".del-btn").onclick = () => { if (currentIsMod) remove(ref(db, `rooms/${currentRoom}/messages/${key}`)); };
-        div.querySelector(".rep-btn").onclick = async () => {
-          const repRef = ref(db, `rooms/${currentRoom}/reports/${key}`);
-          const s = await get(repRef);
-          const reporters = (s.val()?.reporters) || {};
-          reporters[currentUser.uid] = true;
-          const cnt = Object.keys(reporters).length;
-          await set(repRef, { nick: m.nick, text: m.text.slice(0, 80), count: cnt, reporters });
-          if (cnt >= 3) {
-            await update(ref(db, `rooms/${currentRoom}/messages/${key}`), { hidden: true });
-            await set(ref(db, `rooms/${currentRoom}/mutes/${m.uid}`), Date.now() + 5 * 60000);
-          }
-          alert("Rapor gönderildi.");
-        };
-        div.querySelectorAll(".react-pill").forEach(b => {
-          b.onclick = () => {
-            const rr = ref(db, `rooms/${currentRoom}/messages/${key}/reactions/${b.dataset.em}/${currentUser.uid}`);
-            b.classList.contains("me") ? remove(rr) : set(rr, true);
-          };
-        });
-        box.appendChild(div);
-      });
-
-      if (cachedMessages.length) localStorage.setItem("lastSeen_" + currentRoom, cachedMessages[cachedMessages.length - 1][0]);
-      $("chatStats").textContent = lastMinCount >= 10 ? `🔥 ${lastMinCount}/dk` : lastMinCount >= 3 ? `⚡ ${lastMinCount}/dk` : `❄️ ${lastMinCount}/dk`;
-      box.scrollTop = box.scrollHeight;
-    };
-
-    // Arama
-    $("btnSearchToggle").onclick = () => $("search-bar").classList.toggle("open");
-    $("searchInput").oninput = (e) => { searchTerm = e.target.value.toLowerCase(); renderMessages(); };
-    $("btnSearchClear").onclick = () => { $("searchInput").value = ""; searchTerm = ""; renderMessages(); $("search-bar").classList.remove("open"); };
-
-    function startPM(uid, nick) { pmTarget = { id: uid, nick }; $("pm-label").textContent = `Özel: @${nick}`; $("pm-banner").style.display = "flex"; $("msgInput").focus(); }
-    $("pm-cancel").onclick = () => { pmTarget = null; $("pm-banner").style.display = "none"; };
-    function startReply(nick, text) { replyTarget = { nick, text: (text || "").slice(0, 60) }; $("reply-label").textContent = `Yanıt: ${nick}`; $("reply-banner").style.display = "flex"; $("msgInput").focus(); }
-    $("reply-cancel").onclick = () => { replyTarget = null; $("reply-banner").style.display = "none"; };
-
-    $("composer").onsubmit = async (e) => {
-      e.preventDefault();
-      if (!currentRoom || !currentUser) return;
-      const text = $("msgInput").value.trim(); if (!text) return;
-
-      // Mute Kontrolü
-      if (!currentIsMod) {
-        const mSnap = await get(ref(db, `rooms/${currentRoom}/mutes/${currentUser.uid}`));
-        if (mSnap.exists() && mSnap.val() > Date.now()) {
-          alert(`Susturuldunuz! Kalan süre: ${Math.ceil((mSnap.val() - Date.now()) / 60000)} dakika.`);
-          return;
-        }
-      }
-
-      // Mesaj Düzenleme (Edit)
-      if (editingKey) {
-        await update(ref(db, `rooms/${currentRoom}/messages/${editingKey}`), { text, edited: true });
-        editingKey = null; $("msgInput").value = ""; return;
-      }
-
-      await push(ref(db, `rooms/${currentRoom}/messages`), {
-        uid: currentUser.uid, nick: userProfile.nick, color: userProfile.color,
-        avatar: userProfile.avatar || "", bubbleStyle: userProfile.bubbleStyle || "default",
-        bubbleBorder: userProfile.bubbleBorder || "#2f2f38", font: userProfile.font || "inherit",
-        text: text.slice(0, 300), replyTo: replyTarget, toId: pmTarget?.id || null, toNick: pmTarget?.nick || null,
-        ts: serverTimestamp()
-      });
-
-      // Otomatik FAQ Botu Kontrolü
-      if (currentRoomMeta?.faq && text.startsWith("!")) {
-        const lines = currentRoomMeta.faq.split("\n");
-        const cmd = text.split(" ")[0].toLowerCase();
-        for (const l of lines) {
-          const [k, ...v] = l.split("=");
-          if (k && k.trim().toLowerCase() === cmd && v.length) {
-            await push(ref(db, `rooms/${currentRoom}/messages`), {
-              uid: "faqbot", nick: "🤖 Bot", color: "#4fc3f7", text: v.join("=").trim(), ts: serverTimestamp()
-            });
-            break;
-          }
-        }
-      }
-
-      $("msgInput").value = ""; emojiBar.classList.remove("open");
-      replyTarget = null; $("reply-banner").style.display = "none";
-    };
-
-    $("btnSound").textContent = soundOn ? "🔊" : "🔇";
-    $("btnSound").onclick = () => { soundOn = !soundOn; localStorage.setItem("ch_sound", soundOn ? "1" : "0"); $("btnSound").textContent = soundOn ? "🔊" : "🔇"; };
-    $("btnUsers").onclick = () => $("users-panel").classList.toggle("open");
-  </script>
+  <!-- MODALLAR -->
+  <div class="modal-bg" id="createModal"><div class="modal"><h3>Yeni Kanal</h3><div class="field"><label>Kısa Ad</label><input id="newRoomSlug" type="text" /></div><div class="field"><label>Başlık</label><input id="newRoomTitle" type="text" /></div><div class="field"><label>Şifre</label><input id="newRoomPass" type="text" /></div><div style="display:flex;gap:8px;"><button class="btn btn-sec" style="flex:1;" onclick="closeModal('createModal')">İptal</button><button class="btn btn-primary" style="flex:1;" id="btnConfirmCreate">Oluştur</button></div><div class="err" id="createErr"></div></div></div>
+  <div class="modal-bg" id="joinModal"><div class="modal"><h3>Kanala Katıl</h3><div class="field"><label>Kanal Adı</label><input id="joinSlug" type="text" /></div><div style="display:flex;gap:8px;"><button class="btn btn-sec" style="flex:1;" onclick="closeModal('joinModal')">İptal</button><button class="btn btn-primary" style="flex:1;" id="btnConfirmJoin">Gir</button></div></div></div>
+  <div class="modal-bg" id="dmChatModal"><div class="modal"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><h3 id="dmChatTitle" style="margin:0;">DM</h3><button class="btn btn-sec btn-sm" onclick="closeModal('dmChatModal')">✕</button></div><div id="dmMessagesBox" style="max-height:260px;overflow-y:auto;margin-bottom:8px;"></div><form id="dmSendForm" style="display:flex;gap:6px;"><input id="dmMsgInput" type="text" placeholder="Mesaj..." /><button class="btn btn-primary btn-sm" type="submit">Gönder</button></form></div></div>
+
+  <script type="module" src="app.js"></script>
 </body>
 </html>
