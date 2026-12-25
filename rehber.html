@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="style.css" />
+  <title>MiniChatango — Özellikler ve Kullanım Rehberi</title>
+  <style>
+    .guide-group { margin-bottom: 24px; }
+    .guide-group h2 { font-size: 16px; color: var(--accent); margin: 0 0 10px; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+    .guide-item { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 8px; }
+    .guide-item b { display: block; font-size: 14px; margin-bottom: 4px; color: var(--text); }
+    .guide-item p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.55; }
+    .guide-item code { background: var(--panel-light); color: var(--text); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand" onclick="location.href='index.html'">← MiniChatango</div>
+    <div class="nav-btns">
+      <a class="btn btn-primary btn-sm" href="index.html">Ana Sayfaya Dön</a>
+    </div>
+  </div>
+
+  <div class="container" style="max-width:780px;">
+    <h1 style="font-size:24px; margin:0 0 6px;">Özellikler ve Kullanım Rehberi</h1>
+    <p style="color:var(--muted); font-size:13px; margin:0 0 22px;">Platformdaki her özelliğin ne işe yaradığını ve nasıl kullanıldığını aşağıda bulabilirsin.</p>
+
+    <div class="guide-group">
+      <h2>💬 Sohbet & İletişim</h2>
+      <div class="guide-item">
+        <b>@Kullanıcı Adı Sistemi & E-posta</b>
+        <p>Karmaşık UID kodları yerine herkesin benzersiz bir kullanıcı adı (örn. <code>ahmet_34</code>) vardır. Üye olurken e-posta adresin profiline kaydedilir; giriş yaparken ise sadece kullanıcı adın ve şifren yeterlidir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Özel Mesaj (DM) Gelen Kutusu & Görüldü (✓✓)</b>
+        <p>Kişi çevrimdışıyken bile mesaj almanı sağlar. Dashboard'daki <b>Mesajlarım</b> butonundan veya odada birinin ismine tıklayarak başlatılır. Karşı taraf mesajı okuduğunda tek tik mavi çift tike dönüşür.</p>
+      </div>
+      <div class="guide-item">
+        <b>Yanıtlama, Düzenleme & Arama</b>
+        <p>Her mesajın sağındaki <code>↩️</code> ile alıntılı cevap verebilir, kendi mesajındaki <code>✏️</code> ile yazım hatasını düzeltebilirsin. Üst bardaki <code>🔍</code> butonu eski mesaj ve kullanıcılar arasında anlık arama yapar.</p>
+      </div>
+      <div class="guide-item">
+        <b>YouTube, TikTok & Görsel Ön İzleme</b>
+        <p>Sohbete yapıştırılan <code>.jpg</code>, <code>.png</code>, <code>.gif</code>, <code>.webp</code> linkleri doğrudan resim olarak açılır. YouTube ve TikTok linkleri ise otomatik tıklanabilir mini kartlara dönüşür.</p>
+      </div>
+      <div class="guide-item">
+        <b>Kayan Duyuru Çubuğu (Ticker) & Sabit Mesaj (Pin)</b>
+        <p>Kanal sahibi <b>Yönetim Paneli → Kayan Duyuru Çubuğu</b> alanına yazdığı metni sohbetin üstünde akıcı olarak gösterir. Önemli bir mesajı ise <code>📌</code> butonuyla en üste sabitleyebilir.</p>
+      </div>
+    </div>
+
+    <div class="guide-group">
+      <h2>🛡️ Güvenlik & Moderasyon</h2>
+      <div class="guide-item">
+        <b>Akıllı Anti-Flood & Spam Engeli</b>
+        <p>3 saniye içinde 4 mesaj atan kullanıcılar otomatik olarak 30 saniye, tekrarlarsa 5 dakika susturulur. Aynı mesajın peş peşe atılması ve uzun harf tekrarları (<code>aaaaaaaa</code>) otomatik engellenir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Cihaz Parmak İzi Ban Koruması</b>
+        <p>Bir kullanıcı banlandığında tarayıcı/cihaz kimliği de kara listeye alınır; böylece yeni bir kullanıcı adı veya misafir girişiyle aynı odaya dönmesi engellenir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Yeni Üye "Çaylak" Koruması</b>
+        <p>Yönetim panelinden açıldığında, odaya yeni katılan üyeler ilk 5 dakika boyunca link veya görsel paylaşamaz; sadece metin yazabilir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Audit Log (Moderatör İşlem Geçmişi) & Geri Al (Undo)</b>
+        <p>Silinen mesajlar, mute/ban ve rütbe atamaları <b>Yönetim Paneli → Audit Log</b> bölümünde saat bilgisiyle kayıt altına alınır. Yanlışlıkla silinen bir mesaj 5 saniye içinde alttaki <b>Geri Al</b> butonuyla kurtarılabilir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Zamanlanmış Oda Kilidi & Kelime Filtresi</b>
+        <p>Yönetim panelinden belirlediğin açılış/kapanış saatleri dışında oda otomatik kilitlenir. Yasaklı kelimeleri virgülle yazarak ve link engelleme kutucuğunu işaretleyerek sohbeti temiz tutabilirsin.</p>
+      </div>
+    </div>
+
+    <div class="guide-group">
+      <h2>🧭 Topluluk, Bot & PRO</h2>
+      <div class="guide-item">
+        <b>Keşfet & Sessiz İzleyici (Lurker) Sayısı</b>
+        <p>Şifresiz tüm odalar canlı kişi sayısına göre Dashboard'daki <b>Keşfet</b> bölümünde listelenir. Sağdaki <code>👥</code> kişi paneli kaç kişinin aktif yazdığını, kaç kişinin sessizce izlediğini gösterir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Özel Rütbe (Tag) & Moderatör Atama</b>
+        <p>Yönetim panelinden kullanıcı adını yazarak <b>VIP</b>, <b>Kral</b> gibi renkli etiketler verebilir veya güvenilir üyelere mesaj silme/mute/ban yetkisi devredebilirsin.</p>
+      </div>
+      <div class="guide-item">
+        <b>Otomatik FAQ Botu & Hızlı Şablonlar</b>
+        <p>Yönetim panelindeki FAQ kutusuna <code>!kurallar=Küfür yasaktır.</code> formatında komut ekle; üyeler <code>!kurallar</code> yazdığında anında yanıt verilir.</p>
+      </div>
+      <div class="guide-item">
+        <b>Misafir Girişi, Tema, PWA & Kendi Domainin (PRO)</b>
+        <p>İsteğe bağlı üyeliksiz giriş açabilir, karanlık/aydınlık tema değiştirebilir, tarayıcıdan <b>Ana Ekrana Ekle</b> diyerek mobil uygulama gibi kullanabilirsin. PRO kullanıcılar Vercel üzerinden <code>sohbet.seninsiten.com</code> gibi kendi domainlerini bağlayabilir.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
