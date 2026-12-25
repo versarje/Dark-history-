@@ -39,6 +39,7 @@ let floodStrikes = 0;
 let lastMsgText = "";
 
 const isSuperAdmin = () => !isGuest && currentUsername === SUPER_ADMIN_USERNAME;
+const emailToKey = (em) => (em || "").toLowerCase().replace(/\./g, ",").replace(/[#$[\]]/g, "_");
 
 if (localStorage.getItem("ch_theme") === "light") document.body.classList.add("light-theme");
 window.toggleTheme = () => {
@@ -99,10 +100,13 @@ $("authForm").onsubmit = async (e) => {
     if (authMode === "register") {
       const realEmail = $("authEmail").value.trim().toLowerCase();
       if (!realEmail || !realEmail.includes("@")) { $("authErr").textContent = "Geçerli bir e-posta adresi gir."; return; }
+      const emailKey = emailToKey(realEmail);
       if ((await get(ref(db, `usernames/${uname}`))).exists()) { $("authErr").textContent = "Bu kullanıcı adı zaten alınmış."; return; }
+      if ((await get(ref(db, `contactEmails/${emailKey}`))).exists()) { $("authErr").textContent = "Bu e-posta adresi ile zaten bir hesap var."; return; }
       const nick = $("authNick").value.trim().slice(0, 20) || uname;
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await set(ref(db, `usernames/${uname}`), cred.user.uid);
+      await set(ref(db, `contactEmails/${emailKey}`), uname);
       await set(ref(db, `users/${uname}`), {
         username: uname, nick, contactEmail: realEmail, color: "#ff7043", avatar: "",
         uid: cred.user.uid, deviceId: MY_DEVICE_ID, createdAt: serverTimestamp()
@@ -138,7 +142,6 @@ onAuthStateChanged(auth, async (user) => {
     const pSnap = await get(ref(db, `users/${currentUsername}`));
     userProfile = pSnap.exists() ? pSnap.val() : { username: currentUsername, nick: currentUsername, color: "#ff7043" };
 
-    // Genel Ban Kontrolü
     if (userProfile.globalBanned && currentUsername !== SUPER_ADMIN_USERNAME) {
       alert("Hesabınız genel yönetici tarafından yasaklanmıştır.");
       await signOut(auth);
@@ -373,18 +376,36 @@ async function renderAdmUsers() {
     const u = users[uname] || {};
     const banned = !!u.globalBanned;
     const isMe = uname === SUPER_ADMIN_USERNAME;
+    const createdStr = u.createdAt ? new Date(u.createdAt).toLocaleString("tr-TR") : "Bilinmiyor";
+    const ownedList = u.ownedRooms ? Object.keys(u.ownedRooms).map(s => "#" + s).join(", ") : "Yok";
+    const friendCnt = u.friends ? Object.keys(u.friends).length : 0;
+    const curRoom = u.currentRoom ? `#${escapeHtml(u.currentRoom)}` : "Çevrimdışı";
     return `
-      <div class="list-row" style="flex-wrap:wrap;">
-        <div>
-          <b>@${escapeHtml(uname)}</b> ${isMe ? `<span class="tag owner">Süper Admin</span>` : ""} ${banned ? `<span class="tag" style="color:#f87171;">BANLI</span>` : ""}
-          <div style="font-size:11px; color:var(--text-faint);">${escapeHtml(u.nick || uname)} ${u.contactEmail ? "• " + escapeHtml(u.contactEmail) : ""}</div>
-        </div>
-        ${isMe ? "" : `
-          <div style="display:flex; gap:4px;">
-            <button class="btn btn-sec btn-sm" onclick="admToggleUserBan('${escapeHtml(uname)}', ${!banned})">${banned ? "Ban Kaldır" : "Banla"}</button>
-            <button class="btn btn-danger btn-sm" onclick="admDeleteUser('${escapeHtml(uname)}')">Sil</button>
+      <div class="list-row" style="flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:6px;">
+          <div>
+            <b>@${escapeHtml(uname)}</b>
+            ${isMe ? `<span class="tag owner">Süper Admin</span>` : ""}
+            ${banned ? `<span class="tag" style="color:#f87171;">BANLI</span>` : ""}
+            ${u.dnd ? `<span class="tag">DND</span>` : ""}
           </div>
-        `}
+          ${isMe ? "" : `
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sec btn-sm" onclick="admToggleUserBan('${escapeHtml(uname)}', ${!banned})">${banned ? "Ban Kaldır" : "Banla"}</button>
+              <button class="btn btn-danger btn-sm" onclick="admDeleteUser('${escapeHtml(uname)}')">Sil</button>
+            </div>
+          `}
+        </div>
+        <div style="font-size:11px; color:var(--text-soft); line-height:1.55; display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:4px 12px;">
+          <div><b>Nick:</b> ${escapeHtml(u.nick || uname)}</div>
+          <div><b>E-posta:</b> ${escapeHtml(u.contactEmail || "Yok")}</div>
+          <div><b>Durum / Oda:</b> ${curRoom}</div>
+          <div><b>Kayıt:</b> ${escapeHtml(createdStr)}</div>
+          <div><b>Sahip Olduğu Odalar:</b> ${escapeHtml(ownedList)}</div>
+          <div><b>Arkadaş Sayısı:</b> ${friendCnt}</div>
+          <div style="word-break:break-all;"><b>Cihaz ID:</b> ${escapeHtml(u.deviceId || "Yok")}</div>
+          <div style="word-break:break-all;"><b>UID:</b> ${escapeHtml(u.uid || "Yok")}</div>
+        </div>
       </div>
     `;
   }).join("");
@@ -399,6 +420,9 @@ window.admToggleUserBan = async (uname, banState) => {
 window.admDeleteUser = async (uname) => {
   if (!confirm(`@${uname} kullanıcısı kalıcı olarak silinsin mi?`)) return;
   try {
+    const uSnap = await get(ref(db, `users/${uname}`));
+    const cEmail = uSnap.val()?.contactEmail;
+    if (cEmail) await remove(ref(db, `contactEmails/${emailToKey(cEmail)}`));
     await remove(ref(db, `users/${uname}`));
     await remove(ref(db, `usernames/${uname}`));
     renderAdmUsers();
