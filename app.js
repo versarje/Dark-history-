@@ -9,7 +9,7 @@ import {
 import { auth, db, $, sanitizeUser, sanitizeSlug, escapeHtml, userToEmail, MY_DEVICE_ID } from "./config.js";
 
 // ==================== SÜPER ADMİN AYARI ====================
-const SUPER_ADMIN_USERNAME = "versarje"; // <-- BURAYA KENDİ KULLANICI ADINI (KÜÇÜK HARF) YAZ
+const SUPER_ADMIN_USERNAME = "versarje";
 
 let currentUser = null;
 let currentUsername = "";
@@ -245,7 +245,6 @@ window.openAdminPanel = async () => {
   await Promise.all([renderAdmDiscover(), renderAdmChannels(), renderAdmUsers()]);
 };
 
-
 async function renderAdmDiscover() {
   const box = $("admDiscoverList");
   if (!box) return;
@@ -272,7 +271,7 @@ async function renderAdmDiscover() {
   }
 }
 
-// Butonlara doğrudan kutu üzerinden event delegation bağla (önbellek ve modül sorununu çözer)
+// Butonlara doğrudan kutu üzerinden event delegation bağla
 if ($("admDiscoverList")) {
   $("admDiscoverList").onclick = async (e) => {
     const btn = e.target.closest("button[data-act]");
@@ -335,17 +334,6 @@ window.removeDiscover = async (idx) => {
     if (list.length) await set(ref(db, "settings/discoverOrder"), list);
     else await remove(ref(db, "settings/discoverOrder"));
     await renderAdmDiscover();
-  } catch (e) { alert("Silme hatası: " + e.message); }
-};
-
-window.removeDiscover = async (idx) => {
-  try {
-    const snap = await get(ref(db, "settings/discoverOrder"));
-    const list = (snap.exists() ? Object.values(snap.val()) : []).filter(Boolean);
-    list.splice(idx, 1);
-    if (list.length) await set(ref(db, "settings/discoverOrder"), list);
-    else await remove(ref(db, "settings/discoverOrder"));
-    renderAdmDiscover();
   } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
