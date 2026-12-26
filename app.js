@@ -89,7 +89,6 @@ const logAudit = (roomSlug, action) => {
 
 const formatMessageText = (rawText) => {
   let out = escapeHtml(rawText || "");
-  // @etiket vurgulama
   out = out.replace(/(^|\s)(@[a-zA-Z0-9_]+)/g, `$1<span style="background:rgba(255,152,0,0.22);color:#ffb74d;padding:0 4px;border-radius:4px;font-weight:600;">$2</span>`);
   const imgM = (rawText || "").match(/(https?:\/\/[^\s]+\.(?:jpg|jpeg|png|gif|webp)(?:\?[^\s]*)?)/i);
   if (imgM) out += `<img class="chat-img" src="${escapeHtml(imgM[0])}" loading="lazy" alt="görsel" />`;
@@ -127,6 +126,37 @@ const ensureTypingBar = () => {
   }
   return bar;
 };
+
+// EKSİK KULLANICI ALANLARINI OTOMATİK TAMAMLAMA
+async function ensureCompleteUserProfile(uname, user, existingData) {
+  const data = existingData || {};
+  const patch = {};
+  if (!data.username) patch.username = uname;
+  if (!data.nick) patch.nick = uname;
+  if (!data.color) patch.color = "#ff7043";
+  if (data.avatar === undefined) patch.avatar = "";
+  if (!data.uid && user?.uid) patch.uid = user.uid;
+  if (!data.deviceId && MY_DEVICE_ID) patch.deviceId = MY_DEVICE_ID;
+  if (!data.createdAt) patch.createdAt = serverTimestamp();
+
+  const merged = { ...data, ...patch };
+  if (Object.keys(patch).length > 0) {
+    try {
+      await update(ref(db, `users/${uname}`), patch);
+    } catch (e) {
+      console.warn("Profil otomatik tamamlama hatası:", e);
+    }
+  }
+  try {
+    const uRef = ref(db, `usernames/${uname}`);
+    if (!(await get(uRef)).exists() && user?.uid) {
+      await set(uRef, user.uid);
+    }
+  } catch (e) {
+    console.warn("usernames tamamlama hatası:", e);
+  }
+  return merged;
+}
 
 // AUTH
 let authMode = "login";
@@ -193,7 +223,8 @@ onAuthStateChanged(auth, async (user) => {
     }
     isGuest = false; currentUser = user; currentUsername = user.email.split("@")[0];
     const pSnap = await get(ref(db, `users/${currentUsername}`));
-    userProfile = pSnap.exists() ? pSnap.val() : { username: currentUsername, nick: currentUsername, color: "#ff7043" };
+    const existing = pSnap.exists() ? pSnap.val() : null;
+    userProfile = await ensureCompleteUserProfile(currentUsername, user, existing);
 
     if (userProfile.globalBanned && currentUsername !== SUPER_ADMIN_USERNAME) {
       alert("Hesabınız genel yönetici tarafından yasaklanmıştır.");
@@ -201,7 +232,6 @@ onAuthStateChanged(auth, async (user) => {
       return;
     }
 
-    if (!pSnap.exists()) await set(ref(db, `users/${currentUsername}`), userProfile);
     if (targetRoom) enterRoom(targetRoom); else goDashboard();
   } catch (err) {
     alert("Giriş hatası: " + err.message);
