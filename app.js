@@ -255,42 +255,46 @@ async function renderAdmDiscover() {
     const snap = await get(ref(db, "settings/discoverOrder"));
     const raw = snap.exists() ? snap.val() : null;
     const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
+    box.innerHTML = "";
     if (!list.length) {
       box.innerHTML = `<div class="empty">Sıralı liste boş. Şifresiz tüm kanallar otomatik listeleniyor.</div>`;
       return;
     }
-    box.innerHTML = list.map((slug, i) => `
-      <div class="list-row">
-        <span><b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}</span>
-        <div style="display:flex; gap:4px;">
-          <button type="button" class="btn btn-sec btn-sm disc-up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button type="button" class="btn btn-sec btn-sm disc-down" data-idx="${i}" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
-          <button type="button" class="btn btn-danger btn-sm disc-del" data-idx="${i}">Sil</button>
-        </div>
-      </div>
-    `).join("");
 
-    // Her çizimde butonları doğrudan bağla (kesin çalışır)
-    box.querySelectorAll(".disc-up").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        moveDiscover(Number(btn.dataset.idx), -1);
-      });
-    });
-    box.querySelectorAll(".disc-down").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        moveDiscover(Number(btn.dataset.idx), 1);
-      });
-    });
-    box.querySelectorAll(".disc-del").forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.preventDefault();
-        e.stopPropagation();
-        removeDiscover(Number(btn.dataset.idx));
-      });
+    list.forEach((slug, i) => {
+      const row = document.createElement("div");
+      row.className = "list-row";
+
+      const label = document.createElement("span");
+      label.innerHTML = `<b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}`;
+
+      const actions = document.createElement("div");
+      actions.style.display = "flex";
+      actions.style.gap = "4px";
+
+      const upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.className = "btn btn-sec btn-sm";
+      upBtn.textContent = "↑";
+      upBtn.disabled = i === 0;
+      upBtn.onclick = () => window.moveDiscover(i, -1);
+
+      const downBtn = document.createElement("button");
+      downBtn.type = "button";
+      downBtn.className = "btn btn-sec btn-sm";
+      downBtn.textContent = "↓";
+      downBtn.disabled = i === list.length - 1;
+      downBtn.onclick = () => window.moveDiscover(i, 1);
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn btn-danger btn-sm";
+      delBtn.textContent = "Sil";
+      delBtn.onclick = () => window.removeDiscover(i);
+
+      actions.append(upBtn, downBtn, delBtn);
+      row.append(label, actions);
+      box.appendChild(row);
     });
   } catch (e) {
     box.innerHTML = `<div class="empty">Okuma hatası: ${escapeHtml(e.message)}</div>`;
