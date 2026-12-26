@@ -937,7 +937,10 @@ const renderMessages = () => {
 
     div.querySelector(".msg-user").onclick = () => { if (!isMine) startPM(m.username); };
     div.querySelector(".reply-btn").onclick = () => { replyTarget = { user: m.username, text: m.text.slice(0, 60) }; $("reply-label").textContent = `Yanıt: @${m.username}`; $("reply-banner").style.display = "flex"; };
-    div.querySelector(".edit-btn").onclick = () => { editingKey = key; $("msgInput").value = m.text; $("msgInput").focus(); };
+    div.querySelector(".edit-btn").onclick = () => {
+      if (!isMine && !currentIsMod) { alert("Sadece kendi mesajınızı düzenleyebilirsiniz."); return; }
+      editingKey = key; $("msgInput").value = m.text; $("msgInput").focus();
+    };
     div.querySelector(".pin-btn").onclick = async () => {
       if (!currentIsMod) { alert("Mesaj sabitlemek için moderatör veya oda sahibi olmalısınız."); return; }
       await set(ref(db, `rooms/${currentRoom}/pinned`), { user: m.username, text: m.text.slice(0, 140), by: currentUsername, ts: serverTimestamp() });
