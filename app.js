@@ -29,8 +29,11 @@ let replyTarget = null;
 let editingKey = null;
 let searchTerm = "";
 let cachedMessages = [];
+let lastMsgCount = 0;
+let initialMsgLoaded = false;
 let lastDeletedMsg = null;
 let undoTimer = null;
+let typingTimer = null;
 let activeListeners = [];
 let activeDMPartner = null;
 let soundOn = localStorage.getItem("ch_sound") !== "0";
@@ -39,8 +42,32 @@ let msgTimestamps = [];
 let floodStrikes = 0;
 let lastMsgText = "";
 
+let cachedAdmChannels = [];
+let cachedAdmUsers = [];
+
 const isSuperAdmin = () => !isGuest && currentUsername === SUPER_ADMIN_USERNAME;
 const emailToKey = (em) => (em || "").toLowerCase().replace(/\./g, ",").replace(/[#$[\]]/g, "_");
+
+// Harici MP3 gerektirmeyen Web Audio API bildirim sesi
+const playBeep = (isMention = false) => {
+  if (!soundOn || userProfile?.dnd) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = isMention ? "triangle" : "sine";
+    osc.frequency.setValueAtTime(isMention ? 880 : 520, ctx.currentTime);
+    if (isMention) osc.frequency.setValueAtTime(1100, ctx.currentTime + 0.08);
+    gain.gain.setValueAtTime(0.06, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.2);
+  } catch {}
+};
 
 if (localStorage.getItem("ch_theme") === "light") document.body.classList.add("light-theme");
 window.toggleTheme = () => {
@@ -62,6 +89,8 @@ const logAudit = (roomSlug, action) => {
 
 const formatMessageText = (rawText) => {
   let out = escapeHtml(rawText || "");
+  // @etiket vurgulama
+  out = out.replace(/(^|\s)(@[a-zA-Z0-9_]+)/g, `$1<span style="background:rgba(255,152,0,0.22);color:#ffb74d;padding:0 4px;border-radius:4px;font-weight:600;">$2</span>`);
   const imgM = (rawText || "").match(/(https?:\/\/[^\s]+\.(?:jpg|jpeg|png|gif|webp)(?:\?[^\s]*)?)/i);
   if (imgM) out += `<img class="chat-img" src="${escapeHtml(imgM[0])}" loading="lazy" alt="görsel" />`;
   const ytM = (rawText || "").match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
@@ -74,6 +103,29 @@ const formatMessageText = (rawText) => {
     out += `<a class="media-card" href="${escapeHtml(ttM[1])}" target="_blank" rel="noopener"><div class="media-card-info">🎵 TikTok Videosunu Aç</div></a>`;
   }
   return out;
+};
+
+// Dinamik UI Yardımcıları (Pin çubuğu, Yazıyor göstergesi)
+const ensurePinnedBar = () => {
+  let bar = $("pinned-msg-bar");
+  if (!bar && $("messages")) {
+    bar = document.createElement("div");
+    bar.id = "pinned-msg-bar";
+    bar.style.cssText = "display:none;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;background:rgba(255,152,0,0.14);border-bottom:1px solid rgba(255,152,0,0.35);font-size:12px;";
+    $("messages").parentNode.insertBefore(bar, $("messages"));
+  }
+  return bar;
+};
+
+const ensureTypingBar = () => {
+  let bar = $("typing-indicator-bar");
+  if (!bar && $("composer")) {
+    bar = document.createElement("div");
+    bar.id = "typing-indicator-bar";
+    bar.style.cssText = "display:none;padding:2px 12px;font-size:11px;color:var(--muted,#aaa);font-style:italic;";
+    $("composer").parentNode.insertBefore(bar, $("composer"));
+  }
+  return bar;
 };
 
 // AUTH
@@ -237,7 +289,7 @@ window.goDashboard = async () => {
   if (!finalList.length) {
     dList.innerHTML = `<div class="empty">Henüz herkese açık kanal yok.</div>`;
   } else {
-    finalList.forEach((r, idx) => {
+    finalList.forEach(r => {
       const isPinned = slotSlugs.includes(r.slug);
       const item = document.createElement("div"); item.className = "ch-item";
       item.innerHTML = `<div class="ch-meta"><h3>${isPinned ? "📌 " : ""}#${escapeHtml(r.slug)} <span class="tag live">● ${r.online}</span></h3><p>${escapeHtml(r.meta.title)}</p></div><button class="btn btn-sec btn-sm" onclick="enterRoom('${r.slug}')">Katıl</button>`;
@@ -298,17 +350,12 @@ async function renderAdmDiscover() {
             alert(`İşlem başarılı! Slot ${i} temizlendi.`);
           } else {
             const mSnap = await get(ref(db, `rooms/${slug}/meta`));
-            if (!mSnap.exists()) {
-              alert(`#${slug} kanalı bulunamadı!`);
-              return;
-            }
+            if (!mSnap.exists()) { alert(`#${slug} kanalı bulunamadı!`); return; }
             await set(ref(db, `settings/discoverSlots/${key}`), slug);
             alert(`İşlem başarılı! Slot ${i} → #${slug}`);
           }
           await renderAdmDiscover();
-        } catch (e) {
-          alert("Kaydetme hatası: " + e.message);
-        }
+        } catch (e) { alert("Kaydetme hatası: " + e.message); }
       };
 
       const clearBtn = document.createElement("button");
@@ -320,9 +367,7 @@ async function renderAdmDiscover() {
           await remove(ref(db, `settings/discoverSlots/${key}`));
           await renderAdmDiscover();
           alert(`İşlem başarılı! Slot ${i} boşaltıldı.`);
-        } catch (e) {
-          alert("Silme hatası: " + e.message);
-        }
+        } catch (e) { alert("Silme hatası: " + e.message); }
       };
 
       row.append(label, input, saveBtn, clearBtn);
@@ -333,7 +378,6 @@ async function renderAdmDiscover() {
   }
 }
 
-// Üstteki Ekle kutusu kanalı ilk boş slota ekler
 if ($("btnAdmDiscAdd")) {
   $("btnAdmDiscAdd").onclick = async () => {
     try {
@@ -346,16 +390,10 @@ if ($("btnAdmDiscAdd")) {
       const slots = slotSnap.exists() ? (slotSnap.val() || {}) : {};
       let targetKey = null;
       for (let i = 1; i <= SLOT_COUNT; i++) {
-        if (slots[`slot${i}`] === slug) {
-          alert(`#${slug} zaten Slot ${i} içinde.`);
-          return;
-        }
+        if (slots[`slot${i}`] === slug) { alert(`#${slug} zaten Slot ${i} içinde.`); return; }
         if (!targetKey && !slots[`slot${i}`]) targetKey = `slot${i}`;
       }
-      if (!targetKey) {
-        alert("5 slotun tamamı dolu! Önce bir slotu değiştirin veya silin.");
-        return;
-      }
+      if (!targetKey) { alert("5 slotun tamamı dolu! Önce bir slotu değiştirin veya silin."); return; }
       await set(ref(db, `settings/discoverSlots/${targetKey}`), slug);
       $("admDiscSlug").value = "";
       await renderAdmDiscover();
@@ -364,7 +402,6 @@ if ($("btnAdmDiscAdd")) {
   };
 }
 
-// Üstteki Temizle kutusu 5 slotun tamamını boşaltır
 if ($("btnAdmDiscClear")) {
   $("btnAdmDiscClear").onclick = async () => {
     if (!confirm("5 vitrin slotunun tamamı temizlensin mi?")) return;
@@ -376,44 +413,63 @@ if ($("btnAdmDiscClear")) {
   };
 }
 
+// ADMIN KANALLAR + ANLIK ARAMA
+const drawAdmChannels = (filter = "") => {
+  const box = $("admChannelsList");
+  if (!box) return;
+  const q = filter.toLowerCase().trim();
+  const filtered = cachedAdmChannels.filter(c =>
+    !q || c.slug.includes(q) || c.title.toLowerCase().includes(q) || c.owner.toLowerCase().includes(q)
+  );
+  if (!filtered.length) {
+    box.innerHTML = `<div class="empty">Eşleşen kanal bulunamadı.</div>`;
+    return;
+  }
+  box.innerHTML = filtered.map(c => `
+    <div class="list-row" style="flex-wrap:wrap;">
+      <div>
+        <b>#${escapeHtml(c.slug)}</b> ${c.banned ? `<span class="tag" style="color:#f87171;">YASAKLI</span>` : ""}
+        <div style="font-size:11px; color:var(--text-faint);">${escapeHtml(c.title)} • Kurucu: @${escapeHtml(c.owner)}</div>
+      </div>
+      <div style="display:flex; gap:4px; flex-wrap:wrap;">
+        <button class="btn btn-sec btn-sm" onclick="admToggleRoomBan('${escapeHtml(c.slug)}', ${!c.banned})">${c.banned ? "Yasağı Kaldır" : "Yasakla"}</button>
+        <button class="btn btn-sec btn-sm" onclick="admClearRoomMsgs('${escapeHtml(c.slug)}')">Mesajları Sil</button>
+        <button class="btn btn-danger btn-sm" onclick="admDeleteRoom('${escapeHtml(c.slug)}')">Kanalı Sil</button>
+      </div>
+    </div>
+  `).join("");
+};
+
 async function renderAdmChannels() {
   const box = $("admChannelsList");
   if (!box) return;
+  if (!$("admChSearchInput")) {
+    const inp = document.createElement("input");
+    inp.id = "admChSearchInput";
+    inp.type = "search";
+    inp.placeholder = "Kanal adı, başlık veya kurucu ara...";
+    inp.style.cssText = "width:100%;margin-bottom:8px;padding:7px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;";
+    inp.oninput = (e) => drawAdmChannels(e.target.value);
+    box.parentNode.insertBefore(inp, box);
+  }
   const snap = await get(ref(db, "rooms"));
-  if (!snap.exists()) { box.innerHTML = `<div class="empty">Kanal yok.</div>`; return; }
+  if (!snap.exists()) { cachedAdmChannels = []; drawAdmChannels(); return; }
   const rooms = snap.val();
-  box.innerHTML = Object.keys(rooms).map(slug => {
-    const r = rooms[slug] || {};
-    const m = r.meta || {};
-    const banned = !!m.globalBanned;
-    return `
-      <div class="list-row" style="flex-wrap:wrap;">
-        <div>
-          <b>#${escapeHtml(slug)}</b> ${banned ? `<span class="tag" style="color:#f87171;">YASAKLI</span>` : ""}
-          <div style="font-size:11px; color:var(--text-faint);">${escapeHtml(m.title || slug)} • Kurucu: @${escapeHtml(m.ownerUser || "?")}</div>
-        </div>
-        <div style="display:flex; gap:4px; flex-wrap:wrap;">
-          <button class="btn btn-sec btn-sm" onclick="admToggleRoomBan('${escapeHtml(slug)}', ${!banned})">${banned ? "Yasağı Kaldır" : "Yasakla"}</button>
-          <button class="btn btn-sec btn-sm" onclick="admClearRoomMsgs('${escapeHtml(slug)}')">Mesajları Sil</button>
-          <button class="btn btn-danger btn-sm" onclick="admDeleteRoom('${escapeHtml(slug)}')">Kanalı Sil</button>
-        </div>
-      </div>
-    `;
-  }).join("");
+  cachedAdmChannels = Object.keys(rooms).map(slug => {
+    const m = (rooms[slug] || {}).meta || {};
+    return { slug, title: m.title || slug, owner: m.ownerUser || "?", banned: !!m.globalBanned };
+  });
+  drawAdmChannels($("admChSearchInput")?.value || "");
 }
 
 window.admToggleRoomBan = async (slug, banState) => {
-  try {
-    await update(ref(db, `rooms/${slug}/meta`), { globalBanned: banState });
-    renderAdmChannels();
-  } catch (e) { alert("İşlem hatası: " + e.message); }
+  try { await update(ref(db, `rooms/${slug}/meta`), { globalBanned: banState }); renderAdmChannels(); }
+  catch (e) { alert("İşlem hatası: " + e.message); }
 };
 window.admClearRoomMsgs = async (slug) => {
   if (!confirm(`#${slug} kanalındaki tüm mesajlar silinsin mi?`)) return;
-  try {
-    await remove(ref(db, `rooms/${slug}/messages`));
-    alert("Mesajlar temizlendi.");
-  } catch (e) { alert("Silme hatası: " + e.message); }
+  try { await remove(ref(db, `rooms/${slug}/messages`)); alert("Mesajlar temizlendi."); }
+  catch (e) { alert("Silme hatası: " + e.message); }
 };
 window.admDeleteRoom = async (slug) => {
   if (!confirm(`#${slug} kanalı ve tüm mesajları kalıcı olarak silinsin mi?`)) return;
@@ -422,19 +478,23 @@ window.admDeleteRoom = async (slug) => {
     const owner = mSnap.val()?.ownerUser;
     await remove(ref(db, `rooms/${slug}`));
     if (owner) await remove(ref(db, `users/${owner}/ownedRooms/${slug}`));
-    renderAdmChannels();
-    renderAdmDiscover();
+    renderAdmChannels(); renderAdmDiscover();
   } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
-async function renderAdmUsers() {
+// ADMIN KULLANICILAR + ANLIK ARAMA
+const drawAdmUsers = (filter = "") => {
   const box = $("admUsersList");
   if (!box) return;
-  const snap = await get(ref(db, "users"));
-  if (!snap.exists()) { box.innerHTML = `<div class="empty">Kullanıcı yok.</div>`; return; }
-  const users = snap.val();
-  box.innerHTML = Object.keys(users).map(uname => {
-    const u = users[uname] || {};
+  const q = filter.toLowerCase().trim();
+  const filtered = cachedAdmUsers.filter(item =>
+    !q || item.uname.includes(q) || (item.u.nick || "").toLowerCase().includes(q) || (item.u.contactEmail || "").toLowerCase().includes(q)
+  );
+  if (!filtered.length) {
+    box.innerHTML = `<div class="empty">Eşleşen kullanıcı bulunamadı.</div>`;
+    return;
+  }
+  box.innerHTML = filtered.map(({ uname, u }) => {
     const banned = !!u.globalBanned;
     const isMe = uname === SUPER_ADMIN_USERNAME;
     const createdStr = u.createdAt ? new Date(u.createdAt).toLocaleString("tr-TR") : "Bilinmiyor";
@@ -470,13 +530,30 @@ async function renderAdmUsers() {
       </div>
     `;
   }).join("");
+};
+
+async function renderAdmUsers() {
+  const box = $("admUsersList");
+  if (!box) return;
+  if (!$("admUsrSearchInput")) {
+    const inp = document.createElement("input");
+    inp.id = "admUsrSearchInput";
+    inp.type = "search";
+    inp.placeholder = "Kullanıcı adı, nick veya e-posta ara...";
+    inp.style.cssText = "width:100%;margin-bottom:8px;padding:7px 10px;border-radius:6px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:12px;";
+    inp.oninput = (e) => drawAdmUsers(e.target.value);
+    box.parentNode.insertBefore(inp, box);
+  }
+  const snap = await get(ref(db, "users"));
+  if (!snap.exists()) { cachedAdmUsers = []; drawAdmUsers(); return; }
+  const users = snap.val();
+  cachedAdmUsers = Object.keys(users).map(uname => ({ uname, u: users[uname] || {} }));
+  drawAdmUsers($("admUsrSearchInput")?.value || "");
 }
 
 window.admToggleUserBan = async (uname, banState) => {
-  try {
-    await update(ref(db, `users/${uname}`), { globalBanned: banState });
-    renderAdmUsers();
-  } catch (e) { alert("İşlem hatası: " + e.message); }
+  try { await update(ref(db, `users/${uname}`), { globalBanned: banState }); renderAdmUsers(); }
+  catch (e) { alert("İşlem hatası: " + e.message); }
 };
 window.admDeleteUser = async (uname) => {
   if (!confirm(`@${uname} kullanıcısı kalıcı olarak silinsin mi?`)) return;
@@ -490,7 +567,7 @@ window.admDeleteUser = async (uname) => {
   } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
-// DM & ARKADAŞLAR
+// DM & ARKADAŞLAR (limitToLast(100) ile hızlı yükleme)
 $("btnNavDM").onclick = async () => {
   showView("view-dm");
   const box = $("dmThreadsList"); box.innerHTML = "";
@@ -508,7 +585,8 @@ $("btnNavDM").onclick = async () => {
 $("btnNewDM").onclick = () => { const uname = sanitizeUser(prompt("Mesaj atacağın kullanıcı adı:")); if (uname) openDMChat(uname); };
 window.openDMChat = (partner) => {
   activeDMPartner = partner; $("dmChatTitle").textContent = "DM: @" + partner; $("dmChatModal").classList.add("open");
-  onValue(ref(db, `dm/${currentUsername}/${partner}/messages`), (snap) => {
+  const dmQ = query(ref(db, `dm/${currentUsername}/${partner}/messages`), limitToLast(100));
+  onValue(dmQ, (snap) => {
     const box = $("dmMessagesBox"); box.innerHTML = "";
     Object.entries(snap.val() || {}).forEach(([k, m]) => {
       const d = document.createElement("div"); d.className = "dm-msg" + (m.from === currentUsername ? " mine" : "");
@@ -683,9 +761,14 @@ function cleanupRoomListeners() {
   activeListeners.forEach(r => off(r)); activeListeners = [];
   if (currentRoom && currentUsername) {
     remove(ref(db, `rooms/${currentRoom}/online/${currentUsername}`));
+    remove(ref(db, `rooms/${currentRoom}/typing/${currentUsername}`));
     if (!isGuest) update(ref(db, `users/${currentUsername}`), { currentRoom: null });
   }
+  const pb = $("pinned-msg-bar"); if (pb) pb.style.display = "none";
+  const tb = $("typing-indicator-bar"); if (tb) tb.style.display = "none";
   $("messages").innerHTML = "";
+  initialMsgLoaded = false;
+  lastMsgCount = 0;
 }
 window.leaveRoom = () => { history.replaceState(null, "", window.location.pathname); goDashboard(); };
 
@@ -731,6 +814,39 @@ window.enterRoom = async (slug) => {
 
   currentRoomRanks = (await get(ref(db, `rooms/${slug}/ranks`))).val() || {};
 
+  // Sabitlenmiş mesaj (Pin) dinleyicisi
+  const pinRef = ref(db, `rooms/${slug}/pinned`);
+  activeListeners.push(pinRef);
+  onValue(pinRef, (snap) => {
+    const bar = ensurePinnedBar();
+    if (!bar) return;
+    if (!snap.exists()) { bar.style.display = "none"; return; }
+    const p = snap.val();
+    bar.style.display = "flex";
+    bar.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">📌 <b>@${escapeHtml(p.user)}:</b> ${escapeHtml(p.text)}</span>` +
+      (currentIsMod ? `<button type="button" class="btn btn-sec btn-sm" id="btnUnpinMsg" style="padding:1px 6px;font-size:10px;">✕</button>` : "");
+    if (currentIsMod && $("btnUnpinMsg")) {
+      $("btnUnpinMsg").onclick = () => remove(ref(db, `rooms/${slug}/pinned`));
+    }
+  });
+
+  // Yazıyor... göstergesi dinleyicisi
+  const typRef = ref(db, `rooms/${slug}/typing`);
+  activeListeners.push(typRef);
+  onValue(typRef, (snap) => {
+    const bar = ensureTypingBar();
+    if (!bar) return;
+    const now = Date.now();
+    const who = Object.entries(snap.val() || {})
+      .filter(([u, ts]) => u !== currentUsername && typeof ts === "number" && now - ts < 5000)
+      .map(([u]) => "@" + u);
+    if (!who.length) { bar.style.display = "none"; }
+    else {
+      bar.style.display = "block";
+      bar.textContent = who.join(", ") + " yazıyor...";
+    }
+  });
+
   const myP = ref(db, `rooms/${slug}/online/${currentUsername}`);
   const oRef = ref(db, `rooms/${slug}/online`);
   onDisconnect(myP).remove();
@@ -769,7 +885,20 @@ window.enterRoom = async (slug) => {
 
   const msgQ = query(ref(db, `rooms/${slug}/messages`), limitToLast(100));
   activeListeners.push(msgQ);
-  onValue(msgQ, (snap) => { cachedMessages = Object.entries(snap.val() || {}); renderMessages(); });
+  onValue(msgQ, (snap) => {
+    const arr = Object.entries(snap.val() || {});
+    if (initialMsgLoaded && arr.length > lastMsgCount) {
+      const last = arr[arr.length - 1]?.[1];
+      if (last && last.username !== currentUsername) {
+        const isMention = (last.text || "").toLowerCase().includes("@" + currentUsername.toLowerCase());
+        playBeep(isMention);
+      }
+    }
+    initialMsgLoaded = true;
+    lastMsgCount = arr.length;
+    cachedMessages = arr;
+    renderMessages();
+  });
 };
 
 const renderMessages = () => {
@@ -782,10 +911,12 @@ const renderMessages = () => {
     if (m.ts && now - m.ts < 60000) lastMin++;
 
     const isMine = m.username === currentUsername;
+    const isMentioned = !isMine && (m.text || "").toLowerCase().includes("@" + currentUsername.toLowerCase());
     const rk = currentRoomRanks[m.username];
     const rkHtml = rk ? `<span class="msg-rank" style="background:${escapeHtml(rk.color)}">${escapeHtml(rk.label)}</span>` : "";
     const div = document.createElement("div");
     div.className = "msg" + (isMine ? " mine" : "") + (m.toUser ? " pm" : "") + (m.bubbleStyle === "grad" ? " bubble-grad" : "");
+    if (isMentioned) div.style.background = "rgba(255, 152, 0, 0.12)";
     if (m.bubbleBorder) div.style.borderColor = m.bubbleBorder;
 
     div.innerHTML = `
@@ -807,6 +938,11 @@ const renderMessages = () => {
     div.querySelector(".msg-user").onclick = () => { if (!isMine) startPM(m.username); };
     div.querySelector(".reply-btn").onclick = () => { replyTarget = { user: m.username, text: m.text.slice(0, 60) }; $("reply-label").textContent = `Yanıt: @${m.username}`; $("reply-banner").style.display = "flex"; };
     div.querySelector(".edit-btn").onclick = () => { editingKey = key; $("msgInput").value = m.text; $("msgInput").focus(); };
+    div.querySelector(".pin-btn").onclick = async () => {
+      if (!currentIsMod) { alert("Mesaj sabitlemek için moderatör veya oda sahibi olmalısınız."); return; }
+      await set(ref(db, `rooms/${currentRoom}/pinned`), { user: m.username, text: m.text.slice(0, 140), by: currentUsername, ts: serverTimestamp() });
+      logAudit(currentRoom, `@${m.username} adlı kişinin mesajını sabitledi`);
+    };
     div.querySelector(".del-btn").onclick = async () => {
       if (!currentIsMod) return;
       lastDeletedMsg = { key, data: m };
@@ -836,6 +972,18 @@ function startPM(u) { pmTarget = u; $("pm-label").textContent = `Özel: @${u}`; 
 $("pm-cancel").onclick = () => { pmTarget = null; $("pm-banner").style.display = "none"; };
 $("reply-cancel").onclick = () => { replyTarget = null; $("reply-banner").style.display = "none"; };
 
+// Yazıyor... bildirimi gönderme
+if ($("msgInput")) {
+  $("msgInput").addEventListener("input", () => {
+    if (!currentRoom || !currentUser) return;
+    set(ref(db, `rooms/${currentRoom}/typing/${currentUsername}`), Date.now());
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      if (currentRoom) remove(ref(db, `rooms/${currentRoom}/typing/${currentUsername}`));
+    }, 3000);
+  });
+}
+
 $("composer").onsubmit = async (e) => {
   e.preventDefault(); if (!currentRoom || !currentUser) return;
   const text = $("msgInput").value.trim(); if (!text) return;
@@ -846,6 +994,17 @@ $("composer").onsubmit = async (e) => {
   if (!currentIsMod) {
     const mSnap = await get(ref(db, `rooms/${currentRoom}/mutes/${currentUsername}`));
     if (mSnap.exists() && mSnap.val() > Date.now()) { alert(`Susturuldunuz!`); return; }
+  }
+  // Kötü kelime filtresi (badWords)
+  if (!currentIsMod && currentRoomMeta.badWords) {
+    const bannedList = currentRoomMeta.badWords.split(",").map(w => w.trim().toLowerCase()).filter(Boolean);
+    const lowerText = text.toLowerCase();
+    const hit = bannedList.find(w => lowerText.includes(w));
+    if (hit) { alert("Mesajınız kanalda yasaklı bir kelime içeriyor."); return; }
+  }
+  // Link engeli (blockLinks)
+  if (!currentIsMod && currentRoomMeta.blockLinks && /(https?:\/\/|www\.)/i.test(text)) {
+    alert("Bu kanalda link paylaşımı kapalıdır."); return;
   }
   const joinTime = Number(sessionStorage.getItem("joinTime_" + currentRoom) || Date.now());
   if (!currentIsMod && currentRoomMeta.rookieGuard && (Date.now() - joinTime < 5 * 60000) && /(https?:\/\/|www\.)/i.test(text)) {
@@ -877,6 +1036,7 @@ $("composer").onsubmit = async (e) => {
     bubbleBorder: userProfile.bubbleBorder || "#2f2f38", text: text.slice(0, 300),
     replyTo: replyTarget, toUser: pmTarget || null, ts: serverTimestamp()
   });
+  remove(ref(db, `rooms/${currentRoom}/typing/${currentUsername}`));
   update(ref(db, `rooms/${currentRoom}/online/${currentUsername}`), { hasSpoken: true });
   lastMsgText = text;
   $("msgInput").value = ""; replyTarget = null; $("reply-banner").style.display = "none";
