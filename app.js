@@ -207,7 +207,10 @@ window.goDashboard = async () => {
   }
   try {
     const orderSnap = await get(ref(db, "settings/discoverOrder"));
-    if (orderSnap.exists()) pinnedOrder = Object.values(orderSnap.val()).filter(Boolean);
+    if (orderSnap.exists()) {
+      const raw = orderSnap.val();
+      pinnedOrder = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
+    }
   } catch (e) {
     console.warn("discoverOrder okunamadı:", e);
   }
@@ -260,28 +263,38 @@ async function renderAdmDiscover() {
       <div class="list-row">
         <span><b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}</span>
         <div style="display:flex; gap:4px;">
-          <button type="button" class="btn btn-sec btn-sm" data-act="up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>↑</button>
-          <button type="button" class="btn btn-sec btn-sm" data-act="down" data-idx="${i}" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
-          <button type="button" class="btn btn-danger btn-sm" data-act="del" data-idx="${i}">Sil</button>
+          <button type="button" class="btn btn-sec btn-sm disc-up" data-idx="${i}" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" class="btn btn-sec btn-sm disc-down" data-idx="${i}" ${i === list.length - 1 ? "disabled" : ""}>↓</button>
+          <button type="button" class="btn btn-danger btn-sm disc-del" data-idx="${i}">Sil</button>
         </div>
       </div>
     `).join("");
+
+    // Her çizimde butonları doğrudan bağla (kesin çalışır)
+    box.querySelectorAll(".disc-up").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        moveDiscover(Number(btn.dataset.idx), -1);
+      });
+    });
+    box.querySelectorAll(".disc-down").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        moveDiscover(Number(btn.dataset.idx), 1);
+      });
+    });
+    box.querySelectorAll(".disc-del").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeDiscover(Number(btn.dataset.idx));
+      });
+    });
   } catch (e) {
     box.innerHTML = `<div class="empty">Okuma hatası: ${escapeHtml(e.message)}</div>`;
   }
-}
-
-// Butonlara doğrudan kutu üzerinden event delegation bağla
-if ($("admDiscoverList")) {
-  $("admDiscoverList").onclick = async (e) => {
-    const btn = e.target.closest("button[data-act]");
-    if (!btn || btn.disabled) return;
-    const act = btn.dataset.act;
-    const idx = Number(btn.dataset.idx);
-    if (act === "up") await moveDiscover(idx, -1);
-    else if (act === "down") await moveDiscover(idx, 1);
-    else if (act === "del") await removeDiscover(idx);
-  };
 }
 
 if ($("btnAdmDiscAdd")) {
@@ -298,6 +311,7 @@ if ($("btnAdmDiscAdd")) {
       }
       $("admDiscSlug").value = "";
       await renderAdmDiscover();
+      alert("İşlem başarılı! Kanal Keşfet listesine eklendi.");
     } catch (e) { alert("Ekleme hatası: " + e.message); }
   };
 }
@@ -308,6 +322,7 @@ if ($("btnAdmDiscClear")) {
     try {
       await remove(ref(db, "settings/discoverOrder"));
       await renderAdmDiscover();
+      alert("İşlem başarılı! Liste temizlendi.");
     } catch (e) { alert("Temizleme hatası: " + e.message); }
   };
 }
@@ -318,11 +333,20 @@ window.moveDiscover = async (idx, dir) => {
     const raw = snap.exists() ? snap.val() : null;
     const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
     const target = idx + dir;
+    if (list.length < 2) {
+      alert("Sıralamak için en az 2 kanal olmalı.");
+      return;
+    }
     if (target < 0 || target >= list.length) return;
-    [list[idx], list[target]] = [list[target], list[idx]];
+    const temp = list[idx];
+    list[idx] = list[target];
+    list[target] = temp;
     await set(ref(db, "settings/discoverOrder"), list);
     await renderAdmDiscover();
-  } catch (e) { alert("Sıralama hatası: " + e.message); }
+    alert("İşlem başarılı! Yeni sıra: " + list.map((s, i) => `#${i + 1} ${s}`).join(", "));
+  } catch (e) {
+    alert("Sıralama hatası: " + e.message);
+  }
 };
 
 window.removeDiscover = async (idx) => {
@@ -334,7 +358,10 @@ window.removeDiscover = async (idx) => {
     if (list.length) await set(ref(db, "settings/discoverOrder"), list);
     else await remove(ref(db, "settings/discoverOrder"));
     await renderAdmDiscover();
-  } catch (e) { alert("Silme hatası: " + e.message); }
+    alert("İşlem başarılı! Kanal listeden kaldırıldı.");
+  } catch (e) {
+    alert("Silme hatası: " + e.message);
+  }
 };
 
 async function renderAdmChannels() {
