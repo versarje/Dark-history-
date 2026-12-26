@@ -10,6 +10,7 @@ import { auth, db, $, sanitizeUser, sanitizeSlug, escapeHtml, userToEmail, MY_DE
 
 // ==================== SÜPER ADMİN AYARI ====================
 const SUPER_ADMIN_USERNAME = "versarje";
+const SLOT_COUNT = 5;
 
 let currentUser = null;
 let currentUsername = "";
@@ -195,10 +196,10 @@ window.goDashboard = async () => {
     }
   }
 
-  // KEŞFET (Hata Korumalı & Sıralı Liste)
+  // KEŞFET (5'li Vitrin Slotu -> Kalanlar Otomatik Online Sayısına Göre)
   const dList = $("discoverChannelsList"); dList.innerHTML = "";
   let allSnap = null;
-  let pinnedOrder = [];
+  let slotsObj = {};
   try {
     allSnap = await get(ref(db, "rooms"));
   } catch (e) {
@@ -206,13 +207,16 @@ window.goDashboard = async () => {
     return;
   }
   try {
-    const orderSnap = await get(ref(db, "settings/discoverOrder"));
-    if (orderSnap.exists()) {
-      const raw = orderSnap.val();
-      pinnedOrder = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
-    }
+    const slotSnap = await get(ref(db, "settings/discoverSlots"));
+    if (slotSnap.exists()) slotsObj = slotSnap.val() || {};
   } catch (e) {
-    console.warn("discoverOrder okunamadı:", e);
+    console.warn("discoverSlots okunamadı:", e);
+  }
+
+  const slotSlugs = [];
+  for (let i = 1; i <= SLOT_COUNT; i++) {
+    const s = sanitizeSlug(slotsObj[`slot${i}`] || "");
+    if (s && !slotSlugs.includes(s)) slotSlugs.push(s);
   }
 
   const pubMap = {};
@@ -222,20 +226,21 @@ window.goDashboard = async () => {
       if (!r.meta || r.meta.password || r.meta.globalBanned) return;
       const obj = { slug, meta: r.meta, online: r.online ? Object.keys(r.online).length : 0 };
       pubMap[slug] = obj;
-      if (!pinnedOrder.includes(slug)) rest.push(obj);
+      if (!slotSlugs.includes(slug)) rest.push(obj);
     });
   }
 
   rest.sort((a, b) => b.online - a.online);
-  const pinnedItems = pinnedOrder.filter(s => pubMap[s]).map(s => pubMap[s]);
+  const pinnedItems = slotSlugs.filter(s => pubMap[s]).map(s => pubMap[s]);
   const finalList = [...pinnedItems, ...rest].slice(0, 30);
 
   if (!finalList.length) {
     dList.innerHTML = `<div class="empty">Henüz herkese açık kanal yok.</div>`;
   } else {
-    finalList.forEach(r => {
+    finalList.forEach((r, idx) => {
+      const isPinned = slotSlugs.includes(r.slug);
       const item = document.createElement("div"); item.className = "ch-item";
-      item.innerHTML = `<div class="ch-meta"><h3>#${escapeHtml(r.slug)} <span class="tag live">● ${r.online}</span></h3><p>${escapeHtml(r.meta.title)}</p></div><button class="btn btn-sec btn-sm" onclick="enterRoom('${r.slug}')">Katıl</button>`;
+      item.innerHTML = `<div class="ch-meta"><h3>${isPinned ? "📌 " : ""}#${escapeHtml(r.slug)} <span class="tag live">● ${r.online}</span></h3><p>${escapeHtml(r.meta.title)}</p></div><button class="btn btn-sec btn-sm" onclick="enterRoom('${r.slug}')">Katıl</button>`;
       dList.appendChild(item);
     });
   }
@@ -248,125 +253,128 @@ window.openAdminPanel = async () => {
   await Promise.all([renderAdmDiscover(), renderAdmChannels(), renderAdmUsers()]);
 };
 
+// 5'Lİ SABİT VİTRİN (SLOT) SİSTEMİ
 async function renderAdmDiscover() {
   const box = $("admDiscoverList");
   if (!box) return;
   try {
-    const snap = await get(ref(db, "settings/discoverOrder"));
-    const raw = snap.exists() ? snap.val() : null;
-    const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
+    const slotSnap = await get(ref(db, "settings/discoverSlots"));
+    const slots = slotSnap.exists() ? (slotSnap.val() || {}) : {};
     box.innerHTML = "";
-    if (!list.length) {
-      box.innerHTML = `<div class="empty">Sıralı liste boş. Şifresiz tüm kanallar otomatik listeleniyor.</div>`;
-      return;
-    }
 
-    list.forEach((slug, i) => {
+    const hint = document.createElement("div");
+    hint.style.cssText = "font-size:11px; color:var(--text-faint); margin-bottom:8px;";
+    hint.textContent = "Keşfet'in en üstünde görünecek 5 sabit vitrin koltuğu. Kalan kanallar altta online sayısına göre otomatik dizilir.";
+    box.appendChild(hint);
+
+    for (let i = 1; i <= SLOT_COUNT; i++) {
+      const key = `slot${i}`;
+      const currentVal = slots[key] || "";
+
       const row = document.createElement("div");
       row.className = "list-row";
+      row.style.gap = "8px";
+      row.style.flexWrap = "wrap";
 
       const label = document.createElement("span");
-      label.innerHTML = `<b>#${i + 1}</b> &nbsp; #${escapeHtml(slug)}`;
+      label.style.minWidth = "70px";
+      label.innerHTML = `<b>Slot ${i}</b>`;
 
-      const actions = document.createElement("div");
-      actions.style.display = "flex";
-      actions.style.gap = "4px";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.value = currentVal;
+      input.placeholder = "Kanal adı (ör: genel)";
+      input.style.cssText = "flex:1; min-width:140px; padding:6px 8px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text);";
 
-      const upBtn = document.createElement("button");
-      upBtn.type = "button";
-      upBtn.className = "btn btn-sec btn-sm";
-      upBtn.textContent = "↑";
-      upBtn.disabled = i === 0;
-      upBtn.onclick = () => window.moveDiscover(i, -1);
+      const saveBtn = document.createElement("button");
+      saveBtn.type = "button";
+      saveBtn.className = "btn btn-primary btn-sm";
+      saveBtn.textContent = "Kaydet";
+      saveBtn.onclick = async () => {
+        try {
+          const slug = sanitizeSlug(input.value);
+          if (!slug) {
+            await remove(ref(db, `settings/discoverSlots/${key}`));
+            alert(`İşlem başarılı! Slot ${i} temizlendi.`);
+          } else {
+            const mSnap = await get(ref(db, `rooms/${slug}/meta`));
+            if (!mSnap.exists()) {
+              alert(`#${slug} kanalı bulunamadı!`);
+              return;
+            }
+            await set(ref(db, `settings/discoverSlots/${key}`), slug);
+            alert(`İşlem başarılı! Slot ${i} → #${slug}`);
+          }
+          await renderAdmDiscover();
+        } catch (e) {
+          alert("Kaydetme hatası: " + e.message);
+        }
+      };
 
-      const downBtn = document.createElement("button");
-      downBtn.type = "button";
-      downBtn.className = "btn btn-sec btn-sm";
-      downBtn.textContent = "↓";
-      downBtn.disabled = i === list.length - 1;
-      downBtn.onclick = () => window.moveDiscover(i, 1);
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.className = "btn btn-danger btn-sm";
+      clearBtn.textContent = "Sil";
+      clearBtn.onclick = async () => {
+        try {
+          await remove(ref(db, `settings/discoverSlots/${key}`));
+          await renderAdmDiscover();
+          alert(`İşlem başarılı! Slot ${i} boşaltıldı.`);
+        } catch (e) {
+          alert("Silme hatası: " + e.message);
+        }
+      };
 
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "btn btn-danger btn-sm";
-      delBtn.textContent = "Sil";
-      delBtn.onclick = () => window.removeDiscover(i);
-
-      actions.append(upBtn, downBtn, delBtn);
-      row.append(label, actions);
+      row.append(label, input, saveBtn, clearBtn);
       box.appendChild(row);
-    });
+    }
   } catch (e) {
     box.innerHTML = `<div class="empty">Okuma hatası: ${escapeHtml(e.message)}</div>`;
   }
 }
 
+// Üstteki Ekle kutusu kanalı ilk boş slota ekler
 if ($("btnAdmDiscAdd")) {
   $("btnAdmDiscAdd").onclick = async () => {
     try {
       const slug = sanitizeSlug($("admDiscSlug").value);
       if (!slug) return;
-      const snap = await get(ref(db, "settings/discoverOrder"));
-      const raw = snap.exists() ? snap.val() : null;
-      const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
-      if (!list.includes(slug)) {
-        list.push(slug);
-        await set(ref(db, "settings/discoverOrder"), list);
+      const mSnap = await get(ref(db, `rooms/${slug}/meta`));
+      if (!mSnap.exists()) { alert(`#${slug} kanalı bulunamadı.`); return; }
+
+      const slotSnap = await get(ref(db, "settings/discoverSlots"));
+      const slots = slotSnap.exists() ? (slotSnap.val() || {}) : {};
+      let targetKey = null;
+      for (let i = 1; i <= SLOT_COUNT; i++) {
+        if (slots[`slot${i}`] === slug) {
+          alert(`#${slug} zaten Slot ${i} içinde.`);
+          return;
+        }
+        if (!targetKey && !slots[`slot${i}`]) targetKey = `slot${i}`;
       }
+      if (!targetKey) {
+        alert("5 slotun tamamı dolu! Önce bir slotu değiştirin veya silin.");
+        return;
+      }
+      await set(ref(db, `settings/discoverSlots/${targetKey}`), slug);
       $("admDiscSlug").value = "";
       await renderAdmDiscover();
-      alert("İşlem başarılı! Kanal Keşfet listesine eklendi.");
+      alert(`İşlem başarılı! #${slug} → ${targetKey.replace("slot", "Slot ")}`);
     } catch (e) { alert("Ekleme hatası: " + e.message); }
   };
 }
 
+// Üstteki Temizle kutusu 5 slotun tamamını boşaltır
 if ($("btnAdmDiscClear")) {
   $("btnAdmDiscClear").onclick = async () => {
-    if (!confirm("Keşfet sıralama listesi tamamen temizlensin mi?")) return;
+    if (!confirm("5 vitrin slotunun tamamı temizlensin mi?")) return;
     try {
-      await remove(ref(db, "settings/discoverOrder"));
+      await remove(ref(db, "settings/discoverSlots"));
       await renderAdmDiscover();
-      alert("İşlem başarılı! Liste temizlendi.");
+      alert("İşlem başarılı! Tüm slotlar temizlendi.");
     } catch (e) { alert("Temizleme hatası: " + e.message); }
   };
 }
-
-window.moveDiscover = async (idx, dir) => {
-  try {
-    const snap = await get(ref(db, "settings/discoverOrder"));
-    const raw = snap.exists() ? snap.val() : null;
-    const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
-    const target = idx + dir;
-    if (list.length < 2) {
-      alert("Sıralamak için en az 2 kanal olmalı.");
-      return;
-    }
-    if (target < 0 || target >= list.length) return;
-    const temp = list[idx];
-    list[idx] = list[target];
-    list[target] = temp;
-    await set(ref(db, "settings/discoverOrder"), list);
-    await renderAdmDiscover();
-    alert("İşlem başarılı! Yeni sıra: " + list.map((s, i) => `#${i + 1} ${s}`).join(", "));
-  } catch (e) {
-    alert("Sıralama hatası: " + e.message);
-  }
-};
-
-window.removeDiscover = async (idx) => {
-  try {
-    const snap = await get(ref(db, "settings/discoverOrder"));
-    const raw = snap.exists() ? snap.val() : null;
-    const list = (Array.isArray(raw) ? raw : Object.values(raw || {})).filter(Boolean);
-    list.splice(idx, 1);
-    if (list.length) await set(ref(db, "settings/discoverOrder"), list);
-    else await remove(ref(db, "settings/discoverOrder"));
-    await renderAdmDiscover();
-    alert("İşlem başarılı! Kanal listeden kaldırıldı.");
-  } catch (e) {
-    alert("Silme hatası: " + e.message);
-  }
-};
 
 async function renderAdmChannels() {
   const box = $("admChannelsList");
@@ -415,6 +423,7 @@ window.admDeleteRoom = async (slug) => {
     await remove(ref(db, `rooms/${slug}`));
     if (owner) await remove(ref(db, `users/${owner}/ownedRooms/${slug}`));
     renderAdmChannels();
+    renderAdmDiscover();
   } catch (e) { alert("Silme hatası: " + e.message); }
 };
 
