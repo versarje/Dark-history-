@@ -174,31 +174,68 @@ $("tabRegister").onclick = () => {
 };
 
 $("authForm").onsubmit = async (e) => {
-  e.preventDefault(); $("authErr").textContent = "";
+  e.preventDefault();
+  $("authErr").textContent = "";
+  const btn = $("authSubmit");
+  const oldBtnText = btn.textContent;
+
   const uname = sanitizeUser($("authUsername").value);
   const pass = $("authPass").value;
-  if (uname.length < 3) { $("authErr").textContent = "Kullanıcı adı en az 3 karakter olmalı."; return; }
+  if (uname.length < 3) {
+    $("authErr").textContent = "Kullanıcı adı en az 3 karakter olmalı.";
+    return;
+  }
+
   const email = userToEmail(uname);
+  btn.disabled = true;
+  btn.textContent = authMode === "register" ? "Kaydediliyor..." : "Giriş yapılıyor...";
+
   try {
     if (authMode === "register") {
       const realEmail = $("authEmail").value.trim().toLowerCase();
-      if (!realEmail || !realEmail.includes("@")) { $("authErr").textContent = "Geçerli bir e-posta adresi gir."; return; }
+      if (!realEmail || !realEmail.includes("@")) {
+        $("authErr").textContent = "Geçerli bir e-posta adresi gir.";
+        return;
+      }
       const emailKey = emailToKey(realEmail);
-      if ((await get(ref(db, `usernames/${uname}`))).exists()) { $("authErr").textContent = "Bu kullanıcı adı zaten alınmış."; return; }
-      if ((await get(ref(db, `contactEmails/${emailKey}`))).exists()) { $("authErr").textContent = "Bu e-posta adresi ile zaten bir hesap var."; return; }
       const nick = $("authNick").value.trim().slice(0, 20) || uname;
+
+      // Önce hesabı oluştur (böylece auth != null olur, Firebase kuralları engellemez)
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
+
+      // Kullanıcı adı / e-posta kaydını kontrol et ve kaydet
+      const uExists = await get(ref(db, `usernames/${uname}`));
+      const eExists = await get(ref(db, `contactEmails/${emailKey}`));
+      if (uExists.exists() || eExists.exists()) {
+        $("authErr").textContent = "Bu kullanıcı adı veya e-posta zaten kayıtlı.";
+        return;
+      }
+
       await set(ref(db, `usernames/${uname}`), cred.user.uid);
       await set(ref(db, `contactEmails/${emailKey}`), uname);
       await set(ref(db, `users/${uname}`), {
         username: uname, nick, contactEmail: realEmail, color: "#ff7043", avatar: "",
         uid: cred.user.uid, deviceId: MY_DEVICE_ID, createdAt: serverTimestamp()
       });
+
+      alert(`Tebrikler @${uname}! Üyeliğiniz başarıyla oluşturuldu, hoş geldiniz.`);
     } else {
       await signInWithEmailAndPassword(auth, email, pass);
     }
   } catch (err) {
-    $("authErr").textContent = err.message.includes("invalid-credential") ? "Kullanıcı adı veya şifre hatalı." : err.code;
+    console.error("Auth hatası:", err);
+    if (err.code === "auth/email-already-in-use") {
+      $("authErr").textContent = "Bu kullanıcı adı zaten alınmış.";
+    } else if (err.code === "auth/weak-password") {
+      $("authErr").textContent = "Şifre en az 6 karakter olmalı.";
+    } else if (err.message && err.message.includes("invalid-credential")) {
+      $("authErr").textContent = "Kullanıcı adı veya şifre hatalı.";
+    } else {
+      $("authErr").textContent = "Hata: " + (err.code || err.message);
+    }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldBtnText;
   }
 };
 
